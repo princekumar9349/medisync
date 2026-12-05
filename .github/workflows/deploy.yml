@@ -2,9 +2,9 @@
 # .github/workflows/deploy.yml
 # Medisync Backend — CI/CD Pipeline
 #
-# Triggers:
-#   push → main   → deploys to PRODUCTION Cloud Run
-#   push → staging → deploys to STAGING Cloud Run
+# Triggers: manual only.
+#   run on main    → deploys to PRODUCTION Cloud Run
+#   run on staging → deploys to STAGING Cloud Run
 #
 # Secrets required (set in GitHub → Settings → Secrets and variables → Actions):
 #   GCP_SA_KEY           — Service account JSON key with Cloud Run + Artifact Registry permissions
@@ -22,13 +22,9 @@
 name: Deploy Medisync Backend
 
 on:
-  push:
-    branches:
-      - main
-      - staging
-    paths:
-      - 'backend/**'
-      - '.github/workflows/deploy.yml'
+  # Manual only (Actions tab -> Run workflow). Review the production settings in
+  # deploy/README.md and backend/.env.example before running it.
+  workflow_dispatch:
 
 env:
   GCP_REGION:           asia-south1

@@ -64,7 +64,7 @@ See [mobile/README.md](mobile/README.md).
 
 ## Deployment
 
-See [deploy/README.md](deploy/README.md). `.github/workflows/deploy.yml` still deploys the backend to Google Cloud Run on pushes to `main` and `staging`.
+See [deploy/README.md](deploy/README.md). `.github/workflows/deploy.yml` can deploy the backend to Google Cloud Run; it runs only when started manually.
 
 ## Rules
 
