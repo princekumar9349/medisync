@@ -1,6 +1,6 @@
 import pytest
 import asyncio
-from analytics.snapshots.manager import increment_dose_taken, increment_dose_missed
+from analytics.snapshots import increment_dose_taken, increment_dose_missed
 
 @pytest.mark.asyncio
 async def test_concurrent_dose_increments(mock_mongo):

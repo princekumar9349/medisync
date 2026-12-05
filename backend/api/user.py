@@ -14,7 +14,7 @@ from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from db import database
-from models.schemas import TokenData, UserUpdate
+from core.schemas import TokenData, UserUpdate
 from services.auth_service import get_current_user, require_patient
 from core.schemas.caregiver import CallingPreferences
 from pydantic import BaseModel, Field, ValidationError

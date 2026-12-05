@@ -31,7 +31,7 @@ from bson import ObjectId
 from fastapi import APIRouter, HTTPException, status, Depends, Request
 
 from db import database
-from models.schemas import (
+from core.schemas import (
     UserCreate, UserLogin, PatientLogin, Token, UserProfile,
     CaretakerLogin, CaretakerToken, SetCaretakerPin,
     GenerateCaretakerPinRequest, GeneratedPinResponse, CaretakerStatusResponse,
@@ -42,7 +42,7 @@ from services.auth_service import (
     hash_password, verify_password,
     create_access_token, get_current_user,
 )
-from models.schemas import TokenData
+from core.schemas import TokenData
 from security.sessions import SessionManager
 from security.rate_limit import RateLimiter
 from core.config import settings

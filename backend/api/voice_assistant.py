@@ -21,7 +21,7 @@ from groq import Groq
 
 from services.auth_service import get_current_user
 from db.database import get_prescriptions
-from models.schemas import TokenData
+from core.schemas import TokenData
 from security.rate_limit import RateLimiter
 
 router = APIRouter(tags=["Voice AI Processor"])

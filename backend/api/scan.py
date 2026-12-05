@@ -20,20 +20,21 @@ from bson import ObjectId
 
 from core.config import settings
 from db import database
-from models.schemas import Medicine, ScanResponse, TokenData
+from core.schemas import Medicine, ScanResponse, TokenData
 from services.auth_service import get_optional_user
-from services.llm_service import scan_prescription_with_vision, calculate_expiry
+from chatbot.scan_handler import scan_prescription_with_vision
+from core.time_utils import calculate_expiry
 from security.rate_limit import RateLimiter
 from security.upload_validator import validate_upload
 
 # OCR Imports
-from ocr.cache.hash import compute_image_hash
-from ocr.cache.manager import check_cache
-from ocr.queue.manager import (
+from ocr.image_hash import compute_image_hash
+from ocr.cache import check_cache
+from ocr.jobs import (
     create_ocr_job, get_job_status, get_prescription_extraction,
     save_prescription_extraction, update_job_status, OCRStatus,
 )
-from ocr.handlers.process import process_prescription_async
+from ocr.process import process_prescription_async
 
 logger = logging.getLogger("Medisync.Scan")
 router = APIRouter(tags=["Prescription"])
@@ -178,7 +179,7 @@ def _confidence_to_float(conf: str) -> float:
 #  POST /scan/analyze — Advanced Prescription Intelligence Pipeline
 # ═══════════════════════════════════════════════════════════════════════════════
 
-from models.schemas import (
+from core.schemas import (
     PrescriptionIntelligenceResponse,
     PrescriptionMedicineDetail,
     PatientSummary,

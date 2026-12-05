@@ -15,9 +15,9 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile
 
 from db import database
-from models.schemas import ChatRequest, ChatResponse, TokenData
+from core.schemas import ChatRequest, ChatResponse, TokenData
 from services.auth_service import get_current_user
-from services.llm_service import chat_with_gemini
+from chatbot.chat_handler import chat_with_gemini
 from security.rate_limit import RateLimiter
 
 logger = logging.getLogger("Medisync.Chat")
@@ -163,7 +163,7 @@ async def chat_audio(
     Returns both the transcribed text and the AI's response.
     """
     import requests
-    from services.llm_service import GROQ_API_KEY
+    from chatbot.llm_client import GROQ_API_KEY
     
     from security.upload_validator import validate_upload
     

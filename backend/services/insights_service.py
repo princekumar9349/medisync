@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 from typing import List
 
 from db import database
-from models.schemas import InsightReport
+from core.schemas import InsightReport
 
 logger = logging.getLogger("Medisync.Insights")
 

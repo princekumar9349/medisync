@@ -1,18 +1,18 @@
 import pytest
 from datetime import datetime, timedelta
 from unittest.mock import patch, call
-from core.constants.escalation_levels import EscalationLevel
+from core.constants import EscalationLevel
 
 # Assuming we have a mock for `_execute_notification` and `database`
-from escalation.engine import evaluate_dose
+from adherence.escalation import evaluate_dose
 
 @pytest.fixture
 def base_time():
     return datetime(2025, 1, 1, 9, 0, 0) # Slot is at 9:00 AM
 
-@patch("escalation.engine._execute_notification")
-@patch("escalation.history.EscalationHistory.check_already_triggered")
-@patch("escalation.history.EscalationHistory.log_escalation")
+@patch("adherence.escalation._execute_notification")
+@patch("adherence.escalation_history.EscalationHistory.check_already_triggered")
+@patch("adherence.escalation_history.EscalationHistory.log_escalation")
 def test_escalation_timing_windows(mock_log, mock_check, mock_notify, mock_mongo, base_time):
     """
     Test that the escalation engine correctly classifies doses based on T-15, T-5, T+10 triggers.
@@ -61,9 +61,9 @@ def test_escalation_timing_windows(mock_log, mock_check, mock_notify, mock_mongo
         # Verify the correct level was evaluated and logged
         mock_log.assert_called_with(user_id, med_id, med_name, slot, expected_level, now)
 
-@patch("escalation.engine._execute_notification")
-@patch("escalation.history.EscalationHistory.check_already_triggered")
-@patch("escalation.history.EscalationHistory.log_escalation")
+@patch("adherence.escalation._execute_notification")
+@patch("adherence.escalation_history.EscalationHistory.check_already_triggered")
+@patch("adherence.escalation_history.EscalationHistory.log_escalation")
 def test_escalation_critical_skips_soft(mock_log, mock_check, mock_notify, mock_mongo, base_time):
     """
     Test that if a medicine is marked as critical, it skips ESCALATED_SOFT at T+15

@@ -113,7 +113,7 @@ def check_and_send_reminders() -> None:
                     )
 
                     # Delegate to the new domain-driven escalation engine
-                    from escalation.engine import evaluate_dose
+                    from adherence.escalation import evaluate_dose
                     is_critical = med.get("priority") == "critical"
                     fcm_tokens = [t["token"] for t in user.get("fcm_tokens", []) if "token" in t]
                     evaluate_dose(
@@ -217,7 +217,7 @@ def start_scheduler() -> None:
     )
 
     # Register analytics aggregation workers
-    from analytics.workers.cron import register_analytics_jobs
+    from analytics.jobs import register_analytics_jobs
     register_analytics_jobs(_scheduler)
 
     _scheduler.start()

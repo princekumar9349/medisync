@@ -42,7 +42,7 @@ from workers.scheduler import start_scheduler, stop_scheduler
 # API Domain Routers 
 from api import auth, scan, tracking, user, chat, voice, doctor, voice_chat, phone, notifications
 from api.health import router as health_router
-from analytics.api.routes import router as analytics_router
+from api.analytics import router as analytics_router
 from api.esp_device import router as esp_router       # IoT/ESP8266
 
 #  Step 1: Validate env before anything else 
@@ -85,8 +85,8 @@ async def lifespan(app: FastAPI):
         )
 
     # 4. Analytics event bus subscribers
-    from analytics.aggregators.adherence import on_dose_event, on_escalation_event
-    from analytics.aggregators.ai_metrics import on_ai_response
+    from analytics.adherence import on_dose_event, on_escalation_event
+    from analytics.ai_metrics import on_ai_response
 
     bus.subscribe(DomainEvent.DOSE_TAKEN,            on_dose_event)
     bus.subscribe(DomainEvent.DOSE_MISSED,           on_dose_event)

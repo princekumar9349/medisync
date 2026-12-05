@@ -101,7 +101,7 @@ Keep your answers short, empathetic, and conversational like a real voice assist
                     # we'll assume the client sends the text along with audio, or we just generate a generic response.
                     # Actually, the user wants us to use Groq for the chatbot. We will just use call_groq!
                     
-                    from services.llm_service import call_groq, GROQ_API_KEY
+                    from chatbot.llm_client import call_groq, GROQ_API_KEY
 
                     # --- Step 1: Transcribe Audio using Groq Whisper ---
                     user_text_transcription = ""

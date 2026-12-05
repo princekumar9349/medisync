@@ -9,16 +9,16 @@ medisync/
 ├── mobile/              Mobile app (Expo / React Native)
 ├── backend/             API server (FastAPI)
 │   ├── main.py          Entry point
-│   ├── api/             HTTP and WebSocket routes
+│   ├── api/             All HTTP and WebSocket routes
 │   ├── services/        Auth, push, insights and other business logic
+│   ├── adherence/       Dose windows, de-duplication, missed-dose escalation
+│   ├── analytics/       Adherence and risk analytics
+│   ├── chatbot/         LLM gateway and handlers
+│   ├── ocr/             Prescription scanning pipeline
+│   ├── voice_ai/        Voice call webhooks and intent handling
 │   ├── core/            Config, schemas, logging, events
 │   ├── security/        Access control, rate limits, sessions, uploads
 │   ├── db/              MongoDB connection and indexes
-│   ├── ocr/             Prescription scanning pipeline
-│   ├── chatbot/         LLM gateway
-│   ├── analytics/       Adherence and risk analytics
-│   ├── escalation/      Missed-dose escalation rules
-│   ├── voice_ai/        Voice call webhooks
 │   ├── workers/         Scheduled jobs
 │   ├── scripts/         Admin commands
 │   └── tests/           Automated tests

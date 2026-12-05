@@ -5,7 +5,7 @@ from bson import ObjectId
 from fastapi import HTTPException
 
 from db import database
-from models.schemas import TokenData
+from core.schemas import TokenData
 
 
 def _find_user(user_id: str, projection: dict | None = None):

@@ -5,12 +5,12 @@ from fastapi.responses import HTMLResponse
 from twilio.twiml.voice_response import VoiceResponse, Gather
 from pydantic import BaseModel
 
-from voice_ai.intents.classifier import classify_intent
-from voice_ai.validators.confidence import is_confident
-from voice_ai.handlers.adherence_updater import process_voice_adherence
+from voice_ai.intent_classifier import classify_intent
+from voice_ai.confidence import is_confident
+from voice_ai.adherence_updater import process_voice_adherence
 from services.voice_provider import voice_client, TwilioVoiceProvider
 from core.config import settings
-from models.schemas import TokenData
+from core.schemas import TokenData
 from services.auth_service import get_current_user
 from security.access import ensure_self_or_assigned_doctor, ensure_own_phone
 from security.rate_limit import RateLimiter

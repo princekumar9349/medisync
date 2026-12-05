@@ -17,7 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from db import database
 from core.schemas.adherence import MarkDoneRequest, SymptomCreate
-from models.schemas import TokenData
+from core.schemas import TokenData
 from services.auth_service import get_current_user, require_patient
 
 from adherence.state_machine import compute_slot_state, AdherenceState, _ist_now, _ist_today_ts, SLOT_WINDOWS
@@ -273,7 +273,7 @@ def mark_done(
 
     # Invalidate analytics snapshot so next read triggers recompute
     try:
-        from analytics.snapshots.manager import invalidate_user_snapshot
+        from analytics.snapshots import invalidate_user_snapshot
         invalidate_user_snapshot(current_user.user_id, reason="dose_logged")
     except Exception:
         pass  # Never let analytics code block the primary dose action
@@ -371,7 +371,7 @@ def patient_delete_medicine(
 
     # Invalidate analytics snapshot — schedule change affects adherence scores
     try:
-        from analytics.snapshots.manager import invalidate_user_snapshot
+        from analytics.snapshots import invalidate_user_snapshot
         invalidate_user_snapshot(current_user.user_id, reason="medicine_deleted")
     except Exception:
         pass
@@ -405,7 +405,7 @@ def add_symptom(payload: SymptomCreate, current_user: TokenData = Depends(requir
 
 # ─── GET /medicine/analytics ──────────────────────────────────────────────────
 
-from models.schemas import AdherenceAnalyticsResponse, DailyLogPoint
+from core.schemas import AdherenceAnalyticsResponse, DailyLogPoint
 from collections import defaultdict
 
 @router.get("/medicine/analytics", response_model=AdherenceAnalyticsResponse, summary="Advanced adherence analytics")
@@ -489,8 +489,8 @@ def get_medicine_analytics(days: int = 30, current_user: TokenData = Depends(get
 
 # ─── GET /medicine/smart-report ───────────────────────────────────────────────
 
-from models.schemas import SmartReportResponse
-from services.llm_service import generate_smart_adherence_report
+from core.schemas import SmartReportResponse
+from chatbot.report_handler import generate_smart_adherence_report
 
 @router.get("/medicine/smart-report", response_model=SmartReportResponse, summary="AI adherence report")
 def get_smart_report(days: int = 30, current_user: TokenData = Depends(get_current_user)):

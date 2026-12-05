@@ -22,7 +22,7 @@ from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from db import database
-from models.schemas import (
+from core.schemas import (
     DoctorMessageCreate,
     DoctorMessageOut,
     DoctorThreadResponse,
@@ -290,7 +290,7 @@ def broadcast_alert(payload: BroadcastAlertPayload, current_user: TokenData = De
 
     return {"message": f"Alert broadcasted to {len(docs)} patients", "count": len(docs)}
 
-from models.schemas import PatientListResponse, PatientListOut, PatientProfileOut, AdherenceStats, GraphData, DoctorInboxResponse, DoctorInboxThread
+from core.schemas import PatientListResponse, PatientListOut, PatientProfileOut, AdherenceStats, GraphData, DoctorInboxResponse, DoctorInboxThread
 
 @router.get("/inbox", response_model=DoctorInboxResponse, summary="Get doctor's inbox (assigned patients only)")
 def get_doctor_inbox(current_user: TokenData = Depends(require_doctor)):
@@ -1208,7 +1208,7 @@ def get_audit_trail(patient_id: str, current_user: TokenData = Depends(require_d
 #   PUT  /doctor/emergency/resolve  — Doctor resolves emergency
 #   GET  /doctor/emergency/active   — Doctor sees all pending emergencies
 
-from models.schemas import EmergencyCreate, EmergencyOut, EmergencyStatusResponse, EmergencyResolvePayload
+from core.schemas import EmergencyCreate, EmergencyOut, EmergencyStatusResponse, EmergencyResolvePayload
 
 def _serialize_emergency(doc: dict) -> EmergencyOut:
     return EmergencyOut(

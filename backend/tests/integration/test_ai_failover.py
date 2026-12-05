@@ -1,19 +1,19 @@
 import pytest
 from unittest.mock import patch
-from chatbot.gateway.router import AIGateway
-from chatbot.gateway.circuit_breaker import breaker
+from chatbot.gateway import AIGateway
+from chatbot.circuit_breaker import breaker
 
 def setup_module():
     # Ensure cache is clean
-    from chatbot.gateway.cache import cache
+    from chatbot.cache import cache
     cache._store.clear()
     
     # Reset breakers
     breaker.state["gemini"] = {"failures": 0, "next_retry": 0.0}
     breaker.state["groq"] = {"failures": 0, "next_retry": 0.0}
 
-@patch("chatbot.gateway.router.call_gemini")
-@patch("chatbot.gateway.router.call_groq")
+@patch("chatbot.gateway.call_gemini")
+@patch("chatbot.gateway.call_groq")
 def test_ai_gateway_failover_to_local(mock_groq, mock_gemini, mock_mongo):
     """
     Test that if both Gemini and Groq fail, the gateway gracefully falls back
@@ -35,7 +35,7 @@ def test_ai_gateway_failover_to_local(mock_groq, mock_gemini, mock_mongo):
     assert breaker.state["gemini"]["failures"] > 0
     assert breaker.state["groq"]["failures"] > 0
 
-@patch("chatbot.gateway.router.call_gemini")
+@patch("chatbot.gateway.call_gemini")
 def test_ai_gateway_circuit_breaker_trips(mock_gemini, mock_mongo):
     """
     Test that consecutive failures trip the circuit breaker.

@@ -24,7 +24,7 @@ from bson import ObjectId
 
 from core.config import settings
 from db import database
-from models.schemas import TokenData
+from core.schemas import TokenData
 from security.sessions import SessionManager
 
 load_dotenv()

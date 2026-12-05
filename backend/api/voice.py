@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 from typing import Optional
 
 from db import database
-from models.schemas import TokenData
+from core.schemas import TokenData
 from services.auth_service import get_current_user
 from security.access import ensure_self_or_assigned_doctor, ensure_own_phone
 from security.rate_limit import RateLimiter
@@ -124,7 +124,7 @@ def voice_reminder(
         raise HTTPException(status_code=500, detail="TTS generation failed.")
 
 
-from models.schemas import VoiceReminderSchedule
+from core.schemas import VoiceReminderSchedule
 from services.voice_provider import voice_client
 
 @router.post(

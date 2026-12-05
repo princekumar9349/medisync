@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 import os
 
 from db import database
-from models.schemas import TokenData, OTPRequest, OTPVerify
+from core.schemas import TokenData, OTPRequest, OTPVerify
 from services.auth_service import get_current_user
 from services.voice_provider import voice_client
 from core.config import settings

@@ -4,7 +4,7 @@ Handles Smart AI Missed Dose Logic and Adherence optimization.
 """
 from datetime import datetime
 import logging
-from .llm_service import call_groq
+from chatbot.llm_client import call_groq
 from .emergency import emergency_service
 
 logger = logging.getLogger(__name__)

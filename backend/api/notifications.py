@@ -22,7 +22,7 @@ from pydantic import BaseModel
 
 from db import database
 from security.access import ensure_self_or_assigned_doctor
-from models.schemas import TokenData
+from core.schemas import TokenData
 from services.auth_service import get_current_user
 
 logger = logging.getLogger("Medisync.Notifications")
