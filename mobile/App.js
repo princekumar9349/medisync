@@ -11,6 +11,7 @@
 
 import './global.css';
 import 'react-native-gesture-handler';
+import { requireNotifee } from './src/utils/nativeModules';
 import React, { useEffect, useRef } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -43,7 +44,7 @@ if (!__DEV__) {
 let notifee = null;
 let EventType = {};
 try {
-  const mod = require('@notifee/react-native');
+  const mod = requireNotifee();
   notifee   = mod.default;
   EventType = mod.EventType || {};
 } catch {

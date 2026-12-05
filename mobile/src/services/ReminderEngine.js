@@ -11,6 +11,7 @@
  * Persists state across app restarts via AsyncStorage
  */
 
+import { requireNotifee } from '../utils/nativeModules';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import NotificationService from './NotificationService';
 import { enqueueSyncAction } from '../sync/queue';
@@ -261,7 +262,7 @@ class ReminderEngine {
 }
 
 function notifeeAvailable() {
-  try { require('@notifee/react-native'); return true; } catch { return false; }
+  try { requireNotifee(); return true; } catch { return false; }
 }
 
 export default new ReminderEngine();

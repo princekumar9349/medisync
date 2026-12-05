@@ -11,6 +11,7 @@
  *   - Engagement notifications: streaks, AI warnings, daily summaries
  */
 
+import { requireNotifee } from '../utils/nativeModules';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -25,7 +26,7 @@ let EventType = {};
 let AndroidStyle = {};
 
 try {
-  const mod = require('@notifee/react-native');
+  const mod = requireNotifee();
   notifee = mod.default;
   AndroidImportance = mod.AndroidImportance || {};
   AndroidVisibility = mod.AndroidVisibility || {};

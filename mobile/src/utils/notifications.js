@@ -12,6 +12,7 @@
  * This file only handles the Notifee/local layer.
  */
 
+import { requireMessaging } from './nativeModules';
 import NotificationService from '../services/NotificationService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
@@ -89,7 +90,7 @@ export async function setupNotifications() {
     // FCM init is handled by FCMService.initFCM() in App.js useEffect
     // If in Expo Go (no Firebase), fall back to expo-notifications token
     const hasFirebase = (() => {
-      try { require('@react-native-firebase/messaging'); return true; } catch { return false; }
+      try { requireMessaging(); return true; } catch { return false; }
     })();
 
     if (!hasFirebase) {

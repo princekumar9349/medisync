@@ -6,7 +6,9 @@ import React from 'react';
 import { View, ActivityIndicator, StyleSheet, TouchableOpacity, Platform, Text, Image } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createBottomTabNavigator, BottomTabBarHeightCallbackContext } from '@react-navigation/bottom-tabs';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useKeyboardTop } from '../utils/useKeyboardVisible';
 import { Ionicons } from '@expo/vector-icons';
 
 import { useAuth } from '../context/AuthContext';
@@ -61,6 +63,10 @@ const Tab   = createBottomTabNavigator();
 
 function FloatingTabBar({ state, descriptors, navigation }) {
   const { isElderlyMode, isHighContrast } = useUIStore();
+  const insets = useSafeAreaInsets();
+  const keyboardTop = useKeyboardTop();
+  // Screens read this through useBottomTabBarHeight() to stay clear of the floating bar
+  const reportHeight = React.useContext(BottomTabBarHeightCallbackContext);
   
   const TAB_LABELS = { History: 'Home', Pillbox: 'Pillbox', Scan: '', Chat: 'Chat', Profile: 'Profile' };
   const TAB_ICONS  = {
@@ -74,8 +80,14 @@ function FloatingTabBar({ state, descriptors, navigation }) {
   const barClass = `flex-row items-center rounded-full px-2 py-3 shadow-lg elevation-xl ${isHighContrast ? 'bg-white border-2 border-black' : 'bg-white/90 border border-white/40'}`;
   const iconSize = isElderlyMode ? 28 : 24;
 
+  if (keyboardTop !== null) return null;
+
   return (
-    <View className={containerClass}>
+    <View
+      className={containerClass}
+      style={Platform.OS === 'android' ? { paddingBottom: 16 + insets.bottom } : undefined}
+      onLayout={(e) => reportHeight?.(e.nativeEvent.layout.height)}
+    >
       <View className={barClass} style={{ backdropFilter: 'blur(10px)' }}>
         {state.routes.map((route, index) => {
           const isFocused = state.index === index;

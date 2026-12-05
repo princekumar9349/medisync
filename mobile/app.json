@@ -2,6 +2,7 @@
   "expo": {
     "name": "Medisync",
     "slug": "medisync-mobile",
+    "scheme": "medisync",
     "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -37,7 +38,8 @@
       "infoPlist": {
         "NSCameraUsageDescription": "Medisync needs camera access to scan prescriptions.",
         "NSPhotoLibraryUsageDescription": "Medisync needs photo library access to upload prescriptions.",
-        "NSMicrophoneUsageDescription": "Medisync uses microphone for voice commands and chatbot interaction."
+        "NSMicrophoneUsageDescription": "Medisync uses microphone for voice commands and chatbot interaction.",
+        "NSSpeechRecognitionUsageDescription": "Medisync listens for the word Medi so you can talk to it hands-free."
       }
     },
     "plugins": [
@@ -59,6 +61,14 @@
         {
           "icon": "./assets/icon.png",
           "color": "#0D9488"
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Medisync uses microphone for voice commands and chatbot interaction.",
+          "speechRecognitionPermission": "Medisync listens for the word Medi so you can talk to it hands-free.",
+          "androidSpeechServicePackages": ["com.google.android.googlequicksearchbox"]
         }
       ],
       "expo-sqlite",

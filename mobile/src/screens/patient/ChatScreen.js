@@ -2,7 +2,7 @@
  * ChatScreen.js — Premium Healthcare Chat (AI + Doctor)
  *
  * FIXES:
- *  1. KeyboardAvoidingView — input always visible above keyboard & tab bar
+ *  1. ChatLayout — input always visible above keyboard & tab bar
  *  2. SafeAreaView with insets to handle notch + tab bar correctly
  *  3. AI chat fetches user's medicines from backend and injects as context
  *  4. Proper error display: err?.message, never raw objects
@@ -10,10 +10,9 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView,
-  KeyboardAvoidingView, Platform, ActivityIndicator, Animated,
+  Platform, ActivityIndicator, Animated,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
+import ChatLayout from '../../components/ChatLayout';
 import * as Speech from 'expo-speech';
 import { Ionicons } from '@expo/vector-icons';
 import AppHeader, { AppHeaderBtn } from '../../components/AppHeader';
@@ -142,8 +141,6 @@ const QUICK_HI = ['मुझे क्या दवा लेनी है?', '�
 const TAB_BAR_HEIGHT = Platform.OS === 'ios' ? 83 : 65;
 
 function AIPane({ lang }) {
-  const insets = useSafeAreaInsets();
-  const tabBarHeight = useBottomTabBarHeight();
 
   const welcome = {
     id: 'w0', role: 'ai', ts: new Date().toISOString(),
@@ -212,15 +209,8 @@ function AIPane({ lang }) {
 
   const QUICK = lang === 'hi' ? QUICK_HI : QUICK_EN;
 
-  // keyboardVerticalOffset: AppHeader (~56px) + Tab Switch bar (~48px)
-  const headerOffset = Platform.OS === 'ios' ? 56 + 48 : 56 + 48;
-
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, marginBottom: tabBarHeight }}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={headerOffset}
-    >
+    <ChatLayout>
       <ScrollView
         ref={scrollRef}
         style={sty.list}
@@ -250,7 +240,7 @@ function AIPane({ lang }) {
         </ScrollView>
       )}
 
-      <View style={[sty.bar, { paddingBottom: Math.max(insets.bottom, Platform.OS === 'ios' ? 8 : 12) }]}>
+      <View style={sty.bar}>
         <TextInput
           style={sty.inp}
           value={input}
@@ -273,14 +263,12 @@ function AIPane({ lang }) {
             : <Ionicons name="send" size={16} color={COLORS.white} style={{ marginLeft: 2 }} />}
         </TouchableOpacity>
       </View>
-    </KeyboardAvoidingView>
+    </ChatLayout>
   );
 }
 
 // ─── Doctor Chat ──────────────────────────────────────────────────────────────
 function DoctorPane({ lang, onRegisterRefresh }) {
-  const insets = useSafeAreaInsets();
-  const tabBarHeight = useBottomTabBarHeight();
   const [msgs, setMsgs] = useState([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(true);
@@ -320,15 +308,8 @@ function DoctorPane({ lang, onRegisterRefresh }) {
     } finally { setSending(false); }
   }
 
-  // keyboardVerticalOffset: AppHeader (~56px) + Tab Switch bar (~48px)
-  const headerOffset = Platform.OS === 'ios' ? 56 + 48 : 56 + 48;
-
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, marginBottom: tabBarHeight }}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={headerOffset}
-    >
+    <ChatLayout>
       {/* Secure banner */}
       <View style={sty.secureBanner}>
         <View style={sty.secureDot} />
@@ -368,7 +349,7 @@ function DoctorPane({ lang, onRegisterRefresh }) {
         })}
       </ScrollView>
 
-      <View style={[sty.bar, { paddingBottom: Math.max(insets.bottom, Platform.OS === 'ios' ? 8 : 12) }]}>
+      <View style={sty.bar}>
         <TextInput
           style={sty.inp}
           value={input}
@@ -391,7 +372,7 @@ function DoctorPane({ lang, onRegisterRefresh }) {
             : <Ionicons name="send" size={16} color={COLORS.white} style={{ marginLeft: 2 }} />}
         </TouchableOpacity>
       </View>
-    </KeyboardAvoidingView>
+    </ChatLayout>
   );
 }
 

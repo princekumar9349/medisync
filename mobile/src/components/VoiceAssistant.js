@@ -2,16 +2,22 @@
  * VoiceAssistant.js — MEDISYNC PRIME AI
  * Continuous conversation mode, proper recording cleanup, conversational memory.
  */
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import {
   View, Text, TouchableOpacity, StyleSheet, Animated,
-  Platform, Pressable, Alert, Modal,
+  Platform, Pressable, Alert, Modal, Switch,
 } from 'react-native';
-import { Audio } from 'expo-av';
+import {
+  AudioModule, RecordingPresets,
+  requestRecordingPermissionsAsync, setAudioModeAsync,
+} from 'expo-audio';
 import * as Speech from 'expo-speech';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { API_BASE } from '../services/api';
+import { useKeyboardTop } from '../utils/useKeyboardVisible';
+import { useWakeWord, wakeWordAvailable } from '../utils/useWakeWord';
 import { COLORS, FONTS, RADIUS } from '../theme';
 
 const SCREEN_MAP = {
@@ -22,6 +28,11 @@ const SCREEN_MAP = {
   ocr: 'OCRReview', settings: 'Profile', caregiver_settings: 'CaretakerSettings',
   privacy: 'DataPrivacySettings', calling_settings: 'CallingSettings',
 };
+
+const WAKE_SETTING_KEY = 'medisync_wake_word';
+const SILENCE_DB = -40;          // quieter than this counts as silence
+const SILENCE_MS = 1500;         // stop after this much silence
+const MAX_COMMAND_MS = 8000;     // never record a command longer than this
 
 const STATUS_CFG = {
   idle:       { label: 'Tap mic or long-press for Prime',  color: COLORS.brand600 },
@@ -36,18 +47,41 @@ const STATUS_CFG = {
 const STOP_WORDS = ['stop', 'band karo', 'bas', 'exit', 'quit', 'bnd karo', 'ruk jao'];
 
 // ── MODULE-LEVEL SINGLETON ────────────────────────────────────────────────────
-// Persists across hot-reloads so the native expo-av recording session
+// Persists across hot-reloads so the native recording session
 // is never orphaned (fixes "Only one Recording object can be prepared").
-let _gRec = null;          // the one and only Audio.Recording instance
-let _gBusy = false;        // lock: prevents concurrent createAsync calls
+let _gRec = null;          // the one and only AudioRecorder instance
+let _gBusy = false;        // lock: prevents concurrent recorder starts
+
+function _newRecorder() {
+  const preset = RecordingPresets.HIGH_QUALITY;
+  return new AudioModule.AudioRecorder({
+    extension: preset.extension,
+    sampleRate: preset.sampleRate,
+    numberOfChannels: preset.numberOfChannels,
+    bitRate: preset.bitRate,
+    isMeteringEnabled: true,
+    ...(Platform.OS === 'ios' ? preset.ios : preset.android),
+  });
+}
+
+// Stops a recorder, frees its native resources and returns the file URI.
+async function _finishRecording(rec) {
+  try {
+    await rec.stop();
+    return rec.uri;
+  } finally {
+    rec.release();
+    try { await setAudioModeAsync({ allowsRecording: false }); } catch (_e) { /* ignore */ }
+  }
+}
 
 async function _globalUnload() {
   _gBusy = false;
-  if (_gRec) {
-    try { await _gRec.stopAndUnloadAsync(); } catch (_e) { /* ignore */ }
-    _gRec = null;
+  const rec = _gRec;
+  _gRec = null;
+  if (rec) {
+    try { await _finishRecording(rec); } catch (_e) { /* ignore */ }
   }
-  try { await Audio.setAudioModeAsync({ allowsRecordingIOS: false }); } catch (_e) { /* ignore */ }
 }
 
 export default function VoiceAssistant({ navigationRef }) {
@@ -66,6 +100,12 @@ export default function VoiceAssistant({ navigationRef }) {
   const primeModeRef   = useRef(false);
   const isSpeaking     = useRef(false);
   const isStarting     = useRef(false);
+
+  const [wakeEnabled, setWakeEnabled] = useState(false);
+  const autoStopRef    = useRef(null);
+  const stopRef        = useRef(null);
+  const insets         = useSafeAreaInsets();
+  const keyboardTop    = useKeyboardTop();
 
   // Animations
   const pulseAnim  = useRef(new Animated.Value(1)).current;
@@ -130,6 +170,56 @@ export default function VoiceAssistant({ navigationRef }) {
     setRecordSecs(0);
   }
 
+  // ── Wake word: say "Medi", then speak; recording stops on silence ──────────────
+  useEffect(function() {
+    AsyncStorage.getItem(WAKE_SETTING_KEY)
+      .then(function(v) { setWakeEnabled(v === '1'); })
+      .catch(function() {});
+    return function() { clearInterval(autoStopRef.current); };
+  }, []);
+
+  function toggleWake(value) {
+    setWakeEnabled(value);
+    AsyncStorage.setItem(WAKE_SETTING_KEY, value ? '1' : '0').catch(function() {});
+  }
+
+  function stopOnSilence() {
+    var startedAt = Date.now();
+    var quietSince = null;
+    clearInterval(autoStopRef.current);
+    autoStopRef.current = setInterval(function() {
+      if (!_gRec) { clearInterval(autoStopRef.current); return; }
+      var now = Date.now();
+      var level = _gRec.getStatus().metering;
+      if (typeof level === 'number' && level < SILENCE_DB) quietSince = quietSince || now;
+      else quietSince = null;
+      var silent = quietSince && now - quietSince >= SILENCE_MS && now - startedAt > 2500;
+      if (silent || now - startedAt >= MAX_COMMAND_MS) {
+        clearInterval(autoStopRef.current);
+        stopRef.current();
+      }
+    }, 200);
+  }
+
+  async function handleWake() {
+    if (!(await getToken())) return;
+    setVisible(true);
+    setTranscript('');
+    setAiResponse('');
+    setLastAction('');
+    setStatus('speaking');
+    Speech.speak('Haan, boliye', {
+      language: 'hi-IN',
+      onDone: async function() {
+        await startRecording();
+        if (recordingReady.current) stopOnSilence();
+      },
+      onError: function() { setStatus('idle'); },
+    });
+  }
+
+  useWakeWord(wakeEnabled && !primeMode && (status === 'idle' || status === 'error'), handleWake);
+
   // ── Start a single recording session (uses global singleton) ─────────────────
   async function startRecording() {
     if (_gBusy) return;   // already starting or recording
@@ -141,23 +231,23 @@ export default function VoiceAssistant({ navigationRef }) {
     _gBusy = true; // re-set after unload resets it
 
     try {
-      var perm = await Audio.requestPermissionsAsync();
+      var perm = await requestRecordingPermissionsAsync();
       if (!perm.granted) {
         _gBusy = false;
         setStatus('error');
         setAiResponse('Mic permission nahi mili.');
         return;
       }
-      await Audio.setAudioModeAsync({
-        allowsRecordingIOS: true,
-        playsInSilentModeIOS: true,
-        shouldDuckAndroid: true,
-        playThroughEarpieceAndroid: false,
+      await setAudioModeAsync({
+        allowsRecording: true,
+        playsInSilentMode: true,
+        interruptionMode: 'duckOthers',
+        shouldRouteThroughEarpiece: false,
       });
-      var result = await Audio.Recording.createAsync(
-        Audio.RecordingOptionsPresets.HIGH_QUALITY
-      );
-      _gRec = result.recording;
+      var recorder = _newRecorder();
+      _gRec = recorder;
+      await recorder.prepareToRecordAsync();
+      recorder.record();
       _gBusy = false;
       recordingReady.current = true;
       pressStart.current = Date.now();
@@ -176,6 +266,7 @@ export default function VoiceAssistant({ navigationRef }) {
 
   // ── Stop and send to backend ──────────────────────────────────────────
   async function stopAndProcess() {
+    clearInterval(autoStopRef.current);
     stopPulse();
     stopWave();
     stopTimer();
@@ -191,8 +282,7 @@ export default function VoiceAssistant({ navigationRef }) {
     _gRec = null;
 
     if (elapsed < 700) {
-      try { await rec.stopAndUnloadAsync(); } catch (_e) { /* ignore */ }
-      try { await Audio.setAudioModeAsync({ allowsRecordingIOS: false }); } catch (_e2) { /* ignore */ }
+      try { await _finishRecording(rec); } catch (_e) { /* ignore */ }
       setStatus(primeModeRef.current ? 'ready' : 'idle');
       setAiResponse('Thoda aur boliye ('+elapsed+'ms)...');
       return;
@@ -201,10 +291,7 @@ export default function VoiceAssistant({ navigationRef }) {
     setStatus('processing');
 
     try {
-      await rec.stopAndUnloadAsync();
-      await Audio.setAudioModeAsync({ allowsRecordingIOS: false });
-
-      var uri = rec.getURI();
+      var uri = await _finishRecording(rec);
       if (!uri) {
         setStatus('error');
         setAiResponse('Audio capture nahi hua.');
@@ -372,6 +459,8 @@ export default function VoiceAssistant({ navigationRef }) {
     await stopAndProcess();
   }
 
+  stopRef.current = stopAndProcess; // the silence timer must see current state
+
   // ── UI vars ───────────────────────────────────────────────────────────────────
   var isRecording = status === 'recording';
   var statusInfo  = STATUS_CFG[status] || STATUS_CFG.idle;
@@ -379,7 +468,10 @@ export default function VoiceAssistant({ navigationRef }) {
   return (
     <>
       {/* Floating button */}
-      <View style={sty.floatWrap} pointerEvents="box-none">
+      <View
+        style={[sty.floatWrap, { bottom: 172 + insets.bottom }, keyboardTop !== null && { display: 'none' }]}
+        pointerEvents="box-none"
+      >
         {isRecording && (
           <>
             <Animated.View style={[sty.pulseOuter, { transform: [{ scale: pulseAnim2 }] }]} />
@@ -490,6 +582,16 @@ export default function VoiceAssistant({ navigationRef }) {
               </View>
             )}
 
+            <View style={sty.row}>
+              <View style={{ flex: 1 }}>
+                <Text style={sty.hint}>Say "Medi" to talk</Text>
+                <Text style={[sty.hintSub, { textAlign: 'left' }]}>
+                  {wakeWordAvailable ? 'Works while the app is open' : 'Needs a development build (not Expo Go)'}
+                </Text>
+              </View>
+              <Switch value={wakeWordAvailable && wakeEnabled} onValueChange={toggleWake} disabled={!wakeWordAvailable} />
+            </View>
+
             {/* Mic area */}
             <View style={sty.micArea}>
               {primeMode ? (
@@ -550,7 +652,6 @@ export default function VoiceAssistant({ navigationRef }) {
 const sty = StyleSheet.create({
   floatWrap: {
     position: 'absolute',
-    bottom: Platform.OS === 'ios' ? 106 : 92,
     right: 18,
     alignItems: 'center', justifyContent: 'center',
     zIndex: 9999,

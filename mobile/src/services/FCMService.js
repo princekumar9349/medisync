@@ -22,6 +22,7 @@
  *   system           → DEFAULT
  */
 
+import { requireMessaging, requireNotifee } from '../utils/nativeModules';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import { apiRegisterFCMToken } from './api';
@@ -29,7 +30,7 @@ import { apiRegisterFCMToken } from './api';
 // ─── Graceful Firebase import ─────────────────────────────────────────────────
 let messaging = null;
 try {
-  messaging = require('@react-native-firebase/messaging').default;
+  messaging = requireMessaging().default;
   console.log('[FCM] Firebase Messaging module loaded');
 } catch (e) {
   console.warn('[FCM] Firebase not available — falling back to local-only notifications:', e.message);
@@ -41,7 +42,7 @@ let AndroidImportance = {};
 let AndroidVisibility = {};
 let AndroidCategory = {};
 try {
-  const mod = require('@notifee/react-native');
+  const mod = requireNotifee();
   notifee = mod.default;
   AndroidImportance = mod.AndroidImportance || {};
   AndroidVisibility = mod.AndroidVisibility || {};

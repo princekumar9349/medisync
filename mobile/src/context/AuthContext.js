@@ -3,6 +3,7 @@
  * Fixed: logout uses ref-based guard (not state), always clears storage + state
  */
 
+import { requireMessaging } from '../utils/nativeModules';
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -128,7 +129,7 @@ export function AuthProvider({ children }) {
   async function _registerFCMTokenAfterLogin() {
     try {
       // Try Firebase FCM token first
-      const messaging = require('@react-native-firebase/messaging').default;
+      const messaging = requireMessaging().default;
       const authStatus = await messaging().requestPermission();
       const isAuthorized = authStatus === 1 || authStatus === 2;
       if (!isAuthorized) return;

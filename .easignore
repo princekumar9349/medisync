@@ -1,0 +1,28 @@
+# Files NOT uploaded to Expo (EAS) cloud builds. Replaces .gitignore for uploads.
+
+# Only the mobile app is needed
+/backend/
+/deploy/
+/docs/
+/hardware/
+/.github/
+
+# Regenerated from app.json during the build
+/mobile/android/
+/mobile/ios/
+
+# Secrets
+.env*
+*.env
+**/secrets/
+
+# Local artefacts
+.git/
+node_modules/
+.expo/
+dist/
+build/
+*.apk
+*.aab
+*.ipa
+*.zip
