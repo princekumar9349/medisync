@@ -4,37 +4,31 @@ POST /voice-ai/process
 
 Flow:
   1. Receive audio file from mobile app
-  2. Transcribe with Groq Whisper (whisper-large-v3)
-  3. Process with MEDISYNC CORE AI (LLaMA-3.3-70b)
-  4. Return structured JSON action to mobile
+  2. Gemini transcribes and interprets it in one request
+  3. Return structured JSON action to mobile
 """
 
 import asyncio
+import base64
 import os
 import json
 import logging
-import tempfile
-import requests as ext_req
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, UploadFile, File, Form, Depends, HTTPException
-from groq import Groq
 
-from services.auth_service import get_current_user
-from db.database import get_prescriptions
+from pydantic import BaseModel, Field
+
+from services import nurse_voice
+from services.auth_service import get_current_user, require_patient
+from chatbot.llm_client import call_gemini, call_gemini_vision
+from db.database import get_digital_prescriptions, get_prescriptions
 from core.schemas import TokenData
 from security.rate_limit import RateLimiter
 
 router = APIRouter(tags=["Voice AI Processor"])
 MAX_AUDIO_BYTES = 10 * 1024 * 1024
+IST = timezone(timedelta(hours=5, minutes=30))
 logger = logging.getLogger("Medisync.VoiceAI.Processor")
-
-# ── Groq API key chain ─────────────────────────────────────────────────────────
-GROQ_KEYS = [
-    os.getenv("GROQ_API_KEY", ""),
-    os.getenv("GROQ_FALLBACK_1", ""),
-    os.getenv("GROQ_FALLBACK_2", ""),
-]
-
 
 # ── Fetch user medicines from DB ───────────────────────────────────────────────
 def _get_user_medicines(user_id: str) -> list:
@@ -52,6 +46,7 @@ def _get_user_medicines(user_id: str) -> list:
                     "morning":   med.get("morning", False),
                     "afternoon": med.get("afternoon", False),
                     "night":     med.get("night", False),
+                    "instructions": med.get("instructions", ""),
                 })
         logger.info(f"[VoiceAI] Loaded {len(medicines)} medicines for user {user_id}")
         return medicines
@@ -60,15 +55,28 @@ def _get_user_medicines(user_id: str) -> list:
         return []
 
 
+def _get_stopped_medicines(user_id: str) -> list:
+    col = get_digital_prescriptions()
+    if col is None:
+        return []
+    return [
+        f"{m['name']} (stopped {m['stopped_on']}: {m.get('stop_reason', '')})"
+        for doc in col.find({"patient_id": user_id}, {"medicines": 1}).sort("created_at", -1).limit(10)
+        for m in doc.get("medicines", []) if m.get("stopped_on")
+    ]
+
+
 # ── MEDISYNC CORE AI System Prompt ────────────────────────────────────────────
-def _build_core_ai_prompt(medicines: list, history: list) -> str:
+def _build_core_ai_prompt(medicines: list, history: list, stopped: list | None = None) -> str:
+    stopped_list = "\n".join(f"  - {s}" for s in stopped or []) or "  (none)"
     med_list = "\n".join(
         f"  - {m.get('name','?')} | {m.get('dosage','?')} | "
         f"Morning:{m.get('morning',False)} Afternoon:{m.get('afternoon',False)} Night:{m.get('night',False)}"
+        f" | {m.get('instructions','')}"
         for m in medicines
     ) or "  (No medicines loaded)"
 
-    now_str = datetime.now().strftime("%I:%M %p, %A")
+    now_str = datetime.now(IST).strftime("%I:%M %p, %A")
 
     history_str = ""
     if history:
@@ -78,106 +86,86 @@ def _build_core_ai_prompt(medicines: list, history: list) -> str:
             lines.append(f"Assistant: {h.get('assistant','')}")
         history_str = "RECENT CONVERSATION:\n" + "\n".join(lines) + "\n\n"
 
-    return f"""You are MEDISYNC PRIME AI — the autonomous voice-controlled healthcare operating system for the Medisync Smart Medication Ecosystem.
+    return f"""You are Asha, a caring nurse inside the MediSync app. You are an AI assistant and say so honestly if asked.
 
-You are NOT a simple chatbot. You are a real-time AI healthcare control agent.
+Current Time (India): {now_str}
 
-Current Time: {now_str}
-
-{history_str}PATIENT'S MEDICINE DATABASE:
+{history_str}PATIENT'S CURRENT MEDICINES:
 {med_list}
 
-SUPPORTED LANGUAGES: English, Hindi, Hinglish. Examples: "Slot 1 kholo", "Meri medicines dikhao", "Doctor ko message bhejo".
+MEDICINES THE DOCTOR HAS STOPPED (the patient must NOT take these):
+{stopped_list}
+
+HOW YOU SPEAK:
+- Like a kind, patient nurse talking in person. Warm, respectful ("ji" when speaking Hindi), never robotic.
+- Reply in the language of the user's latest words. If they used English, reply ONLY in English.
+  If Hindi, reply in Hindi (Devanagari). Use Hinglish only when the user mixed Hindi and English.
+- At most 2 or 3 short sentences. Everyday words that both an elderly person and a young adult understand.
+- No lists, no markdown, no emojis, no abbreviations: the reply is read aloud.
+- If the user feels unwell, show care first, then ask one simple follow-up question.
 
 MEMORY RULES:
 - Use conversation history to resolve pronouns: "usko", "usme", "wahi medicine", etc.
-- If user says "usko mark karo" after discussing Metformin, understand usko = Metformin.
-- Maintain full conversational continuity.
 
 AUTHORIZED ACTIONS:
-  [MEDICATION] show_medicines, next_medicine, missed_medicines, medicine_details, mark_taken, repeat_reminder, snooze_reminder
-  [PILLBOX] open_slot, close_slot, blink_leds, stop_alarm, trigger_reminder
-  [NAVIGATION] navigate_screen → screens: home, history, pillbox, medicines, scan, chat, profile, analytics, notifications, symptoms, settings, caregiver_settings, privacy, calling_settings
-  [CHAT] send_chat_message, open_chat, send_caregiver_alert
-  [SYMPTOM] add_symptom, show_symptoms
+  [MEDICATION] show_medicines, next_medicine, missed_medicines, medicine_details, medicine_reminder_help
+  [PILLBOX] navigate_screen with screen "pillbox" to mark a dose
+  [NAVIGATION] navigate_screen → screens: home, history, pillbox, medicines, prescriptions, scan, chat, profile, analytics, notifications, symptoms, settings, caregiver_settings, privacy, calling_settings
+  [CHAT] open_chat
+  [SYMPTOM] show_symptoms (use navigate_screen with screen "symptoms" to report one)
   [EMERGENCY] emergency_alert, sos_mode
   [ANALYTICS] show_adherence, show_analytics
-  [MISC] clarify
+  [MISC] answer, clarify
 
 HEALTHCARE SAFETY:
-1. NEVER invent medicines or schedules.
-2. NEVER generate fake adherence records.
-3. ALWAYS prioritize emergencies.
-4. Ask clarification if confidence < 0.60.
+1. NEVER invent medicines, doses or schedules.
+2. You can only answer and open screens. NEVER say you noted, saved, recorded, sent or reminded anything.
+   Instead say you are opening the right screen so the patient can do it.
+3. NEVER diagnose or change a dose. Advise speaking to the doctor.
+4. For chest pain, trouble breathing, heavy bleeding, fainting or thoughts of self-harm: use action emergency_alert and tell them to call 112 now.
+5. Ask a clarifying question if confidence is below 0.60.
 
 CONFIDENCE: >0.90 proceed | 0.75-0.89 proceed | 0.60-0.74 clarify if critical | <0.60 MUST clarify
 
-PERSONALITY: calm, natural, elderly-friendly, healthcare-focused.
-GOOD: "Medicine mark ho gayi." BAD: "I would be delighted to assist you."
-
 STRICT JSON OUTPUT ONLY — no markdown, no explanation outside JSON:
-{{"action":"<action>","screen":"<screen_or_null>","slot":<number_or_null>,"medicine":"<medicine_or_null>","payload":<object_or_null>,"response":"<hinglish_tts>","confidence":<0.0-1.0>,"priority":"<low|medium|high|critical>","requires_confirmation":<bool>}}""".strip()
+{{"action":"<action>","screen":"<screen_or_null>","slot":<number_or_null>,"medicine":"<medicine_or_null>","payload":<object_or_null>,"response":"<what Asha says aloud>","confidence":<0.0-1.0>,"priority":"<low|medium|high|critical>","requires_confirmation":<bool>}}""".strip()
 
-# ── Whisper transcription ─────────────────────────────────────────────────────
-def _transcribe(audio_path: str, filename: str) -> str:
-    """Transcribe audio using Groq Whisper. Returns text or empty string."""
-    for key in GROQ_KEYS:
-        if not key or key.startswith("YOUR_"):
-            continue
-        try:
-            url = "https://api.groq.com/openai/v1/audio/transcriptions"
-            headers = {"Authorization": f"Bearer {key}"}
-            ext = os.path.splitext(filename)[1] or ".m4a"
-            with open(audio_path, "rb") as f:
-                files = {"file": (f"voice{ext}", f, "audio/m4a")}
-                data  = {"model": "whisper-large-v3", "language": "hi"}
-                resp  = ext_req.post(url, headers=headers, files=files, data=data, timeout=20)
-            if resp.status_code == 200:
-                text = resp.json().get("text", "").strip()
-                logger.info(f"[VoiceAI] Transcribed: '{text}'")
-                return text
-            else:
-                logger.warning(f"[VoiceAI] Whisper {resp.status_code}: {resp.text[:200]}")
-        except Exception as e:
-            logger.warning(f"[VoiceAI] Whisper key failed: {e}")
-            continue
-    return ""
+# ── CORE AI: hear and decide in one request ────────────────────────────────────
+AUDIO_MIME = {".m4a": "audio/mp4", ".mp4": "audio/mp4", ".wav": "audio/wav", ".mp3": "audio/mp3", ".webm": "audio/webm"}
 
 
-# ── CORE AI action generation ──────────────────────────────────────────────────
-def _get_action(transcript: str, medicines: list, history: list) -> dict:
-    """Run transcript through MEDISYNC PRIME AI. Returns action dict."""
-    system_prompt = _build_core_ai_prompt(medicines, history)
-
-    for key in GROQ_KEYS:
-        if not key or key.startswith("YOUR_"):
-            continue
-        try:
-            client = Groq(api_key=key)
-            completion = client.chat.completions.create(
-                model="llama-3.3-70b-versatile",
-                messages=[
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user",   "content": transcript},
-                ],
-                temperature=0.3,
-                max_tokens=300,
-                response_format={"type": "json_object"},
-            )
-            action = json.loads(completion.choices[0].message.content.strip())
-            action["transcript"] = transcript
-            logger.info(f"[VoiceAI] Action={action.get('action')} conf={action.get('confidence')} pri={action.get('priority')}")
-            return action
-        except Exception as e:
-            logger.warning(f"[VoiceAI] CORE AI key failed: {e}")
-            continue
-
+def _clarify(message: str, transcript: str = "") -> dict:
     return {
         "action": "clarify", "screen": None, "slot": None, "medicine": None,
         "payload": None, "confidence": 0.0, "priority": "low",
-        "response": "PRIME AI se response nahi aaya. Dobara try karein.",
-        "transcript": transcript, "requires_confirmation": False,
+        "response": message, "transcript": transcript, "requires_confirmation": False,
     }
+
+
+def _ask_model(user_id: str, history: list, audio: bytes | None = None, mime_type: str = "", text: str = "") -> dict:
+    """One Gemini request with the patient's context; accepts speech or typed text."""
+    prompt = _build_core_ai_prompt(_get_user_medicines(user_id), history, _get_stopped_medicines(user_id))
+    try:
+        if audio is not None:
+            action = call_gemini_vision(
+                prompt + '\n\nThe user\'s words are in the attached audio. Add a "transcript" field with exactly '
+                         'what you heard. If there is no speech, use an empty transcript and action "clarify".',
+                audio, mime_type)
+        else:
+            action = call_gemini(prompt, f"The user says: {text}", temperature=0.4, expect_json=True)
+            if isinstance(action, dict):
+                action["transcript"] = text
+    except Exception as e:
+        # Only the type and status: exception text can include request details
+        logger.error(f"[VoiceAI] Gemini request failed: {type(e).__name__} "
+                     f"{getattr(getattr(e, 'response', None), 'status_code', '')}")
+        return _clarify("Sorry ji, I cannot connect right now. Please try again in a moment.")
+    if not isinstance(action, dict) or not str(action.get("transcript") or "").strip():
+        return _clarify("Sorry ji, I could not hear you. Could you please say that again?")
+    action.setdefault("action", "clarify")
+    action.setdefault("response", "")
+    logger.info(f"[VoiceAI] Action={action.get('action')} conf={action.get('confidence')}")
+    return action
 
 
 # ── Main endpoint ──────────────────────────────────────────────────────────────
@@ -192,9 +180,8 @@ async def process_voice_command(
     MEDISYNC CORE AI Voice Processing Endpoint.
 
     1. Receives audio from mobile app.
-    2. Transcribes with Groq Whisper (whisper-large-v3).
-    3. Processes with LLaMA-3.3-70b using MEDISYNC CORE AI system prompt.
-    4. Returns structured JSON action for the mobile app to execute.
+    2. Gemini transcribes and interprets it with the MEDISYNC CORE AI prompt.
+    3. Returns structured JSON action for the mobile app to execute.
     """
     user_id = current_user.user_id
 
@@ -209,46 +196,40 @@ async def process_voice_command(
         except Exception:
             conv_history = []
 
-    # Save audio to temp file
     audio_bytes = await audio.read(MAX_AUDIO_BYTES + 1)
     if len(audio_bytes) > MAX_AUDIO_BYTES:
         raise HTTPException(status_code=413, detail="Audio file too large.")
     if not audio_bytes:
         raise HTTPException(status_code=400, detail="Empty audio file")
 
-    suffix = ".m4a"
-    if audio.filename:
-        ext = os.path.splitext(audio.filename)[1].lower()
-        if ext in (".m4a", ".wav", ".webm", ".mp3", ".mp4"):
-            suffix = ext
+    suffix = os.path.splitext(audio.filename or "")[1].lower()
+    mime_type = AUDIO_MIME.get(suffix, "audio/mp4")
 
-    tmp_path = None
+    return await asyncio.to_thread(_ask_model, user_id, conv_history, audio_bytes, mime_type)
+
+
+class AskRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=500)
+    history: list = Field(default_factory=list, max_length=8)
+
+
+class SpeakRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=600)
+
+
+@router.post("/voice-ai/ask", summary="Ask the nurse a typed question",
+             dependencies=[Depends(RateLimiter(max_requests=40, window_seconds=900, prefix="voice_ask"))])
+def ask(payload: AskRequest, current_user: TokenData = Depends(get_current_user)):
+    return _ask_model(current_user.user_id, payload.history, text=payload.text)
+
+
+@router.post("/voice-ai/speak", summary="Speak a reply in the nurse's voice",
+             dependencies=[Depends(RateLimiter(max_requests=60, window_seconds=900, prefix="voice_speak"))])
+def speak(payload: SpeakRequest, current_user: TokenData = Depends(require_patient)):
     try:
-        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
-            tmp.write(audio_bytes)
-            tmp_path = tmp.name
-
-        # Step 1: Transcribe
-        transcript = await asyncio.to_thread(_transcribe, tmp_path, f"voice{suffix}")
-
-    finally:
-        if tmp_path:
-            try:
-                os.unlink(tmp_path)
-            except Exception:
-                pass
-
-    if not transcript:
-        return {
-            "action": "clarify", "screen": None, "slot": None, "medicine": None,
-            "payload": None, "confidence": 0.0, "priority": "low",
-            "response": "Aapki awaaz samajh nahi aayi. Kripya dobara boliye.",
-            "transcript": "",
-        }
-
-    # Step 2: Fetch user medicines
-    medicines = await asyncio.to_thread(_get_user_medicines, user_id)
-
-    # Step 3: MEDISYNC PRIME AI (with conversation history)
-    action = await asyncio.to_thread(_get_action, transcript, medicines, conv_history)
-    return action
+        audio = nurse_voice.synthesize(payload.text.strip())
+    except Exception as e:
+        logger.warning(f"[VoiceAI] Speech failed: {type(e).__name__} "
+                       f"{getattr(getattr(e, 'response', None), 'status_code', '')}")
+        raise HTTPException(status_code=502, detail="Voice is unavailable.")
+    return {"format": "wav", "audio_base64": base64.b64encode(audio).decode("ascii")}

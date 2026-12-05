@@ -15,7 +15,7 @@ Smart switching:
 """
 
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
 from bson import ObjectId
@@ -30,6 +30,7 @@ from core.schemas import (
 )
 from services.auth_service import get_current_user, require_doctor
 from security.access import ensure_assigned
+from services import chat_events
 from core.config import settings
 import re
 
@@ -54,6 +55,11 @@ def _is_serious(message: str) -> bool:
     return any(kw in m for kw in SERIOUS_KEYWORDS)
 
 
+def _utc(value: datetime) -> datetime:
+    """Stored times are UTC without a zone; say so, or phones show them as local time."""
+    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+
 def _serialize(doc: dict) -> DoctorMessageOut:
     """Convert a MongoDB document to DoctorMessageOut."""
     return DoctorMessageOut(
@@ -63,7 +69,8 @@ def _serialize(doc: dict) -> DoctorMessageOut:
         message=doc["message"],
         sender=doc["sender"],
         read=doc.get("read", False),
-        timestamp=doc["timestamp"],
+        timestamp=_utc(doc["timestamp"]),
+        prescription_id=doc.get("prescription_id"),
     )
 
 
@@ -134,6 +141,8 @@ def send_doctor_message(
             f"{current_user.user_id[:8]}..."
         )
 
+    chat_events.from_patient(current_user.user_id, payload.message.strip(), urgent=_is_serious(payload.message))
+
     return _build_thread_response(col, current_user.user_id)
 
 
@@ -200,10 +209,11 @@ def _build_thread_response(
 
     docs = list(
         col.find({"user_id": user_id})
-        .sort("timestamp", 1)        # oldest first
+        .sort("timestamp", -1)       # newest page...
         .skip(skip)
         .limit(limit)
     )
+    docs.reverse()                   # ...shown oldest first
 
     return DoctorThreadResponse(
         messages=[_serialize(d) for d in docs],
@@ -238,23 +248,7 @@ def doctor_reply(payload: DoctorReplyCreate, current_user: TokenData = Depends(r
     }
     col.insert_one(doc)
 
-    # ── FCM push + inbox notification to patient ──────────────────
-    try:
-        doctor_name = "Your Doctor"
-        users_col = database.get_users()
-        if users_col is not None:
-            doc_user = users_col.find_one({"_id": ObjectId(current_user.user_id)}, {"name": 1})
-            if doc_user:
-                doctor_name = doc_user.get("name", "Your Doctor")
-        from services.push_service import doctor_message_push
-        doctor_message_push(
-            patient_user_id=payload.patient_id,
-            doctor_name=doctor_name,
-            message_preview=payload.message.strip(),
-            thread_id=current_user.user_id,
-        )
-    except Exception as e:
-        logger.warning(f"[doctor_reply] Push notification failed (non-fatal): {e}")
+    chat_events.from_doctor(payload.patient_id, current_user.user_id, payload.message.strip())
 
     return _build_thread_response(col, payload.patient_id)
 
@@ -287,6 +281,8 @@ def broadcast_alert(payload: BroadcastAlertPayload, current_user: TokenData = De
     
     if docs:
         chats_col.insert_many(docs)
+        for d in docs:
+            chat_events.from_doctor(d["user_id"], current_user.user_id, d["message"])
 
     return {"message": f"Alert broadcasted to {len(docs)} patients", "count": len(docs)}
 
@@ -333,7 +329,7 @@ def get_doctor_inbox(current_user: TokenData = Depends(require_doctor)):
                 patient_id=pid,
                 patient_name=assigned_map[pid],
                 latest_message=doc["latest_message"],
-                timestamp=doc["timestamp"],
+                timestamp=_utc(doc["timestamp"]),
                 unread_count=doc["unread_count"]
             ))
 
@@ -943,6 +939,9 @@ def edit_medicine(payload: EditMedicinePayload, current_user: TokenData = Depend
     if payload.medicine_index >= len(meds):
         raise HTTPException(status_code=400, detail="Invalid medicine index")
 
+    if "rx_index" in meds[payload.medicine_index]:
+        raise HTTPException(status_code=409, detail="This medicine is on a digital prescription. Open Prescription history and use Stop.")
+
     meds[payload.medicine_index] = {
         "name": payload.name, "dosage": payload.dosage, "timing": payload.timing,
         "morning": payload.morning, "afternoon": payload.afternoon, "night": payload.night,
@@ -976,6 +975,9 @@ def delete_medicine(payload: DeleteMedicinePayload, current_user: TokenData = De
     meds = rx.get("medicines", [])
     if payload.medicine_index >= len(meds):
         raise HTTPException(status_code=400, detail="Invalid medicine index")
+
+    if "rx_index" in meds[payload.medicine_index]:
+        raise HTTPException(status_code=409, detail="This medicine is on a digital prescription. Open Prescription history and use Stop.")
 
     removed = meds.pop(payload.medicine_index)
     prescriptions_col.update_one({"_id": rx["_id"]}, {"$set": {"medicines": meds}})

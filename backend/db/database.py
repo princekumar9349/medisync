@@ -110,6 +110,10 @@ _INDEXES: list[tuple[str, list, dict]] = [
     ("patient_timelines", [("user_id", ASCENDING), ("timestamp", DESCENDING)], {}),
     ("ai_metrics", [("timestamp", ASCENDING)], {"expireAfterSeconds": 60 * 60 * 24 * 90, "name": "ai_metrics_ttl"}),
     ("ai_metrics", [("provider", ASCENDING), ("timestamp", DESCENDING)], {}),
+    # Digital prescriptions
+    ("digital_prescriptions", [("patient_id", ASCENDING), ("created_at", DESCENDING)], {}),
+    ("digital_prescriptions", [("doctor_id", ASCENDING), ("created_at", DESCENDING)], {}),
+    ("digital_prescriptions", [("rx_number", ASCENDING)], {"unique": True}),
     # OCR
     ("ocr_jobs", [("user_id", ASCENDING), ("created_at", DESCENDING)], {}),
     ("ocr_cache", [("image_hash", ASCENDING)], {"unique": True}),
@@ -139,6 +143,10 @@ def get_users() -> Collection | None:
 
 def get_prescriptions() -> Collection | None:
     return _collection("prescriptions")
+
+def get_digital_prescriptions() -> Collection | None:
+    """Doctor-issued prescriptions (immutable apart from cancellation)."""
+    return _collection("digital_prescriptions")
 
 def get_medications() -> Collection | None:
     return _collection("medications")

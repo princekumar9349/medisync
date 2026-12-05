@@ -1,5 +1,5 @@
 /**
- * VoiceAssistant.js — MEDISYNC PRIME AI
+ * VoiceAssistant.js — "Nurse Asha", the MediSync voice assistant
  * Continuous conversation mode, proper recording cleanup, conversational memory.
  */
 import React, { useState, useRef, useCallback, useEffect } from 'react';
@@ -11,21 +11,23 @@ import {
   AudioModule, RecordingPresets,
   requestRecordingPermissionsAsync, setAudioModeAsync,
 } from 'expo-audio';
-import * as Speech from 'expo-speech';
+import { speakAsNurse, stopNurse } from '../utils/nurseVoice';
+import { apiPost } from '../services/api';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { API_BASE } from '../services/api';
+import { filePart } from '../utils/filePart';
 import { useKeyboardTop } from '../utils/useKeyboardVisible';
 import { useWakeWord, wakeWordAvailable } from '../utils/useWakeWord';
 import { COLORS, FONTS, RADIUS } from '../theme';
 
 const SCREEN_MAP = {
-  home: 'PatientDashboard', history: 'History', pillbox: 'Pillbox',
+  home: 'History', history: 'History', pillbox: 'Pillbox',
   medicines: 'Pillbox', scan: 'Scan', scanner: 'Scan', chat: 'Chat',
   profile: 'Profile', analytics: 'AnalyticsDashboard',
   notifications: 'NotificationCenter', symptoms: 'SymptomReport',
-  ocr: 'OCRReview', settings: 'Profile', caregiver_settings: 'CaretakerSettings',
+  ocr: 'OCRReview', prescriptions: 'RxList', settings: 'Profile', caregiver_settings: 'CaretakerSettings',
   privacy: 'DataPrivacySettings', calling_settings: 'CallingSettings',
 };
 
@@ -35,13 +37,15 @@ const SILENCE_MS = 1500;         // stop after this much silence
 const MAX_COMMAND_MS = 8000;     // never record a command longer than this
 
 const STATUS_CFG = {
-  idle:       { label: 'Tap mic or long-press for Prime',  color: COLORS.brand600 },
-  ready:      { label: 'Hold & speak anytime',              color: '#8B5CF6' },
-  recording:  { label: 'Listening',                        color: '#EF4444' },
-  processing: { label: 'Thinking...',                      color: '#F59E0B' },
-  speaking:   { label: 'Speaking...',                      color: '#10B981' },
-  error:      { label: 'Error — try again',                color: COLORS.slate500 },
+  idle:       { label: 'Tap the mic and talk to me', color: COLORS.brand600 },
+  ready:      { label: 'Tap the mic and speak',      color: '#8B5CF6' },
+  recording:  { label: 'I am listening',             color: '#EF4444' },
+  processing: { label: 'Let me check...',            color: '#F59E0B' },
+  speaking:   { label: 'Asha is speaking',           color: '#10B981' },
+  error:      { label: 'Please try again',           color: COLORS.slate500 },
 };
+
+const SUGGESTIONS = ['What medicines do I take?', 'Meri agli dawai kab hai?', 'I am not feeling well', 'Show my prescriptions'];
 
 // Stop words to exit Prime Mode
 const STOP_WORDS = ['stop', 'band karo', 'bas', 'exit', 'quit', 'bnd karo', 'ruk jao'];
@@ -208,14 +212,7 @@ export default function VoiceAssistant({ navigationRef }) {
     setAiResponse('');
     setLastAction('');
     setStatus('speaking');
-    Speech.speak('Haan, boliye', {
-      language: 'hi-IN',
-      onDone: async function() {
-        await startRecording();
-        if (recordingReady.current) stopOnSilence();
-      },
-      onError: function() { setStatus('idle'); },
-    });
+    if (await speakAsNurse('Ji, boliye. Main sun rahi hoon.')) await listenOnce();
   }
 
   useWakeWord(wakeEnabled && !primeMode && (status === 'idle' || status === 'error'), handleWake);
@@ -264,6 +261,63 @@ export default function VoiceAssistant({ navigationRef }) {
     }
   }
 
+  // ── Show, remember, act on and speak a reply ──────────────────────────────────
+  async function handleReply(action) {
+    var tx = action.transcript || '';
+    var rx = action.response  || '';
+
+    setTranscript(tx);
+    setAiResponse(rx);
+    setLastAction(action.action || '');
+
+    // Nothing was heard: wait for a tap instead of looping on silence
+    if (!tx && primeModeRef.current) {
+      setStatus('ready');
+      return;
+    }
+
+    // Check stop words
+    var lowerTx = tx.toLowerCase();
+    var shouldStop = STOP_WORDS.some(function(w) { return lowerTx.indexOf(w) !== -1; });
+    if (shouldStop) {
+      exitPrimeMode();
+      return;
+    }
+
+    // Update conversational memory
+    if (tx || rx) {
+      setHistory(function(prev) {
+        return prev.concat([{ user: tx, assistant: rx }]).slice(-6);
+      });
+    }
+
+    // Execute app action
+    executeAction(action);
+
+    if (!rx) {
+      if (primeModeRef.current) listenOnce(); else setStatus('idle');
+      return;
+    }
+    setStatus('speaking');
+    var finished = await speakAsNurse(rx);
+    if (primeModeRef.current && finished) listenOnce();
+    else if (finished) setStatus('idle');
+  }
+
+  async function askText(question) {
+    if (_gBusy || recordingReady.current || status === 'processing') return;
+    stopNurse();
+    setTranscript(question);
+    setAiResponse('');
+    setStatus('processing');
+    try {
+      await handleReply(await apiPost('/voice-ai/ask', { text: question, history: history.slice(-4) }));
+    } catch (e) {
+      setStatus('error');
+      setAiResponse('Sorry ji, I could not connect. Please try again.');
+    }
+  }
+
   // ── Stop and send to backend ──────────────────────────────────────────
   async function stopAndProcess() {
     clearInterval(autoStopRef.current);
@@ -306,7 +360,7 @@ export default function VoiceAssistant({ navigationRef }) {
       }
 
       var form = new FormData();
-      form.append('audio', { uri: uri, name: 'voice.m4a', type: 'audio/m4a' });
+      form.append('audio', filePart(uri, 'voice.m4a', 'audio/m4a'));
       // Send last 4 exchanges as conversation history
       form.append('history', JSON.stringify(history.slice(-4)));
 
@@ -327,59 +381,7 @@ export default function VoiceAssistant({ navigationRef }) {
       var action = await resp.json();
       console.log('[PrimeAI]', action.action, '| conf:', action.confidence, '|', action.transcript);
 
-      var tx = action.transcript || '';
-      var rx = action.response  || '';
-
-      setTranscript(tx);
-      setAiResponse(rx);
-      setLastAction(action.action || '');
-
-      // Check stop words
-      var lowerTx = tx.toLowerCase();
-      var shouldStop = STOP_WORDS.some(function(w) { return lowerTx.indexOf(w) !== -1; });
-      if (shouldStop) {
-        exitPrimeMode();
-        return;
-      }
-
-      // Update conversational memory
-      if (tx || rx) {
-        setHistory(function(prev) {
-          return prev.concat([{ user: tx, assistant: rx }]).slice(-6);
-        });
-      }
-
-      // Execute app action
-      executeAction(action);
-
-      // Speak + auto-restart in Prime Mode
-      if (rx) {
-        setStatus('speaking');
-        isSpeaking.current = true;
-        Speech.speak(rx, {
-          language: 'hi-IN',
-          rate: 0.9,
-          onDone: function() {
-            isSpeaking.current = false;
-            if (primeModeRef.current) {
-              // Auto-restart listening after speaking
-              setTimeout(function() {
-                if (primeModeRef.current) startRecording();
-              }, 500);
-            } else {
-              setStatus('idle');
-            }
-          },
-          onStopped: function() { isSpeaking.current = false; setStatus(primeModeRef.current ? 'ready' : 'idle'); },
-          onError:   function() { isSpeaking.current = false; setStatus(primeModeRef.current ? 'ready' : 'idle'); },
-        });
-      } else {
-        if (primeModeRef.current) {
-          setTimeout(function() { if (primeModeRef.current) startRecording(); }, 500);
-        } else {
-          setStatus('idle');
-        }
-      }
+      await handleReply(action);
 
     } catch (e) {
       console.error('[PrimeAI] Process error:', e && e.message ? e.message : String(e));
@@ -398,11 +400,8 @@ export default function VoiceAssistant({ navigationRef }) {
     setAiResponse('');
     setStatus('ready');
     // Greet and start listening
-    Speech.speak('Medisync Prime AI active hai. Boliye!', {
-      language: 'hi-IN',
-      rate: 0.9,
-      onDone: function() { if (primeModeRef.current) startRecording(); },
-    });
+    setStatus('speaking');
+    if (await speakAsNurse('Namaste ji, main Asha hoon. Boliye, main sun rahi hoon.') && primeModeRef.current) listenOnce();
   }
 
   // ── Exit Prime Mode ─────────────────────────────────────────────
@@ -413,8 +412,7 @@ export default function VoiceAssistant({ navigationRef }) {
     stopTimer();
     recordingReady.current = false;
     _globalUnload();
-    Speech.stop();
-    Speech.speak('Prime Mode band kiya. Alvida!', { language: 'hi-IN', rate: 0.9 });
+    stopNurse();
   }
 
   // ── Execute action ────────────────────────────────────────────────────────────
@@ -422,7 +420,8 @@ export default function VoiceAssistant({ navigationRef }) {
     var act = action.action;
     var nav = navigationRef && navigationRef.current;
 
-    if (act === 'navigate_screen' && action.screen && nav) {
+    var opensScreen = ['navigate_screen', 'show_medicines', 'show_adherence', 'show_analytics', 'show_symptoms'];
+    if (opensScreen.indexOf(act) !== -1 && action.screen && nav) {
       var screen = SCREEN_MAP[action.screen] || action.screen;
       try { setTimeout(function() { nav.navigate(screen); }, 800); } catch (_e) { /* ignore */ }
       return;
@@ -442,21 +441,21 @@ export default function VoiceAssistant({ navigationRef }) {
   }
 
   // ── Handlers ──────────────────────────────────────────────────────────────────
-  async function handlePressIn() {
-    if (primeMode) return; // Prime mode handles its own flow
-    if (_gBusy || recordingReady.current) return;
+  // Tap to talk; recording ends on silence, or tap again to send.
+  async function listenOnce() {
+    await startRecording();
+    if (recordingReady.current) stopOnSilence();
+  }
+
+  async function handleTap() {
+    if (recordingReady.current) { await stopAndProcess(); return; }
+    if (_gBusy || status === 'processing') return;
+    stopNurse();
     setVisible(true);
     setTranscript('');
     setAiResponse('');
     setLastAction('');
-    await startRecording();
-  }
-
-  async function handlePressOut() {
-    if (primeMode) return;
-    stopPulse();
-    stopWave();
-    await stopAndProcess();
+    await listenOnce();
   }
 
   stopRef.current = stopAndProcess; // the silence timer must see current state
@@ -483,9 +482,7 @@ export default function VoiceAssistant({ navigationRef }) {
         )}
         <Pressable
           style={[sty.micBtn, isRecording && sty.micBtnRec, primeMode && !isRecording && sty.micBtnPrime]}
-          onPressIn={primeMode ? undefined : handlePressIn}
-          onPressOut={primeMode ? undefined : handlePressOut}
-          onPress={primeMode ? function() { setVisible(true); } : undefined}
+          onPress={primeMode ? function() { setVisible(true); } : handleTap}
           onLongPress={primeMode ? undefined : enterPrimeMode}
           delayLongPress={600}
         >
@@ -498,10 +495,10 @@ export default function VoiceAssistant({ navigationRef }) {
 
       {/* Voice Panel */}
       <Modal visible={visible} transparent animationType="slide"
-        onRequestClose={function() { Speech.stop(); setVisible(false); if (!primeMode) setStatus('idle'); }}
+        onRequestClose={function() { stopNurse(); setVisible(false); if (!primeMode) setStatus('idle'); }}
       >
         <Pressable style={sty.backdrop}
-          onPress={function() { if (!primeMode) { Speech.stop(); setVisible(false); setStatus('idle'); } }}
+          onPress={function() { if (!primeMode) { stopNurse(); setVisible(false); setStatus('idle'); } }}
         >
           <Pressable style={sty.panel} onPress={function() {}}>
 
@@ -509,14 +506,14 @@ export default function VoiceAssistant({ navigationRef }) {
             <View style={sty.row}>
               <View style={[sty.coreDot, primeMode && { backgroundColor: '#8B5CF6' }]} />
               <Text style={sty.panelTitle}>
-                MEDISYNC {primeMode ? 'PRIME' : 'CORE'} AI
+                Nurse Asha {primeMode ? '· hands-free' : ''}
               </Text>
               {primeMode ? (
                 <TouchableOpacity onPress={exitPrimeMode} style={sty.exitBtn}>
                   <Text style={sty.exitTxt}>EXIT</Text>
                 </TouchableOpacity>
               ) : (
-                <TouchableOpacity onPress={function() { Speech.stop(); setVisible(false); setStatus('idle'); }}>
+                <TouchableOpacity onPress={function() { stopNurse(); setVisible(false); setStatus('idle'); }}>
                   <Ionicons name="close-circle" size={24} color={COLORS.slate400} />
                 </TouchableOpacity>
               )}
@@ -544,24 +541,10 @@ export default function VoiceAssistant({ navigationRef }) {
               })}
             </View>
 
-            {/* Conversation history in Prime Mode */}
-            {primeMode && history.length > 0 && (
-              <View style={sty.historyBox}>
-                {history.slice(-2).map(function(h, i) {
-                  return (
-                    <View key={i} style={sty.historyItem}>
-                      <Text style={sty.historyUser}>You: {h.user}</Text>
-                      <Text style={sty.historyAI}>AI: {h.assistant}</Text>
-                    </View>
-                  );
-                })}
-              </View>
-            )}
-
             {/* Current transcript */}
             {transcript !== '' && (
               <View style={sty.transcriptBox}>
-                <Text style={sty.transcriptLbl}>Aapne kaha:</Text>
+                <Text style={sty.transcriptLbl}>You said</Text>
                 <Text style={sty.transcriptTxt}>"{transcript}"</Text>
               </View>
             )}
@@ -569,15 +552,7 @@ export default function VoiceAssistant({ navigationRef }) {
             {/* AI Response */}
             {aiResponse !== '' && (
               <View style={sty.responseBox}>
-                <View style={sty.row}>
-                  <Ionicons name="sparkles" size={13} color={primeMode ? '#8B5CF6' : COLORS.brand600} />
-                  <Text style={[sty.responseLbl, primeMode && { color: '#8B5CF6' }]}> PRIME AI</Text>
-                  {lastAction !== '' && (
-                    <View style={[sty.chip, primeMode && { backgroundColor: '#8B5CF6' }]}>
-                      <Text style={sty.chipTxt}>{lastAction}</Text>
-                    </View>
-                  )}
-                </View>
+                <Text style={sty.responseLbl}>👩‍⚕️ Asha</Text>
                 <Text style={sty.responseTxt}>{aiResponse}</Text>
               </View>
             )}
@@ -597,50 +572,48 @@ export default function VoiceAssistant({ navigationRef }) {
               {primeMode ? (
                 <>
                   <Text style={sty.hint}>
-                    {isRecording ? '🔴 Release to send' : status === 'speaking' ? '🟢 Speaking...' : '🟣 Hold & speak'}
+                    {isRecording ? '🔴 Tap to send' : status === 'speaking' ? '🟢 Speaking...' : 'Tap and speak'}
                   </Text>
                   <Pressable
                     style={[sty.bigMic, isRecording && sty.bigMicRec, !isRecording && sty.bigMicPrime]}
-                    onPressIn={startRecording}
-                    onPressOut={stopAndProcess}
+                    onPress={handleTap}
                   >
                     <Animated.View style={{ transform: [{ scale: pulseAnim }] }}>
                       <Ionicons name={isRecording ? 'mic' : 'radio'} size={40} color="#fff" />
                     </Animated.View>
                   </Pressable>
-                  <Text style={sty.hintSub}>Auto-listens after each response</Text>
+                  <Text style={sty.hintSub}>She listens again after each answer</Text>
                 </>
               ) : (
                 <>
-                  <Text style={sty.hint}>{isRecording ? '🔴 Release to send' : 'Hold & speak'}</Text>
+                  <Text style={sty.hint}>{isRecording ? '🔴 Tap to send' : 'Tap and speak'}</Text>
                   <Pressable
                     style={[sty.bigMic, isRecording && sty.bigMicRec]}
-                    onPressIn={handlePressIn}
-                    onPressOut={handlePressOut}
+                    onPress={handleTap}
                   >
                     <Animated.View style={{ transform: [{ scale: pulseAnim }] }}>
                       <Ionicons name={isRecording ? 'mic' : 'mic-outline'} size={40} color="#fff" />
                     </Animated.View>
                   </Pressable>
-                  <Text style={sty.hintSub}>Long-press floating button for Prime Mode</Text>
+                  <Text style={sty.hintSub}>Hold the floating mic for hands-free chat</Text>
                 </>
               )}
             </View>
 
-            {/* Quick commands (only in normal mode) */}
+            {/* Tap a question instead of speaking */}
             {!primeMode && (
               <View style={sty.quickRow}>
-                {['Medicines dikhao', 'Analytics kholo', 'Emergency', 'Slot 1 kholo'].map(function(cmd) {
+                {SUGGESTIONS.map(function(question) {
                   return (
-                    <TouchableOpacity key={cmd} style={sty.quickChip}
-                      onPress={function() { Speech.speak(cmd, { language: 'hi-IN' }); }}
-                    >
-                      <Text style={sty.quickTxt}>{cmd}</Text>
+                    <TouchableOpacity key={question} style={sty.quickChip} onPress={function() { askText(question); }}>
+                      <Text style={sty.quickTxt}>{question}</Text>
                     </TouchableOpacity>
                   );
                 })}
               </View>
             )}
+
+            <Text style={sty.hintSub}>Asha is an AI assistant, not a doctor. In an emergency call 112.</Text>
 
           </Pressable>
         </Pressable>
@@ -689,12 +662,12 @@ const sty = StyleSheet.create({
   },
   row:       { flexDirection: 'row', alignItems: 'center', gap: 10 },
   coreDot:   { width: 10, height: 10, borderRadius: 5, backgroundColor: COLORS.brand600 },
-  panelTitle:{ flex: 1, fontSize: FONTS.sm, fontWeight: FONTS.bold, color: COLORS.slate800, letterSpacing: 1.3 },
+  panelTitle:{ flex: 1, fontSize: 18, fontWeight: FONTS.bold, color: COLORS.slate800, letterSpacing: 0.2 },
   exitBtn:   { backgroundColor: '#EF4444', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },
   exitTxt:   { fontSize: FONTS.xs, color: '#fff', fontWeight: FONTS.bold },
   badge:    { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', paddingHorizontal: 14, paddingVertical: 7, borderRadius: 99, borderWidth: 1 },
   badgeDot: { width: 8, height: 8, borderRadius: 4 },
-  badgeTxt: { fontSize: FONTS.sm, fontWeight: FONTS.semibold },
+  badgeTxt: { fontSize: 15, fontWeight: FONTS.semibold },
   waveRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, height: 38 },
   waveBar: { width: 5, height: 28, borderRadius: 3 },
   historyBox: { backgroundColor: '#F5F3FF', borderRadius: 12, padding: 10, gap: 6, maxHeight: 100 },
@@ -703,17 +676,17 @@ const sty = StyleSheet.create({
   historyAI:  { fontSize: 11, color: '#7C3AED', fontStyle: 'italic' },
   transcriptBox: { backgroundColor: '#F8FAFC', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: COLORS.border },
   transcriptLbl: { fontSize: FONTS.xs, color: COLORS.slate400, fontWeight: FONTS.semibold, marginBottom: 2 },
-  transcriptTxt: { fontSize: FONTS.base, color: COLORS.slate700, fontStyle: 'italic' },
+  transcriptTxt: { fontSize: 16, color: COLORS.slate700, fontStyle: 'italic' },
   responseBox: { backgroundColor: COLORS.brand50, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: COLORS.brand200 },
   responseLbl: { fontSize: FONTS.xs, fontWeight: FONTS.bold, color: COLORS.brand600, flex: 1 },
   chip:        { backgroundColor: COLORS.brand600, borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2 },
   chipTxt:     { fontSize: 10, color: '#fff', fontWeight: FONTS.bold },
-  responseTxt: { fontSize: FONTS.base, color: COLORS.slate800, lineHeight: 22, marginTop: 4 },
+  responseTxt: { fontSize: 19, color: COLORS.slate800, lineHeight: 28, marginTop: 4 },
   micArea: { alignItems: 'center', gap: 8, paddingVertical: 4 },
-  hint:    { fontSize: FONTS.sm, color: COLORS.slate500, fontWeight: FONTS.medium },
+  hint:    { fontSize: 16, color: COLORS.slate500, fontWeight: FONTS.medium },
   hintSub: { fontSize: FONTS.xs, color: COLORS.slate400, textAlign: 'center' },
   bigMic: {
-    width: 78, height: 78, borderRadius: 39,
+    width: 96, height: 96, borderRadius: 48,
     backgroundColor: COLORS.brand600, alignItems: 'center', justifyContent: 'center',
     ...Platform.select({
       android: { elevation: 6 },
@@ -723,6 +696,6 @@ const sty = StyleSheet.create({
   bigMicRec:   { backgroundColor: '#EF4444' },
   bigMicPrime: { backgroundColor: '#8B5CF6' },
   quickRow:  { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
-  quickChip: { backgroundColor: COLORS.brand50, borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: COLORS.brand200 },
-  quickTxt:  { fontSize: FONTS.xs, color: COLORS.brand700, fontWeight: FONTS.semibold },
+  quickChip: { backgroundColor: COLORS.brand50, borderWidth: 1, borderColor: COLORS.brand200, borderRadius: 99, paddingHorizontal: 16, paddingVertical: 11 },
+  quickTxt:  { fontSize: 15, color: COLORS.brand700, fontWeight: '600' },
 });

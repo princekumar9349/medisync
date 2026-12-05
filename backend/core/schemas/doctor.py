@@ -13,6 +13,7 @@ class DoctorMessageOut(BaseModel):
     message: str
     sender: Literal["user", "doctor", "system"]
     read: bool = False
+    prescription_id: Optional[str] = None
     timestamp: datetime
 
 class DoctorThreadResponse(BaseModel):

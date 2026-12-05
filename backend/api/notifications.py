@@ -281,7 +281,7 @@ def get_notifications(
             "title": d.get("title", ""),
             "body": d.get("body", ""),
             "read": d.get("read", False),
-            "created_at": d.get("created_at", datetime.utcnow()).isoformat(),
+            "created_at": d.get("created_at", datetime.utcnow()).isoformat() + "Z",
             "action_route": d.get("action_route", ""),
             "metadata": d.get("metadata", {}),
         })

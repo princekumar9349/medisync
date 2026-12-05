@@ -42,6 +42,8 @@ from workers.scheduler import start_scheduler, stop_scheduler
 # API Domain Routers 
 from api import auth, scan, tracking, user, chat, voice, doctor, voice_chat, phone, notifications
 from api.health import router as health_router
+from api.rx import router as rx_router
+from api.realtime import router as realtime_router
 from api.analytics import router as analytics_router
 from api.esp_device import router as esp_router       # IoT/ESP8266
 
@@ -148,7 +150,7 @@ async def security_middleware(request: Request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
-    if request.url.path.startswith(("/auth", "/me", "/doctor", "/user-prescriptions")):
+    if request.url.path.startswith(("/auth", "/me", "/doctor", "/user-prescriptions", "/rx")):
         response.headers["Cache-Control"] = "no-store"
     if settings.is_strict:
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
@@ -196,6 +198,8 @@ async def metrics_and_error_middleware(request: Request, call_next):
 
 # Mount Routers 
 app.include_router(health_router)       # /health, /ready
+app.include_router(rx_router)          # /rx/* digital prescriptions
+app.include_router(realtime_router)    # /ws/events, /chat-unread
 app.include_router(auth.router)         # /auth/*
 app.include_router(scan.router)         # /scan
 app.include_router(tracking.router)     # /mark-done, /expired, /pillbox

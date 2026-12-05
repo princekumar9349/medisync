@@ -7,6 +7,8 @@
  *  3. AI chat fetches user's medicines from backend and injects as context
  *  4. Proper error display: err?.message, never raw objects
  */
+import { useLiveThread } from '../../context/RealtimeContext';
+import RxEntry from '../../components/RxEntry';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView,
@@ -121,6 +123,7 @@ function Bubble({ m, lang }) {
           <RichText text={m.text}
             style={[sty.bTxt, (isUser || isDoctor) && { color: COLORS.white }]} />
         </View>
+        {m.prescription_id ? <RxEntry title="View prescription" route="RxView" params={{ rxId: m.prescription_id }} /> : null}
         {!isUser && (
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', marginTop: 4 }}>
             <SpeakerBtn id={m.id} text={m.text} lang={lang} />
@@ -287,10 +290,11 @@ function DoctorPane({ lang, onRegisterRefresh }) {
     } finally { setLoading(false); }
   }, []);
 
+  useLiveThread('me', fetchMsgs); // reloads on every new message while this chat is visible
+
   useEffect(() => {
-    fetchMsgs();
     onRegisterRefresh?.(fetchMsgs);
-    pollRef.current = setInterval(fetchMsgs, 15000);
+    pollRef.current = setInterval(fetchMsgs, 60000); // safety net if the live connection drops
     return () => clearInterval(pollRef.current);
   }, [fetchMsgs]);
 
@@ -379,7 +383,9 @@ function DoctorPane({ lang, onRegisterRefresh }) {
 // ─── Root ─────────────────────────────────────────────────────────────────────
 export default function ChatScreen({ route, navigation }) {
   const lang = route?.params?.language === 'HI' ? 'hi' : 'en';
-  const [tab, setTab] = useState('ai');
+  const wantsDoctor = route?.name === 'DoctorPatientChat' || route?.params?.tab === 'doctor';
+  const [tab, setTab] = useState(wantsDoctor ? 'doctor' : 'ai');
+  useEffect(() => { if (wantsDoctor) setTab('doctor'); }, [wantsDoctor, route?.params?.at]);
   const doctorRefreshRef = useRef(null);
 
   useEffect(() => {

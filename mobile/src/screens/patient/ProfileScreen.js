@@ -310,6 +310,10 @@ export default function ProfileScreen() {
           <ToggleRow icon="language" label={`Language: ${language === 'EN' ? 'English' : 'हिंदी'}`} description="Change interface language"
             value={language === 'HI'} onValueChange={v => setLanguage(v ? 'HI' : 'EN')} />
           <View style={S.divider} />
+          <ActionRow icon="medical" label="My Doctor" description="Connect with a Doctor ID"
+            accent={COLORS.brand600} onPress={() => navigation.navigate('LinkDoctor')} />
+          <ActionRow icon="document-text" label="My Prescriptions" description="View, share, download and print"
+            accent={COLORS.brand600} onPress={() => navigation.navigate('RxList')} />
           <ActionRow icon="call-outline" label="Calling & Caregiver" description="AI reminders & safety escalation"
             accent={COLORS.brand600} onPress={() => navigation.navigate('CallingSettings')} />
           <View style={S.divider} />

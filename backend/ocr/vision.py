@@ -17,8 +17,8 @@ def extract_prescription(images_bytes: List[bytes], mime_type: str = "image/jpeg
         logger.error("GEMINI_API_KEY is missing")
         raise ValueError("GEMINI_API_KEY missing")
 
-    url = f"{GEMINI_API_URL}?key={GEMINI_API_KEY}"
-    headers = {"Content-Type": "application/json"}
+    url = GEMINI_API_URL
+    headers = {"Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY}
     
     parts = [{"text": GEMINI_OCR_SYSTEM_PROMPT}]
     

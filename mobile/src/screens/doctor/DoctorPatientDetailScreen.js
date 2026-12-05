@@ -1,3 +1,4 @@
+import RxEntry from '../../components/RxEntry';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, KeyboardAvoidingView, Platform, Alert, RefreshControl, StatusBar } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -217,6 +218,9 @@ export default function DoctorPatientDetailScreen() {
       {/* OVERVIEW */}
       {tab === 'Overview' && (
         <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
+          <RxEntry title="Write digital prescription" icon="create" route="RxCompose" params={{ patientId: profile.patient_id || patientId, patientName: profile.name }} />
+          <RxEntry title="Prescription history" route="RxList" params={{ patientId: profile.patient_id || patientId, patientName: profile.name }} />
+
           <View style={s.card}>
             <Text style={s.cardTitle}>Quick Stats</Text>
             <View style={{ flexDirection:'row', gap:10 }}>

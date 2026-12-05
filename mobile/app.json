@@ -68,11 +68,14 @@
         {
           "microphonePermission": "Medisync uses microphone for voice commands and chatbot interaction.",
           "speechRecognitionPermission": "Medisync listens for the word Medi so you can talk to it hands-free.",
-          "androidSpeechServicePackages": ["com.google.android.googlequicksearchbox"]
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox"
+          ]
         }
       ],
       "expo-sqlite",
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-sharing"
     ],
     "extra": {
       "eas": {

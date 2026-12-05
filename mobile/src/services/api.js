@@ -11,6 +11,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
+import { filePart } from '../utils/filePart';
 
 // ─── Config ────────────────────────────────────────────────────────────────────
 const ENV = process.env.EXPO_PUBLIC_ENV || (__DEV__ ? 'DEV' : 'PROD');
@@ -144,6 +145,16 @@ async function apiFetch(path, options = {}, authenticated = true, retries = MAX_
 /** Authenticated GET to any path. Returns parsed JSON. */
 export async function apiGet(path) {
   return apiFetch(path, { method: 'GET' });
+}
+
+/** Authenticated DELETE of any path. Returns parsed JSON. */
+export async function apiDelete(path) {
+  return apiFetch(path, { method: 'DELETE' });
+}
+
+/** Authenticated PUT to any path with a JSON body. Returns parsed JSON. */
+export async function apiPut(path, body) {
+  return apiFetch(path, { method: 'PUT', body: JSON.stringify(body) });
 }
 
 /** Authenticated POST to any path with a JSON body. Returns parsed JSON. */
@@ -337,11 +348,7 @@ export async function apiStartScan(imageUri) {
     const blob     = await blobRes.blob();
     formData.append('files', blob, 'prescription.jpg'); // ✅ backend List[UploadFile]
   } else {
-    formData.append('files', {                           // ✅ backend List[UploadFile]
-      uri,
-      type: 'image/jpeg',
-      name: 'prescription.jpg',
-    });
+    formData.append('files', filePart(uri, 'prescription.jpg', 'image/jpeg')); // backend List[UploadFile]
   }
 
   console.log('[apiStartScan] Submitting to', `${API_BASE}/scan`);
@@ -510,11 +517,7 @@ export async function apiChatAudio(audioUri, language = 'en') {
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
   const formData = new FormData();
-  formData.append('file', {
-    uri: audioUri,
-    type: 'audio/m4a',
-    name: 'voice.m4a',
-  });
+  formData.append('file', filePart(audioUri, 'voice.m4a', 'audio/m4a'));
 
   const res = await fetch(`${API_BASE}/chat/audio?language=${language}`, {
     method: 'POST',

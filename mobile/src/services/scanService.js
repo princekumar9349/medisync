@@ -15,6 +15,7 @@
  *   runFullScan(imageUri, callbacks)
  */
 
+import { filePart } from '../utils/filePart';
 import { Platform } from 'react-native';
 import { API_BASE, getToken } from './api';
 
@@ -60,13 +61,9 @@ export async function submitScanJob(imageUri) {
     const blob = await blobRes.blob();
     formData.append('files', blob, 'prescription.jpg');
   } else {
-    // Native: React Native FormData object format
+    // Native: see utils/filePart
     // Backend uses `files: List[UploadFile] = File(...)` — field name is "files"
-    formData.append('files', {
-      uri: imageUri,
-      type: 'image/jpeg',
-      name: 'prescription.jpg',
-    });
+    formData.append('files', filePart(imageUri, 'prescription.jpg', 'image/jpeg'));
   }
 
   console.log('[scanService] Submitting to', `${API_BASE}/scan`);

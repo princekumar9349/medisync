@@ -158,43 +158,26 @@ async def chat_audio(
     _: None = Depends(RateLimiter(max_requests=5, window_seconds=900, prefix="chat_audio")),
 ):
     """
-    Accepts an audio file (.m4a, .webm, etc.), transcribes it using Groq Whisper,
+    Accepts an audio file (.m4a, .webm, etc.), transcribes it using Gemini,
     and then passes the transcription to the Gemini conversational AI.
     Returns both the transcribed text and the AI's response.
     """
-    import requests
-    from chatbot.llm_client import GROQ_API_KEY
-    
     from security.upload_validator import validate_upload
-    
-    if not GROQ_API_KEY:
-        raise HTTPException(status_code=500, detail="Groq API key not configured for STT.")
-        
+    from chatbot.llm_client import transcribe_audio
+
     try:
         _, audio_bytes = await validate_upload(file)
-        whisper_url = "https://api.groq.com/openai/v1/audio/transcriptions"
-        headers = {"Authorization": f"Bearer {GROQ_API_KEY}"}
-        files = {"file": (file.filename, audio_bytes, file.content_type)}
-        data = {"model": "whisper-large-v3"}
-        
-        resp = await asyncio.to_thread(
-            requests.post, whisper_url, headers=headers, files=files, data=data, timeout=15
-        )
-        
-        if resp.status_code != 200:
-            logger.error(f"Groq STT failed: {resp.text}")
-            raise HTTPException(status_code=500, detail="Failed to transcribe audio.")
-            
-        transcribed_text = resp.json().get("text", "").strip()
+        mime = "audio/mp4" if file.content_type in ("audio/m4a", "audio/mp4") else file.content_type
+        transcribed_text = await asyncio.to_thread(transcribe_audio, audio_bytes, mime)
         if not transcribed_text:
             raise HTTPException(status_code=400, detail="Could not detect speech in audio.")
-            
+
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Error during audio transcription: {e}")
+        logger.error(f"Error during audio transcription: {type(e).__name__}")
         raise HTTPException(status_code=500, detail="Audio processing failed.")
-        
+
     # Now pass the transcribed text to the existing chat logic
     # We will simulate a ChatRequest payload
     payload = ChatRequest(

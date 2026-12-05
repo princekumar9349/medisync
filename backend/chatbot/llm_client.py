@@ -38,8 +38,8 @@ def call_gemini(
     if not GEMINI_API_KEY:
         raise ValueError("GEMINI_API_KEY missing")
 
-    url = f"{GEMINI_API_URL}?key={GEMINI_API_KEY}"
-    headers = {"Content-Type": "application/json"}
+    url = GEMINI_API_URL
+    headers = {"Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY}
 
     payload = {
         "contents": [
@@ -81,8 +81,8 @@ def call_gemini_vision(
         raise ValueError("GEMINI_API_KEY missing")
 
     img_b64 = base64.b64encode(image_bytes).decode("utf-8")
-    url = f"{GEMINI_API_URL}?key={GEMINI_API_KEY}"
-    headers = {"Content-Type": "application/json"}
+    url = GEMINI_API_URL
+    headers = {"Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY}
     
     payload = {
         "contents": [{"parts": [{"text": system_prompt}, {"inlineData": {"mimeType": mime_type, "data": img_b64}}] }],
@@ -95,3 +95,13 @@ def call_gemini_vision(
     raw_content = data["candidates"][0]["content"]["parts"][0]["text"]
     
     return json.loads(_clean_json(raw_content))
+
+def transcribe_audio(audio_bytes: bytes, mime_type: str = "audio/mp4") -> str:
+    """Speech to text with Gemini. Returns "" when nothing intelligible was said."""
+    result = call_gemini_vision(
+        'Transcribe the speech in this audio exactly (English, Hindi or Hinglish). '
+        'Return JSON {"transcript": "..."} and use an empty string if there is no speech.',
+        audio_bytes,
+        mime_type,
+    )
+    return str((result or {}).get("transcript") or "").strip()

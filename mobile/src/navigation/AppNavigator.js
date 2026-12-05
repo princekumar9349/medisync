@@ -2,6 +2,14 @@
  * navigation/AppNavigator.js — Root navigation for Medisync Mobile
  * Doctor side: 4-tab premium dashboard. Patient side: unchanged.
  */
+import DoctorRxHubScreen from '../screens/rx/DoctorRxHubScreen';
+import RxMedicinesScreen from '../screens/rx/RxMedicinesScreen';
+import LinkDoctorScreen from '../screens/patient/LinkDoctorScreen';
+import { useRealtime } from '../context/RealtimeContext';
+import RxListScreen from '../screens/rx/RxListScreen';
+import RxViewScreen from '../screens/rx/RxViewScreen';
+import RxComposeScreen from '../screens/rx/RxComposeScreen';
+import RxTemplateScreen from '../screens/rx/RxTemplateScreen';
 import React from 'react';
 import { View, ActivityIndicator, StyleSheet, TouchableOpacity, Platform, Text, Image } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
@@ -67,6 +75,7 @@ function FloatingTabBar({ state, descriptors, navigation }) {
   const keyboardTop = useKeyboardTop();
   // Screens read this through useBottomTabBarHeight() to stay clear of the floating bar
   const reportHeight = React.useContext(BottomTabBarHeightCallbackContext);
+  const { unread } = useRealtime();
   
   const TAB_LABELS = { History: 'Home', Pillbox: 'Pillbox', Scan: '', Chat: 'Chat', Profile: 'Profile' };
   const TAB_ICONS  = {
@@ -109,6 +118,11 @@ function FloatingTabBar({ state, descriptors, navigation }) {
           const icons = TAB_ICONS[route.name] || ['ellipse', 'ellipse-outline'];
           return (
             <TouchableOpacity key={route.key} onPress={onPress} className="flex-1 items-center justify-center py-1 relative" activeOpacity={0.75}>
+              {route.name === 'Chat' && unread > 0 && (
+                <View style={{ position: 'absolute', top: 0, right: '26%', minWidth: 18, height: 18, borderRadius: 9, backgroundColor: COLORS.red500, alignItems: 'center', justifyContent: 'center', zIndex: 1 }}>
+                  <Text style={{ color: '#fff', fontSize: 10, fontWeight: '800' }}>{unread > 99 ? '99+' : unread}</Text>
+                </View>
+              )}
               {isFocused && <View className={`absolute -top-1 w-8 h-1 rounded-full ${isHighContrast ? 'bg-black' : 'bg-teal-600'}`} />}
               <Ionicons name={isFocused ? icons[0] : icons[1]} size={iconSize} color={isFocused ? (isHighContrast ? COLORS.black : COLORS.brand600) : COLORS.slate400} />
               <Text className={`${isElderlyMode ? 'text-xs mt-1' : 'text-[10px] mt-0.5'} ${isFocused ? (isHighContrast ? 'text-black font-extrabold' : 'text-teal-700 font-bold') : 'text-gray-500 font-medium'}`} numberOfLines={1}>
@@ -168,6 +182,7 @@ function DoctorPatientsStack() {
 // ─── Doctor Tab Bar ───────────────────────────────────────────────────────────
 function DoctorTabs() {
   const TAB_BG = '#0A4A6E';
+  const { unread } = useRealtime();
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -176,6 +191,7 @@ function DoctorTabs() {
             Dashboard: focused ? 'grid' : 'grid-outline',
             Patients:  focused ? 'people' : 'people-outline',
             Inbox:     focused ? 'mail' : 'mail-outline',
+            Prescribe: focused ? 'document-text' : 'document-text-outline',
             Alerts:    focused ? 'notifications' : 'notifications-outline',
           };
           return <Ionicons name={icons[route.name] || 'ellipse'} size={22} color={color} />;
@@ -200,7 +216,8 @@ function DoctorTabs() {
     >
       <Tab.Screen name="Dashboard" component={DoctorDashboardScreen} options={{ tabBarLabel: 'Dashboard' }} />
       <Tab.Screen name="Patients"  component={DoctorPatientsStack}   options={{ tabBarLabel: 'Patients' }} />
-      <Tab.Screen name="Inbox"     component={DoctorInboxScreen}     options={{ tabBarLabel: 'Inbox' }} />
+      <Tab.Screen name="Prescribe" component={DoctorRxHubScreen}     options={{ tabBarLabel: 'Prescribe' }} />
+      <Tab.Screen name="Inbox"     component={DoctorInboxScreen}     options={{ tabBarLabel: 'Inbox', tabBarBadge: unread || undefined }} />
       <Tab.Screen name="Alerts"    component={DoctorNotificationsScreen} options={{ tabBarLabel: 'Alerts' }} />
     </Tab.Navigator>
   );
@@ -213,6 +230,11 @@ function DoctorRoot() {
       <Stack.Screen name="DoctorTabs"       component={DoctorTabs} />
       <Stack.Screen name="DoctorProfile"    component={DoctorProfileScreen} options={{ presentation: 'modal' }} />
       <Stack.Screen name="DoctorPatientChat" component={DoctorPatientChatScreen} />
+      <Stack.Screen name="RxList" component={RxListScreen} />
+      <Stack.Screen name="RxView" component={RxViewScreen} />
+      <Stack.Screen name="RxCompose" component={RxComposeScreen} />
+      <Stack.Screen name="RxTemplate" component={RxTemplateScreen} />
+      <Stack.Screen name="RxMedicines" component={RxMedicinesScreen} />
     </Stack.Navigator>
   );
 }
@@ -235,6 +257,9 @@ function PatientStackNav() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="PatientTabs"           component={PatientTabs} />
+      <Stack.Screen name="LinkDoctor" component={LinkDoctorScreen} />
+      <Stack.Screen name="RxList" component={RxListScreen} />
+      <Stack.Screen name="RxView" component={RxViewScreen} />
       <Stack.Screen name="Results"               component={ResultsScreen} />
       <Stack.Screen name="OCRReview"             component={OCRReviewScreen} />
       <Stack.Screen name="SymptomReport"         component={SymptomReportScreen} />
@@ -262,6 +287,8 @@ function CaretakerStack() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="CaretakerDashboard" component={CaretakerDashboardScreen} />
+      <Stack.Screen name="RxList" component={RxListScreen} />
+      <Stack.Screen name="RxView" component={RxViewScreen} />
     </Stack.Navigator>
   );
 }

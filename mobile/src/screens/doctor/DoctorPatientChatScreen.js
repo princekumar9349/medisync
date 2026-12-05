@@ -2,6 +2,8 @@
  * screens/doctor/DoctorPatientChatScreen.js
  * Doctor replies to a specific patient — indigo clinical theme
  */
+import { useLiveThread } from '../../context/RealtimeContext';
+import RxEntry from '../../components/RxEntry';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View, Text, StyleSheet, FlatList, TextInput, TouchableOpacity,
@@ -10,7 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { apiDoctorSendReply, apiDoctorGetPatientThread, apiMarkDoctorMessagesSeen } from '../../services/api';
+import { apiDoctorSendReply, apiDoctorGetPatientThread } from '../../services/api';
 import { COLORS, FONTS, SPACING } from '../../theme';
 
 const INDIGO = '#4338CA';
@@ -74,6 +76,7 @@ function Bubble({ item, patientName }) {
       <View style={[s.bubble, isDoc ? s.bubbleDoc : s.bubblePat]}>
         {isUser && <Text style={s.patLabel}>{patientName}</Text>}
         <Text style={[s.bubbleText, isDoc ? s.textDoc : s.textPat]}>{item.message}</Text>
+        {item.prescription_id ? <RxEntry title="View prescription" route="RxView" params={{ rxId: item.prescription_id }} /> : null}
         <Text style={[s.ts, isDoc ? s.tsDoc : s.tsPat]}>{timeStr(item.timestamp)}</Text>
       </View>
     </View>
@@ -101,13 +104,13 @@ export default function DoctorPatientChatScreen() {
     if (!silent) setLoading(false);
   }, [patientId]);
 
+  // Reload instantly on new messages; the thread request also marks them as seen
+  useLiveThread(patientId, () => load());
+
   useEffect(() => {
-    load();
-    // Mark patient messages as seen immediately on open
-    if (patientId) apiMarkDoctorMessagesSeen(patientId).catch(() => {});
-    pollRef.current = setInterval(() => load(true), 10000);
+    pollRef.current = setInterval(() => load(true), 60000); // safety net if the live connection drops
     return () => clearInterval(pollRef.current);
-  }, [load, patientId]);
+  }, [load]);
 
   useEffect(() => {
     if (messages.length > 0) {

@@ -1,3 +1,4 @@
+import RxEntry from '../../components/RxEntry';
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, StatusBar, Platform, Alert, Switch } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -135,6 +136,8 @@ export default function DoctorProfileScreen() {
             </View>
           ))}
         </View>
+
+        <RxEntry title="Prescription format (letterhead)" route="RxTemplate" />
 
         {/* Save Button */}
         <TouchableOpacity style={[s.saveBtn, { opacity:saving?0.7:1 }]} onPress={save} disabled={saving} activeOpacity={0.85}>

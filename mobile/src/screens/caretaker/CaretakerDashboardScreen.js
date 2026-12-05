@@ -4,6 +4,7 @@
  * Amber healthcare theme | Segmented tabs | Live medicine tracking
  */
 
+import RxEntry from '../../components/RxEntry';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
@@ -267,6 +268,7 @@ export default function CaretakerDashboardScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} colors={[AMBER]} tintColor={AMBER} />}
         showsVerticalScrollIndicator={false}
       >
+        <RxEntry title="Patient's prescriptions" route="RxList" />
         {/* ── SOS Banner ── */}
         {hasSOS && (
           <View style={s.sosBanner}>

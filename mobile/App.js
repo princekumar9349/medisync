@@ -23,6 +23,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AuthProvider } from './src/context/AuthContext';
 import { AppThemeProvider } from './src/context/AppThemeContext';
 import AppNavigator from './src/navigation/AppNavigator';
+import { RealtimeProvider } from './src/context/RealtimeContext';
 import { setupNotifications } from './src/utils/notifications';
 import { registerBackgroundHandler, initFCM, consumePendingNav } from './src/services/FCMService';
 import { getDb } from './src/storage/db';
@@ -184,10 +185,12 @@ export default function App() {
           <AppThemeProvider>
             <ToastProvider>
               <NetworkStatusBanner />
+              <RealtimeProvider navigationRef={navigationRef}>
               <AppNavigator
                 navigationRef={navigationRef}
                 onReady={onNavigationReady}
               />
+              </RealtimeProvider>
               {/* MEDISYNC PRIME AI — Floating Voice Assistant (full-screen layer) */}
               <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
                 <VoiceAssistant navigationRef={navigationRef} />

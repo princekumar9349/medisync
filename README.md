@@ -64,7 +64,7 @@ See [mobile/README.md](mobile/README.md).
 
 ## Deployment
 
-See [deploy/README.md](deploy/README.md). `.github/workflows/deploy.yml` can deploy the backend to Google Cloud Run; it runs only when started manually.
+AWS guide: [deploy/AWS_DEPLOYMENT.md](deploy/AWS_DEPLOYMENT.md). Local database setup: [deploy/README.md](deploy/README.md). `.github/workflows/deploy.yml` can deploy the backend to Google Cloud Run; it runs only when started manually.
 
 ## Rules
 

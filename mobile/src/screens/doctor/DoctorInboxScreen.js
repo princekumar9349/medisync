@@ -1,3 +1,4 @@
+import { useRealtime } from '../../context/RealtimeContext';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, StatusBar, RefreshControl, Platform, Animated } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -71,6 +72,7 @@ function ThreadCard({ thread, onPress, category }) {
 export default function DoctorInboxScreen() {
   const { user } = useAuth();
   const navigation = useNavigation();
+  const { subscribe } = useRealtime();
   const [threads, setThreads]     = useState([]);
   const [loading, setLoading]     = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -92,6 +94,8 @@ export default function DoctorInboxScreen() {
     fetch();
     return unsub;
   }, [navigation, fetch]);
+
+  useEffect(() => subscribe(() => fetch(true)), [subscribe, fetch]);
 
   const categorized = threads.filter(t => {
     if (search && !t.patient_name?.toLowerCase().includes(search.toLowerCase())) return false;
