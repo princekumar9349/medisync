@@ -1,14 +1,16 @@
 """
 api/esp_device.py — ESP8266/ESP32 Hardware Device Integration
-No JWT needed — Simple API Key via query param (easiest for ESP hardware)
+No JWT. Auth is a secret device key (ESP_DEVICE_KEY) sent as ?key=...
 """
+import hmac
 import logging
-import os
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
+from core.config import settings
 from db import database
+from security.rate_limit import RateLimiter
 
 logger = logging.getLogger("Medisync.ESP")
 router = APIRouter(prefix="/device", tags=["IoT Device"])
@@ -16,16 +18,15 @@ router = APIRouter(prefix="/device", tags=["IoT Device"])
 IST = timezone(timedelta(hours=5, minutes=30))
 
 # ─── Auth ─────────────────────────────────────────────────────────────────────
-# KEY passed as query param: ?key=medisync-esp-2024
-# (headers are tricky on some ESP clients — query param is simpler)
-DEVICE_KEY = os.getenv("ESP_DEVICE_KEY", "medisync-esp-2024")
-
+# No default key: a key committed to a public repo protects nothing.
+# NOTE: one shared key can read any patient's schedule. Move to per-device keys
+# bound to a patient before shipping hardware.
 def _check_key(key: str):
-    if key != DEVICE_KEY:
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid key. Add ?key=medisync-esp-2024 to URL"
-        )
+    expected = settings.ESP_DEVICE_KEY
+    if not expected:
+        raise HTTPException(status_code=503, detail="Device integration is not configured.")
+    if not hmac.compare_digest(key.encode(), expected.encode()):
+        raise HTTPException(status_code=401, detail="Invalid device key.")
 
 # ─── IST helpers ─────────────────────────────────────────────────────────────
 def _now_ist() -> datetime:
@@ -81,7 +82,8 @@ def device_ping():
 
 
 # ─── GET /device/schedule ─────────────────────────────────────────────────────
-@router.get("/schedule", summary="ESP8266: Get today's medicine schedule")
+@router.get("/schedule", summary="ESP8266: Get today's medicine schedule",
+            dependencies=[Depends(RateLimiter(max_requests=120, window_seconds=60, prefix="esp_read"))])
 def get_device_schedule(
     patient_id: str = Query(..., description="Patient ID e.g. P-614961"),
     key:        str = Query("", description="Device API key"),
@@ -89,7 +91,7 @@ def get_device_schedule(
     """
     Get today's medicine schedule for a patient.
 
-    URL: /device/schedule?patient_id=P-614961&key=medisync-esp-2024
+    URL: /device/schedule?patient_id=P-614961&key=<ESP_DEVICE_KEY>
 
     Returns all medicines with their status (upcoming/active/missed/taken).
     """
@@ -127,6 +129,14 @@ def get_device_schedule(
     now_ist   = _now_ist()
     today_utc = _today_utc_midnight()
 
+    # One query for all of today's logs (previously one per medicine slot)
+    logs_by_med: dict = {}
+    for entry_log in dose_logs_col.find(
+        {"user_id": user_id, "timestamp": {"$gte": today_utc}},
+        {"med_id": 1, "slot": 1, "status": 1},
+    ).sort("timestamp", -1):
+        logs_by_med.setdefault(entry_log.get("med_id"), []).append(entry_log)
+
     # ── Build output ──────────────────────────────────────────────────────────
     medicines_out = []
     active_now    = []
@@ -140,10 +150,10 @@ def get_device_schedule(
         is_crit = bool(med.get("is_critical", False))
 
         for slot in _resolve_slots(med):
-            # Check today's log
-            log = dose_logs_col.find_one(
-                {"user_id": user_id, "med_id": med_id, "timestamp": {"$gte": today_utc}},
-                sort=[("timestamp", -1)],
+            # Today's latest log for this medicine AND slot
+            log = next(
+                (l for l in logs_by_med.get(med_id, []) if l.get("slot") in (slot, None, "unknown")),
+                None,
             )
 
             if log and log.get("status") in ("taken", "skipped"):
@@ -198,7 +208,8 @@ def get_device_schedule(
 
 
 # ─── POST /device/confirm-taken ───────────────────────────────────────────────
-@router.post("/confirm-taken", summary="ESP8266: Mark medicine as taken")
+@router.post("/confirm-taken", summary="ESP8266: Mark medicine as taken",
+             dependencies=[Depends(RateLimiter(max_requests=30, window_seconds=60, prefix="esp_write"))])
 def device_confirm_taken(
     patient_id:    str = Query(...),
     medicine_name: str = Query(...),
@@ -206,9 +217,11 @@ def device_confirm_taken(
     key:           str = Query(""),
 ):
     """
-    URL: /device/confirm-taken?patient_id=P-614961&medicine_name=Paracetamol&slot=morning&key=medisync-esp-2024
+    URL: /device/confirm-taken?patient_id=P-614961&medicine_name=Paracetamol&slot=morning&key=<ESP_DEVICE_KEY>
     """
     _check_key(key)
+    if slot not in SLOTS:
+        raise HTTPException(status_code=400, detail="slot must be morning, afternoon or night.")
 
     users_col     = database.get_users()
     dose_logs_col = database.get_dose_logs()
@@ -229,9 +242,11 @@ def device_confirm_taken(
     existing = dose_logs_col.find_one({
         "user_id":   user_id,
         "med_id":    med_id,
+        "slot":      slot,
+        "status":    "taken",
         "timestamp": {"$gte": today_utc},
     })
-    if existing and existing.get("status") == "taken":
+    if existing:
         return {"ok": True, "message": "Already taken today", "duplicate": True}
 
     dose_logs_col.insert_one({

@@ -1,4 +1,5 @@
 import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
 
 let MMKV;
 try {
@@ -25,7 +26,7 @@ class MemoryStorage {
 export async function initStorage() {
   if (storageInstance) return storageInstance;
 
-  if (!MMKV) {
+  if (!MMKV || Platform.OS === 'web') {
     storageInstance = new MemoryStorage();
     return storageInstance;
   }

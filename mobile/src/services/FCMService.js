@@ -213,7 +213,7 @@ function buildNavTarget(data) {
 // ─── Background message handler (module-level registration) ───────────────────
 // Called ONCE at module load time (before render) from App.js
 export function registerBackgroundHandler() {
-  if (!messaging) return;
+  if (!messaging || Platform.OS === 'web') return;
   try {
     messaging().setBackgroundMessageHandler(async (remoteMessage) => {
       console.log('[FCM BG] Received:', remoteMessage?.data?.type);
@@ -230,8 +230,8 @@ export function registerBackgroundHandler() {
 
 // ─── FCM Initialization (called inside App component) ─────────────────────────
 export async function initFCM(navigationRef) {
-  if (!messaging) {
-    console.warn('[FCM] messaging not available — skipping FCM init');
+  if (!messaging || Platform.OS === 'web') {
+    console.warn('[FCM] messaging not available or platform is web — skipping FCM init');
     return null;
   }
 

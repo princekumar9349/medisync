@@ -11,12 +11,13 @@ import logging
 from datetime import datetime, timedelta
 
 from bson import ObjectId
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from db import database
-from db import database
 from models.schemas import TokenData, UserUpdate
-from services.auth_service import get_current_user
+from services.auth_service import get_current_user, require_patient
+from core.schemas.caregiver import CallingPreferences
+from pydantic import BaseModel, Field, ValidationError
 from services.insights_service import analyze_adherence
 
 logger = logging.getLogger("Medisync.User")
@@ -117,6 +118,12 @@ def update_profile(payload: UserUpdate, current_user: TokenData = Depends(get_cu
         
     update_data["updated_at"] = datetime.utcnow()
 
+    # A changed phone number has not been verified yet
+    if "phone" in update_data:
+        current = users_col.find_one({"_id": ObjectId(current_user.user_id)}, {"phone": 1}) or {}
+        if current.get("phone") != update_data["phone"]:
+            update_data["phone_verified"] = False
+
     users_col.update_one(
         {"_id": ObjectId(current_user.user_id)},
         {"$set": update_data}
@@ -138,9 +145,15 @@ def update_calling_preferences(
         raise HTTPException(status_code=503, detail="Database unavailable.")
 
     # Flatten the dict for MongoDB $set: e.g., {"calling_preferences.enable_auto_calling": True}
-    update_data = {}
-    for key, value in payload.items():
-        update_data[f"calling_preferences.{key}"] = value
+    allowed = CallingPreferences.model_fields
+    unknown = [k for k in payload if k not in allowed]
+    if unknown:
+        raise HTTPException(status_code=400, detail="Unknown calling preference.")
+    try:
+        validated = CallingPreferences(**payload).model_dump()
+    except ValidationError:
+        raise HTTPException(status_code=400, detail="Invalid calling preference value.")
+    update_data = {f"calling_preferences.{k}": validated[k] for k in payload}
 
     if not update_data:
         return {"message": "No data to update."}
@@ -195,8 +208,8 @@ def update_caregiver(
     summary="Fetch all prescriptions for the current user",
 )
 def get_prescriptions(
-    limit: int = 20,
-    skip: int = 0,
+    limit: int = Query(20, ge=1, le=100),
+    skip: int = Query(0, ge=0),
     current_user: TokenData = Depends(get_current_user),
 ):
     """
@@ -244,7 +257,37 @@ def get_prescriptions(
 
     except Exception as db_err:
         logger.error(f"Error fetching prescriptions: {db_err}")
-        return {"prescriptions": [], "total": 0, "warning": str(db_err)}
+        raise HTTPException(status_code=503, detail="Could not load prescriptions.")
+
+class UserPrescriptionCreate(BaseModel):
+    medicines: list[dict] = Field(..., min_length=1, max_length=50)
+    possible_condition: str = Field("General", max_length=300)
+    doctor_advice: list[str] = Field(default_factory=list, max_length=50)
+
+@router.post(
+    "/user-prescriptions",
+    summary="Save a scanned prescription to the user's pillbox",
+)
+def save_prescription(
+    payload: UserPrescriptionCreate,
+    current_user: TokenData = Depends(require_patient),
+):
+    prescriptions_col = database.get_prescriptions()
+    if prescriptions_col is None:
+        raise HTTPException(status_code=503, detail="Database unavailable.")
+
+    doc = {
+        "user_id": current_user.user_id,
+        "medicines": payload.medicines,
+        "possible_condition": payload.possible_condition,
+        "doctor_advice": payload.doctor_advice,
+        "schedule": [],
+        "precautions": [],
+        "created_at": datetime.utcnow()
+    }
+    
+    result = prescriptions_col.insert_one(doc)
+    return {"message": "Prescription saved successfully", "id": str(result.inserted_id)}
 
 
 # ─── GET /insights ────────────────────────────────────────────────────────────
@@ -282,7 +325,7 @@ def get_insights(current_user: TokenData = Depends(get_current_user)):
         critical_meds = set()
         if latest_rx:
             for med in latest_rx.get("medicines", []):
-                from routers.tracking import _resolve_target_slots
+                from api.tracking import _resolve_target_slots
                 slots = _resolve_target_slots(med)
                 expected_per_day += len(slots)
                 if med.get("is_critical"):

@@ -65,6 +65,7 @@ export default function VoiceAssistant({ navigationRef }) {
   const timerRef       = useRef(null);
   const primeModeRef   = useRef(false);
   const isSpeaking     = useRef(false);
+  const isStarting     = useRef(false);
 
   // Animations
   const pulseAnim  = useRef(new Animated.Value(1)).current;
@@ -356,7 +357,7 @@ export default function VoiceAssistant({ navigationRef }) {
   // ── Handlers ──────────────────────────────────────────────────────────────────
   async function handlePressIn() {
     if (primeMode) return; // Prime mode handles its own flow
-    if (isStarting.current || recordingReady.current) return;
+    if (_gBusy || recordingReady.current) return;
     setVisible(true);
     setTranscript('');
     setAiResponse('');

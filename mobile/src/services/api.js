@@ -20,6 +20,8 @@ const getApiBase = () => {
   if (process.env.EXPO_PUBLIC_API_URL) return process.env.EXPO_PUBLIC_API_URL;
   if (ENV === 'PROD') return 'https://medisync-backend-520988526649.asia-south1.run.app';
   if (ENV === 'STAGING') return 'https://medisync-staging.run.app';
+  if (Platform.OS === 'web') return 'http://127.0.0.1:8000';
+  if (Platform.OS === 'android') return 'http://10.0.2.2:8000';
   return `http://${LOCAL_WIFI_IP}:8000`;
 };
 
@@ -464,7 +466,8 @@ export async function apiGetPillboxSlots() {
 
 // ─── IoT / ESP8266 Device ──────────────────────────────────────────────────────
 // These endpoints use device API key, NOT JWT — hardware-friendly
-const ESP_KEY = 'medisync-esp-2024';
+// Never commit the key. Note: EXPO_PUBLIC_* values are still readable inside the app bundle.
+const ESP_KEY = process.env.EXPO_PUBLIC_ESP_KEY || '';
 
 export async function apiDevicePing() {
   const base = API_BASE.replace('/api', ''); // hit root, not /api

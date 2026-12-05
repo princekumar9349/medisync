@@ -1,18 +1,19 @@
 """
 db/database.py — MongoDB connection singleton for Medisync.
 
-Provides named collection references used across all routers/services.
-Falls back gracefully if MongoDB is unavailable (dev/offline mode).
+Works with a local MongoDB, a self-hosted MongoDB on AWS EC2, or Atlas.
+TLS behaviour comes from the connection settings:
+  - mongodb://localhost...         plain (local development / same Docker network)
+  - ?tls=true + MONGO_TLS_CA_FILE  self-hosted server with your own CA
+  - mongodb+srv://...              Atlas (TLS verified with the certifi bundle)
 
-SSL FIX: Handles TLSV1_ALERT_INTERNAL_ERROR via certifi CA bundle first,
-then falls back to tlsInsecure mode for dev/restricted environments.
+Certificate validation is never silently disabled.
 """
 
 import os
 import logging
 from pymongo import MongoClient, ASCENDING, DESCENDING
 from pymongo.collection import Collection
-from pymongo.errors import ConnectionFailure
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -20,7 +21,8 @@ logger = logging.getLogger("Medisync.DB")
 
 # ─── Connection ───────────────────────────────────────────────────────────────
 
-MONGO_URI: str = os.getenv("MONGO_URI", "mongodb://localhost:27017")
+MONGO_URI: str = os.getenv("MONGO_URI") or "mongodb://localhost:27017"
+MONGO_DB_NAME: str = os.getenv("MONGO_DB_NAME") or "medisync_db"
 
 # Singleton state
 _client: MongoClient | None = None
@@ -28,209 +30,189 @@ _db = None
 MONGO_AVAILABLE: bool = False
 
 
+def _client_options() -> dict:
+    options = {
+        "serverSelectionTimeoutMS": 5000,
+        "connectTimeoutMS": 10000,
+        "socketTimeoutMS": 20000,
+        "maxPoolSize": int(os.getenv("MONGO_MAX_POOL_SIZE", "50")),
+        "retryWrites": True,
+        "appname": "medisync-api",
+    }
+    ca_file = os.getenv("MONGO_TLS_CA_FILE", "")
+    if ca_file:
+        options.update(tls=True, tlsCAFile=ca_file)
+    elif MONGO_URI.startswith("mongodb+srv://"):
+        import certifi
+        options.update(tlsCAFile=certifi.where())
+    return options
+
+
 def connect() -> None:
-    """
-    Attempt to connect to MongoDB Atlas with SSL fix for TLSV1_ALERT_INTERNAL_ERROR.
-    Tries multiple strategies:
-      1. certifi CA bundle (standard, most compatible)
-      2. tlsInsecure=True (dev fallback if cert validation fails)
-    """
+    """Connect to MongoDB. In production/staging a failure aborts startup."""
     global _client, _db, MONGO_AVAILABLE
 
-    # ── Strategy 1: certifi CA bundle ────────────────────────────────────────
     try:
-        import certifi
-        _client = MongoClient(
-            MONGO_URI,
-            serverSelectionTimeoutMS=5000,
-            connectTimeoutMS=10000,
-            socketTimeoutMS=20000,
-            tls=True,
-            tlsCAFile=certifi.where(),
-            tlsAllowInvalidCertificates=False,
-        )
+        _client = MongoClient(MONGO_URI, **_client_options())
         _client.admin.command("ping")
-        _db = _client["medisync_db"]
+        _db = _client[MONGO_DB_NAME]
         MONGO_AVAILABLE = True
-        logger.info(" MongoDB connected (certifi TLS) — database: medisync_db")
+        logger.info(f"MongoDB connected — database: {MONGO_DB_NAME}")
         _ensure_indexes()
-        return
-    except Exception as err1:
-        logger.warning(f"Strategy 1 (certifi TLS) failed: {err1}")
-        try:
-            if _client:
-                _client.close()
-        except Exception:
-            pass
-        _client = None
+    except Exception as err:
+        if _client is not None:
+            _client.close()
+        _client, _db, MONGO_AVAILABLE = None, None, False
+        # Only the error type: driver messages can echo connection details.
+        logger.error(f"MongoDB unavailable ({type(err).__name__}).")
+        if os.getenv("ENV", "development").lower() in ("production", "staging"):
+            raise RuntimeError("Cannot start without a database connection.") from err
 
-    # ── Strategy 2: tlsInsecure (skip certificate validation) ────────────────
-    try:
-        _client = MongoClient(
-            MONGO_URI,
-            serverSelectionTimeoutMS=5000,
-            connectTimeoutMS=10000,
-            socketTimeoutMS=20000,
-            tls=True,
-            tlsAllowInvalidCertificates=True,
-            tlsAllowInvalidHostnames=True,
-        )
-        _client.admin.command("ping")
-        _db = _client["medisync_db"]
-        MONGO_AVAILABLE = True
-        logger.warning("MongoDB connected with tlsInsecure=True (dev mode) — database: medisync_db")
-        _ensure_indexes()
-        return
-    except Exception as err2:
-        logger.warning(f"Strategy 2 (tlsInsecure) failed: {err2}")
-        try:
-            if _client:
-                _client.close()
-        except Exception:
-            pass
-        _client = None
 
-    # ── All strategies failed ─────────────────────────────────────────────────
-    MONGO_AVAILABLE = False
-    _db = None
-    logger.error("MongoDB unavailable — running in offline mode. Auth/DB features disabled.")
+# ─── Indexes ──────────────────────────────────────────────────────────────────
+
+_INDEXES: list[tuple[str, list, dict]] = [
+    ("users", [("email", ASCENDING)], {"unique": True}),
+    ("users", [("patient_id", ASCENDING)], {}),
+    ("users", [("assigned_doctors", ASCENDING)], {}),
+    ("users", [("phone", ASCENDING)], {}),
+    ("prescriptions", [("user_id", ASCENDING), ("created_at", DESCENDING)], {}),
+    # Compound indexes for time-window dose log queries (core of analytics)
+    ("dose_logs", [("user_id", ASCENDING), ("timestamp", DESCENDING)], {}),
+    ("dose_logs", [("user_id", ASCENDING), ("med_id", ASCENDING), ("timestamp", DESCENDING)], {}),
+    ("dose_logs", [("user_id", ASCENDING), ("medicine_name", ASCENDING), ("timestamp", DESCENDING)], {}),
+    ("escalation_history", [("user_id", ASCENDING), ("medicine_name", ASCENDING), ("triggeredAt", DESCENDING)], {}),
+    ("insights", [("user_id", ASCENDING), ("generated_at", DESCENDING)], {}),
+    ("symptoms", [("user_id", ASCENDING), ("timestamp", DESCENDING)], {}),
+    ("doctor_chats", [("user_id", ASCENDING), ("timestamp", ASCENDING)], {}),
+    ("clinical_notes", [("doctor_id", ASCENDING), ("patient_id", ASCENDING), ("timestamp", DESCENDING)], {}),
+    ("followups", [("doctor_id", ASCENDING), ("status", ASCENDING), ("follow_up_date", ASCENDING)], {}),
+    ("patient_memory", [("user_id", ASCENDING)], {"unique": True}),
+    ("scan_intelligence", [("user_id", ASCENDING), ("scanned_at", DESCENDING)], {}),
+    ("emergencies", [("user_id", ASCENDING), ("status", ASCENDING), ("created_at", DESCENDING)], {}),
+    ("notifications", [("user_id", ASCENDING), ("read", ASCENDING), ("created_at", DESCENDING)], {}),
+    ("notifications", [("user_id", ASCENDING), ("type", ASCENDING)], {}),
+    # OTPs / reset codes are purged automatically once expired
+    ("otps", [("expires_at", ASCENDING)], {"expireAfterSeconds": 0, "name": "otp_ttl"}),
+    ("otps", [("user_id", ASCENDING)], {}),
+    ("otps", [("email", ASCENDING), ("type", ASCENDING)], {}),
+    # Security / audit
+    ("audit_logs", [("timestamp", DESCENDING)], {}),
+    ("audit_logs", [("actor_id", ASCENDING), ("timestamp", DESCENDING)], {}),
+    ("audit_logs", [("target_id", ASCENDING)], {}),
+    ("audit_logs", [("patient_id", ASCENDING), ("timestamp", DESCENDING)], {}),
+    ("sessions", [("session_id", ASCENDING)], {"unique": True}),
+    ("sessions", [("user_id", ASCENDING)], {}),
+    ("sessions", [("expires_at", ASCENDING)], {"expireAfterSeconds": 0, "name": "session_ttl"}),
+    # Analytics
+    ("analytics_snapshots", [("user_id", ASCENDING)], {"unique": True}),
+    ("analytics_snapshots", [("risk.score", DESCENDING), ("adherence.score_7d", ASCENDING)], {"name": "risk_ranking"}),
+    ("patient_timelines", [("user_id", ASCENDING), ("timestamp", DESCENDING)], {}),
+    ("ai_metrics", [("timestamp", ASCENDING)], {"expireAfterSeconds": 60 * 60 * 24 * 90, "name": "ai_metrics_ttl"}),
+    ("ai_metrics", [("provider", ASCENDING), ("timestamp", DESCENDING)], {}),
+    # OCR
+    ("ocr_jobs", [("user_id", ASCENDING), ("created_at", DESCENDING)], {}),
+    ("ocr_cache", [("image_hash", ASCENDING)], {"unique": True}),
+    ("prescription_extractions", [("job_id", ASCENDING)], {"unique": True}),
+]
 
 
 def _ensure_indexes() -> None:
-    """Create indexes for common query patterns (idempotent)."""
-    try:
-        _db["users"].create_index([("email", ASCENDING)], unique=True)
-        _db["prescriptions"].create_index([("user_id", ASCENDING), ("created_at", DESCENDING)])
-        # Compound index for fast time-window dose log queries (core of analytics)
-        _db["dose_logs"].create_index([("user_id", ASCENDING), ("timestamp", DESCENDING)])
-        _db["dose_logs"].create_index([("user_id", ASCENDING), ("med_id", ASCENDING), ("timestamp", DESCENDING)])
-        _db["insights"].create_index([("user_id", ASCENDING), ("generated_at", DESCENDING)])
-        _db["doctor_chats"].create_index([("user_id", ASCENDING), ("timestamp", ASCENDING)])
-        _db["patient_memory"].create_index([("user_id", ASCENDING)], unique=True)
-        _db["scan_intelligence"].create_index([("user_id", ASCENDING), ("scanned_at", DESCENDING)])
-        _db["emergencies"].create_index([("user_id", ASCENDING), ("status", ASCENDING), ("created_at", DESCENDING)])
-        _db["notifications"].create_index([("user_id", ASCENDING), ("read", ASCENDING), ("created_at", DESCENDING)])
-        _db["notifications"].create_index([("user_id", ASCENDING), ("type", ASCENDING)])
-        
-        # Security/Audit indexes
-        _db["audit_logs"].create_index([("timestamp", DESCENDING)])
-        _db["audit_logs"].create_index([("actor_id", ASCENDING), ("timestamp", DESCENDING)])
-        _db["audit_logs"].create_index([("target_id", ASCENDING)])
-        
-        # Session indexes
-        _db["sessions"].create_index([("session_id", ASCENDING)], unique=True)
-        _db["sessions"].create_index([("user_id", ASCENDING)])
-        _db["sessions"].create_index(
-            [("expires_at", ASCENDING)], 
-            expireAfterSeconds=0, 
-            name="session_ttl"
-        )
-        # Analytics indexes
-        _db["analytics_snapshots"].create_index([("user_id", ASCENDING)], unique=True)
-        # Compound index for doctor risk-sorted dashboard (reads from pre-computed scores)
-        _db["analytics_snapshots"].create_index([
-            ("risk.score", DESCENDING), ("adherence.score_7d", ASCENDING)
-        ], name="risk_ranking")
-        _db["patient_timelines"].create_index([("user_id", ASCENDING), ("timestamp", DESCENDING)])
-        # TTL index: auto-purge ai_metrics rows older than 90 days
-        _db["ai_metrics"].create_index(
-            [("timestamp", ASCENDING)],
-            expireAfterSeconds=60 * 60 * 24 * 90,  # 90 days
-            name="ai_metrics_ttl"
-        )
-        _db["ai_metrics"].create_index([("provider", ASCENDING), ("timestamp", DESCENDING)])
-        
-        # OCR System
-        _db["ocr_jobs"].create_index([("user_id", ASCENDING), ("created_at", DESCENDING)])
-        _db["ocr_cache"].create_index([("image_hash", ASCENDING)], unique=True)
-        _db["prescription_extractions"].create_index([("job_id", ASCENDING)], unique=True)
-
-        logger.info("MongoDB indexes ensured.")
-    except Exception as e:
-        logger.warning(f"Index creation warning (non-fatal): {e}")
+    """Create indexes (idempotent). One failure never blocks the others."""
+    failed = 0
+    for collection, keys, options in _INDEXES:
+        try:
+            _db[collection].create_index(keys, **options)
+        except Exception as e:
+            failed += 1
+            logger.warning(f"Index creation failed on {collection} {keys}: {e}")
+    logger.info(f"MongoDB indexes ensured ({len(_INDEXES) - failed}/{len(_INDEXES)}).")
 
 
 # ─── Collection Accessors ─────────────────────────────────────────────────────
 
+def _collection(name: str) -> Collection | None:
+    return _db[name] if _db is not None else None
+
 def get_users() -> Collection | None:
-    return _db["users"] if _db is not None else None
+    return _collection("users")
 
 def get_prescriptions() -> Collection | None:
-    return _db["prescriptions"] if _db is not None else None
+    return _collection("prescriptions")
 
 def get_medications() -> Collection | None:
-    return _db["medications"] if _db is not None else None
+    return _collection("medications")
 
 def get_dose_logs() -> Collection | None:
-    return _db["dose_logs"] if _db is not None else None
+    return _collection("dose_logs")
 
 def get_insights() -> Collection | None:
-    return _db["insights"] if _db is not None else None
+    return _collection("insights")
 
 def get_doctor_chats() -> Collection | None:
-    return _db["doctor_chats"] if _db is not None else None
+    return _collection("doctor_chats")
 
 def get_symptoms() -> Collection | None:
-    return _db["symptoms"] if _db is not None else None
+    return _collection("symptoms")
 
 def get_patient_memory() -> Collection | None:
     """Patient memory collection — accumulated across prescriptions for chatbot continuity."""
-    return _db["patient_memory"] if _db is not None else None
+    return _collection("patient_memory")
 
 def get_scan_intelligence() -> Collection | None:
     """Stores full /scan/analyze results (raw OCR + structured JSON) for auditability."""
-    return _db["scan_intelligence"] if _db is not None else None
+    return _collection("scan_intelligence")
 
 def get_otps() -> Collection | None:
     """Stores temporary OTPs for phone verification."""
-    return _db["otps"] if _db is not None else None
+    return _collection("otps")
 
 def get_call_logs() -> Collection | None:
     """Stores logs of AI calls and Caregiver escalations."""
-    return _db["call_logs"] if _db is not None else None
+    return _collection("call_logs")
 
 def get_emergencies() -> Collection | None:
     """Stores patient emergency SOS requests with status tracking."""
-    return _db["emergencies"] if _db is not None else None
+    return _collection("emergencies")
 
 def get_notifications() -> Collection | None:
     """Notification inbox — stores all user notifications with read state and analytics."""
-    return _db["notifications"] if _db is not None else None
+    return _collection("notifications")
 
 # ─── Security & Audit Collection Accessors ───────────────────────────────────
 
 def get_audit_logs() -> Collection | None:
     """Immutable audit trail for critical state mutations."""
-    return _db["audit_logs"] if _db is not None else None
+    return _collection("audit_logs")
 
 def get_sessions() -> Collection | None:
     """Stateful sessions (currently used for caregiver mode)."""
-    return _db["sessions"] if _db is not None else None
+    return _collection("sessions")
 
 # ─── Analytics Collection Accessors ──────────────────────────────────────────
 
 def get_analytics_snapshots() -> Collection | None:
     """Pre-computed per-user analytics snapshots. Primary read target for all dashboard APIs."""
-    return _db["analytics_snapshots"] if _db is not None else None
+    return _collection("analytics_snapshots")
 
 def get_ai_metrics() -> Collection | None:
     """Per-request AI observability. Written by the AI Gateway on every response."""
-    return _db["ai_metrics"] if _db is not None else None
+    return _collection("ai_metrics")
 
 def get_patient_timelines() -> Collection | None:
     """Chronological event log per patient. Used for timeline visualization and future AI training."""
-    return _db["patient_timelines"] if _db is not None else None
+    return _collection("patient_timelines")
 
 # ─── OCR System Accessors ────────────────────────────────────────────────────
 
 def get_ocr_jobs() -> Collection | None:
-    return _db["ocr_jobs"] if _db is not None else None
+    return _collection("ocr_jobs")
 
 def get_ocr_cache() -> Collection | None:
-    return _db["ocr_cache"] if _db is not None else None
+    return _collection("ocr_cache")
 
 def get_prescription_extractions() -> Collection | None:
-    return _db["prescription_extractions"] if _db is not None else None
+    return _collection("prescription_extractions")
 
 def ping() -> bool:
     """Live health check — used by /health-check endpoint."""

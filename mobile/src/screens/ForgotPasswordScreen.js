@@ -60,7 +60,7 @@ function PInput({ icon, placeholder, value, onChangeText, secureTextEntry, keybo
 function PwStrength({ password }) {
   if (!password) return null;
   let str = 0;
-  if (password.length >= 6)  str++;
+  if (password.length >= 8)  str++;
   if (password.length >= 10) str++;
   if (/[A-Z]/.test(password)) str++;
   if (/[0-9]/.test(password)) str++;
@@ -190,7 +190,7 @@ export default function ForgotPasswordScreen({ navigation }) {
 
   // ── Step 3: Reset password ─────────────────────────────────────
   async function handleReset() {
-    if (!newPw || newPw.length < 6) { setError('Password must be at least 6 characters.'); return; }
+    if (!newPw || newPw.length < 8) { setError('Password must be at least 8 characters.'); return; }
     if (newPw !== confirmPw) { setError('Passwords do not match.'); return; }
     setLoading(true); setError(null);
     try {
@@ -320,7 +320,7 @@ export default function ForgotPasswordScreen({ navigation }) {
                 <>
                   <PInput
                     icon="lock-closed-outline"
-                    placeholder="New Password (min 6 chars)"
+                    placeholder="New Password (min 8 chars)"
                     value={newPw}
                     onChangeText={setNewPw}
                     secureTextEntry showToggle toggleState={showPw} onToggle={() => setShowPw(!showPw)}

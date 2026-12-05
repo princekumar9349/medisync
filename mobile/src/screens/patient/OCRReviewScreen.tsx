@@ -27,7 +27,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useOCRStore } from '../../store/ocrStore';
-import { apiGet } from '../../services/api';
+import { apiGet, apiPost } from '../../services/api';
 import { normalizeError } from '../../services/scanService';
 import { useToast } from '../../components/Toast';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../theme';
@@ -201,12 +201,10 @@ export default function OCRReviewScreen() {
       console.log('[OCRReview] Saving', medicines.length, 'medicines...');
       console.log('[OCRReview] SAVE RESULT: prescriptions already persisted server-side via /scan pipeline');
 
-      // The backend's /scan pipeline already saves the prescription to MongoDB
-      // when the OCR job completes. We do a lightweight auth check to confirm
-      // the session is still valid before navigating.
-      await apiGet('/me');
+      // Send the approved medicines to the backend
+      await apiPost('/user-prescriptions', { medicines });
 
-      console.log('[OCRReview] Auth confirmed — navigating to Pillbox');
+      console.log('[OCRReview] Medicines saved successfully — navigating to Pillbox');
 
       // Show success toast
       toast?.showToast(

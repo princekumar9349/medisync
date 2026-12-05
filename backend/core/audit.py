@@ -4,14 +4,14 @@ from typing import Optional, Any
 from fastapi import Request
 
 from db import database
+from security.rate_limit import client_ip
 from core.logger import get_logger
 
 logger = get_logger("Medisync.Audit")
 
 def extract_device_metadata(request: Request) -> dict[str, str]:
     """Extract standard device and IP metadata from a FastAPI request."""
-    forwarded_for = request.headers.get("x-forwarded-for")
-    ip_address = forwarded_for.split(",")[0].strip() if forwarded_for else request.client.host if request.client else "unknown"
+    ip_address = client_ip(request)
     
     return {
         "ip_address": ip_address,

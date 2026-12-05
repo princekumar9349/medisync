@@ -4,6 +4,7 @@ from typing import Dict, Tuple, Optional
 from fastapi import Request, HTTPException, status
 from collections import defaultdict
 import logging
+from core.config import settings
 from core.logger import get_logger
 
 logger = get_logger("Medisync.RateLimit")
@@ -89,6 +90,19 @@ else:
     logger.info("No REDIS_URI found. Using Memory rate limit backend.")
     backend = MemoryBackend()
 
+def client_ip(request: Request) -> str:
+    """
+    Caller IP. X-Forwarded-For is client-controlled, so only the entries appended
+    by our own proxies (counted from the right) are trusted.
+    """
+    hops = settings.TRUSTED_PROXY_COUNT
+    if hops > 0:
+        parts = [p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()]
+        if len(parts) >= hops:
+            return parts[-hops]
+    return request.client.host if request.client else "unknown"
+
+
 # ─── FastAPI Dependency ───────────────────────────────────────────────────────
 
 class RateLimiter:
@@ -98,9 +112,7 @@ class RateLimiter:
         self.prefix = prefix
 
     async def __call__(self, request: Request):
-        # Extract IP and User ID if available
-        forwarded_for = request.headers.get("x-forwarded-for")
-        ip = forwarded_for.split(",")[0].strip() if forwarded_for else request.client.host if request.client else "unknown"
+        ip = client_ip(request)
         
         # Try to get user from auth context, otherwise use IP
         user_id = getattr(request.state, "user_id", None)

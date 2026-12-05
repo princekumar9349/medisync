@@ -47,7 +47,7 @@ class AppSettings(BaseModel):
     # Comma-separated list of allowed origins. "*" only safe for development.
     CORS_ORIGINS: str = os.getenv(
         "CORS_ORIGINS",
-        "https://app.medisync.com,https://staging.medisync.com,http://localhost:3000,http://localhost:8081,exp://127.0.0.1:19000"
+        "https://app.medisync.com,https://staging.medisync.com,http://localhost:3000,http://localhost:5173,http://localhost:8081,exp://127.0.0.1:19000"
     )
 
     # ── Scheduler Safety (Cloud Run horizontal scaling) ───────────────────────
@@ -59,7 +59,21 @@ class AppSettings(BaseModel):
     FIREBASE_CREDENTIALS: str = os.getenv("FIREBASE_CREDENTIALS", "firebase/serviceAccountKey.json")
 
     # ── OTP / Messaging ───────────────────────────────────────────────────────
-    MOCK_OTP_ENABLED: bool = os.getenv("MOCK_OTP_ENABLED", "true").lower() == "true"
+    MOCK_OTP_ENABLED: bool = os.getenv("MOCK_OTP_ENABLED", "false").lower() == "true"
+
+    # ── Security switches (unsafe behaviour is always opt-in) ─────────────────
+    # Passwordless login using only the 6-digit Patient ID. Anyone who guesses
+    # an ID owns the account, so this is never honoured in production/staging.
+    ALLOW_PATIENT_ID_LOGIN: bool = os.getenv("ALLOW_PATIENT_ID_LOGIN", "false").lower() == "true"
+    # Production/staging require users.doctor_verified=true before doctor APIs work.
+    REQUIRE_DOCTOR_VERIFICATION: bool = os.getenv("REQUIRE_DOCTOR_VERIFICATION", "true").lower() == "true"
+    # Lets a doctor attach any patient to their panel without the patient's consent.
+    ALLOW_DOCTOR_SELF_ASSIGN: bool = os.getenv("ALLOW_DOCTOR_SELF_ASSIGN", "false").lower() == "true"
+    ALLOW_ANONYMOUS_SCAN: bool = os.getenv("ALLOW_ANONYMOUS_SCAN", "false").lower() == "true"
+    OCR_CACHE_ENABLED: bool = os.getenv("OCR_CACHE_ENABLED", "false").lower() == "true"
+    ESP_DEVICE_KEY: str = os.getenv("ESP_DEVICE_KEY", "")
+    # Number of reverse proxies in front of the app (Caddy/ALB/Cloud Run = 1).
+    TRUSTED_PROXY_COUNT: int = int(os.getenv("TRUSTED_PROXY_COUNT", "0"))
 
     @property
     def is_production(self) -> bool:
@@ -68,6 +82,31 @@ class AppSettings(BaseModel):
     @property
     def is_staging(self) -> bool:
         return self.ENV.lower() == "staging"
+
+    @property
+    def is_strict(self) -> bool:
+        """True for internet-facing environments."""
+        return self.is_production or self.is_staging
+
+    @property
+    def patient_id_login_enabled(self) -> bool:
+        return self.ALLOW_PATIENT_ID_LOGIN and not self.is_strict
+
+    @property
+    def mock_otp_enabled(self) -> bool:
+        return self.MOCK_OTP_ENABLED and not self.is_strict
+
+    @property
+    def doctor_verification_required(self) -> bool:
+        return self.is_strict and self.REQUIRE_DOCTOR_VERIFICATION
+
+    @property
+    def doctor_self_assign_enabled(self) -> bool:
+        return not self.is_strict or self.ALLOW_DOCTOR_SELF_ASSIGN
+
+    @property
+    def anonymous_scan_enabled(self) -> bool:
+        return not self.is_strict or self.ALLOW_ANONYMOUS_SCAN
 
     @property
     def cors_origins_list(self) -> list[str]:
@@ -88,11 +127,11 @@ _REQUIRED_IN_PROD = {
     "MONGO_URI":       settings.MONGO_URI,
     "JWT_SECRET_KEY":  settings.JWT_SECRET,
     "GEMINI_API_KEY":  settings.GEMINI_API_KEY,
-    "GROQ_API_KEY":    settings.GROQ_API_KEY,
 }
 
 # These are strongly recommended in production but won't crash the server
 _RECOMMENDED_IN_PROD = {
+    "GROQ_API_KEY":    settings.GROQ_API_KEY,   # voice transcription
     "SENTRY_DSN":      settings.SENTRY_DSN,
     "FIREBASE_CREDENTIALS": settings.FIREBASE_CREDENTIALS,
 }
@@ -137,6 +176,10 @@ def validate_production_env() -> None:
             sys.exit(1)
         else:
             logger.warning("JWT_SECRET_KEY looks weak — replace before production deployment.")
+
+    if is_strict and len(settings.JWT_SECRET) < 32:
+        logger.critical("FATAL: JWT_SECRET_KEY must be at least 32 characters.")
+        sys.exit(1)
 
     # Warn/crash about CORS wildcard in production
     if is_strict and settings.CORS_ORIGINS.strip() == "*":

@@ -1,6 +1,6 @@
 import logging
 import urllib.parse
-from fastapi import APIRouter, Request, HTTPException, BackgroundTasks
+from fastapi import APIRouter, Depends, Request, HTTPException
 from fastapi.responses import HTMLResponse
 from twilio.twiml.voice_response import VoiceResponse, Gather
 from pydantic import BaseModel
@@ -9,10 +9,31 @@ from voice_ai.intents.classifier import classify_intent
 from voice_ai.validators.confidence import is_confident
 from voice_ai.handlers.adherence_updater import process_voice_adherence
 from services.voice_provider import voice_client, TwilioVoiceProvider
+from core.config import settings
+from models.schemas import TokenData
+from services.auth_service import get_current_user
+from security.access import ensure_self_or_assigned_doctor, ensure_own_phone
+from security.rate_limit import RateLimiter
 import os
 
 logger = logging.getLogger("Medisync.VoiceAI.Routes")
 router = APIRouter(tags=["Voice AI Webhooks"])
+
+
+async def verify_twilio_signature(request: Request) -> None:
+    """Only Twilio may call the webhooks: they write dose records."""
+    token = os.getenv("TWILIO_AUTH_TOKEN", "")
+    if not token:
+        if settings.is_strict:
+            raise HTTPException(status_code=503, detail="Voice webhooks are not configured.")
+        return  # local development without Twilio
+    from twilio.request_validator import RequestValidator
+
+    base = os.getenv("PUBLIC_API_URL", str(request.base_url)).rstrip("/")
+    url = base + request.url.path + (f"?{request.url.query}" if request.url.query else "")
+    form = dict(await request.form())
+    if not RequestValidator(token).validate(url, form, request.headers.get("x-twilio-signature", "")):
+        raise HTTPException(status_code=403, detail="Invalid Twilio signature.")
 
 class InitiateCallRequest(BaseModel):
     user_id: str
@@ -22,15 +43,28 @@ class InitiateCallRequest(BaseModel):
     slot: str
     is_critical: bool = False
 
-@router.post("/initiate", summary="Initiate an AI Voice Call")
-async def initiate_call(payload: InitiateCallRequest, request: Request):
+@router.post("/initiate", summary="Initiate an AI Voice Call",
+             dependencies=[Depends(RateLimiter(max_requests=5, window_seconds=3600, prefix="ai_call"))])
+def initiate_call(
+    payload: InitiateCallRequest,
+    request: Request,
+    current_user: TokenData = Depends(get_current_user),
+):
     """
     Triggers an outgoing call to the patient via Twilio.
     Uses the ngrok/public URL for the webhook callback.
     """
+    ensure_self_or_assigned_doctor(current_user, payload.user_id)
+    if settings.is_strict:
+        ensure_own_phone(payload.user_id, payload.phone_number)
     # For Demo Mode, we support both mocked and real calls
     base_url = os.getenv("PUBLIC_API_URL", str(request.base_url).rstrip('/'))
-    webhook_url = f"{base_url}/voice-ai/webhook?user_id={payload.user_id}&med_id={payload.med_id}&medicine_name={urllib.parse.quote(payload.medicine_name)}&slot={payload.slot}&is_critical={payload.is_critical}"
+    query = urllib.parse.urlencode({
+        "user_id": payload.user_id, "med_id": payload.med_id,
+        "medicine_name": payload.medicine_name, "slot": payload.slot,
+        "is_critical": payload.is_critical,
+    })
+    webhook_url = f"{base_url}/voice-ai/webhook?{query}"
     
     if isinstance(voice_client, TwilioVoiceProvider):
         try:
@@ -50,7 +84,7 @@ async def initiate_call(payload: InitiateCallRequest, request: Request):
         return {"status": "simulated", "webhook_url": webhook_url}
 
 
-@router.post("/webhook", response_class=HTMLResponse)
+@router.post("/webhook", response_class=HTMLResponse, dependencies=[Depends(verify_twilio_signature)])
 async def voice_webhook(request: Request, user_id: str, med_id: str, medicine_name: str, slot: str, is_critical: str = "False"):
     """
     Twilio webhook hit when the call connects.
@@ -59,9 +93,13 @@ async def voice_webhook(request: Request, user_id: str, med_id: str, medicine_na
     response = VoiceResponse()
     
     # We use Gather to capture speech
+    query = urllib.parse.urlencode({
+        "user_id": user_id, "med_id": med_id, "medicine_name": medicine_name,
+        "slot": slot, "is_critical": is_critical,
+    })
     gather = Gather(
         input="speech",
-        action=f"/voice-ai/transcript?user_id={user_id}&med_id={med_id}&medicine_name={urllib.parse.quote(medicine_name)}&slot={slot}&is_critical={is_critical}",
+        action=f"/voice-ai/transcript?{query}",
         method="POST",
         language="hi-IN",
         timeout=5,
@@ -77,7 +115,7 @@ async def voice_webhook(request: Request, user_id: str, med_id: str, medicine_na
     
     return str(response)
 
-@router.post("/transcript", response_class=HTMLResponse)
+@router.post("/transcript", response_class=HTMLResponse, dependencies=[Depends(verify_twilio_signature)])
 async def process_transcript(request: Request, user_id: str, med_id: str, medicine_name: str, slot: str, is_critical: str = "False"):
     """
     Webhook hit by Twilio with the SpeechResult.

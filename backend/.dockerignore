@@ -12,8 +12,9 @@ myenv/
 .venv/
 
 # ─── Sensitive files (NEVER in image) ─────────────────────────────────────────
-.env
-.env.*
+.env*
+**/.env*
+secrets/
 env.yaml
 *.env
 firebase/serviceAccountKey.json

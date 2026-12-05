@@ -179,6 +179,7 @@ jobs:
             --timeout=300
             --set-env-vars=ENV=${{ steps.env.outputs.env }}
             --set-env-vars=SCHEDULER_ENABLED=true
+            --set-env-vars=TRUSTED_PROXY_COUNT=1
             --set-env-vars=CORS_ORIGINS=https://medisync-app.web.app,https://medisync.app
             --set-env-vars=MONGO_URI=${{ steps.env.outputs.mongo_uri }}
             --set-env-vars=JWT_SECRET_KEY=${{ steps.env.outputs.jwt_secret }}

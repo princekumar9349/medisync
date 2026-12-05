@@ -21,6 +21,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from db import database
+from security.access import ensure_self_or_assigned_doctor
 from models.schemas import TokenData
 from services.auth_service import get_current_user
 
@@ -298,7 +299,7 @@ def mark_notifications_read(payload: MarkReadPayload, current_user: TokenData = 
             {"$set": {"read": True, "analytics.opened": True}},
         )
     else:
-        ids = [ObjectId(i) for i in payload.ids if i]
+        ids = [ObjectId(i) for i in payload.ids if ObjectId.is_valid(i)]
         res = notifs_col.update_many(
             {"_id": {"$in": ids}, "user_id": current_user.user_id},
             {"$set": {"read": True, "analytics.opened": True}},
@@ -308,7 +309,8 @@ def mark_notifications_read(payload: MarkReadPayload, current_user: TokenData = 
 
 @router.post("/send", summary="Send a notification to a user (internal/admin)")
 def send_notification(payload: SendNotificationPayload, current_user: TokenData = Depends(get_current_user)):
-    """Admin/doctor use: store + optionally FCM-push a notification."""
+    """Store + optionally FCM-push a notification to yourself or an assigned patient."""
+    ensure_self_or_assigned_doctor(current_user, payload.user_id)
     nid = push_notification_to_user(
         user_id=payload.user_id,
         notif_type=payload.type,
@@ -402,4 +404,4 @@ def send_test_push(current_user: TokenData = Depends(get_current_user)):
         return {"message": "✅ Test push sent! It should arrive in a few seconds.", "result": result}
     except Exception as e:
         logger.error(f"[TestPush] Failed for user {current_user.user_id[:8]}: {e}")
-        raise HTTPException(status_code=500, detail=f"Push failed: {str(e)}")
+        raise HTTPException(status_code=500, detail="Push failed.")

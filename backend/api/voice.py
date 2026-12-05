@@ -11,15 +11,18 @@ import io
 import base64
 import logging
 import httpx
+from bson import ObjectId
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional
 
 from db import database
 from models.schemas import TokenData
 from services.auth_service import get_current_user
+from security.access import ensure_self_or_assigned_doctor, ensure_own_phone
+from security.rate_limit import RateLimiter
 
 logger = logging.getLogger("Medisync.Voice")
 router = APIRouter(tags=["Voice & Notifications"])
@@ -30,7 +33,7 @@ EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send"
 # ─── Schemas ──────────────────────────────────────────────────────────────────
 
 class VoiceReminderRequest(BaseModel):
-    medicine_name: str
+    medicine_name: str = Field(..., min_length=1, max_length=120)
     slot: str = "morning"           # morning / afternoon / night
     language: str = "en"           # en / hi
 
@@ -54,8 +57,9 @@ class NotifyUserRequest(BaseModel):
 @router.post(
     "/voice-reminder",
     summary="Generate a spoken medication reminder using gTTS",
+    dependencies=[Depends(RateLimiter(max_requests=60, window_seconds=900, prefix="tts"))],
 )
-async def voice_reminder(
+def voice_reminder(
     payload: VoiceReminderRequest,
     current_user: TokenData = Depends(get_current_user),
 ):
@@ -117,7 +121,7 @@ async def voice_reminder(
         )
     except Exception as e:
         logger.error(f"❌ Voice reminder error: {e}")
-        raise HTTPException(status_code=500, detail=f"TTS generation failed: {str(e)}")
+        raise HTTPException(status_code=500, detail="TTS generation failed.")
 
 
 from models.schemas import VoiceReminderSchedule
@@ -126,14 +130,16 @@ from services.voice_provider import voice_client
 @router.post(
     "/voice-reminder/schedule",
     summary="Trigger an automated voice call to the user's phone",
+    dependencies=[Depends(RateLimiter(max_requests=5, window_seconds=3600, prefix="voice_call"))],
 )
-async def schedule_voice_call(
+def schedule_voice_call(
     payload: VoiceReminderSchedule,
     current_user: TokenData = Depends(get_current_user)
 ):
     """
     Initiates a phone call to the patient via Twilio (or Mock Provider).
     """
+    ensure_own_phone(current_user.user_id, payload.phone_number)
     msg = f"Hello, this is Medisync. Please remember to take your {payload.medicine_name} now."
     if payload.language == "hi":
         msg = f"नमस्ते, मेडिसिंक से। कृपया अपनी {payload.medicine_name} दवाई अभी लें।"
@@ -151,13 +157,25 @@ async def schedule_voice_call(
     "/notify",
     summary="Send an Expo push notification to a specific device token",
 )
-async def notify_device(payload: PushNotificationRequest):
+async def notify_device(
+    payload: PushNotificationRequest,
+    current_user: TokenData = Depends(get_current_user),
+):
     """
     Send a push notification directly to an Expo push token.
     Uses the Expo Push API (no FCM/APNs credentials needed).
 
     The Expo push token looks like: ExponentPushToken[xxxxxxxxxxxxxxxxxxxx]
     """
+    users_col = database.get_users()
+    if users_col is None:
+        raise HTTPException(status_code=503, detail="Database unavailable.")
+    # Only to the caller's own registered device — never an open push relay
+    if not users_col.find_one(
+        {"_id": ObjectId(current_user.user_id), "expo_push_token": payload.expo_push_token}, {"_id": 1}
+    ):
+        raise HTTPException(status_code=403, detail="Push token is not registered to your account.")
+
     result = await _send_expo_push(
         token=payload.expo_push_token,
         title=payload.title,
@@ -179,11 +197,11 @@ async def notify_user_by_id(
     Looks up the user's stored Expo push token and sends them a notification.
     Only works if the user has registered their push token via POST /register-push-token.
     """
+    ensure_self_or_assigned_doctor(current_user, payload.user_id)
     users_col = database.get_users()
     if users_col is None:
         raise HTTPException(status_code=503, detail="Database unavailable.")
 
-    from bson import ObjectId
     try:
         user = users_col.find_one({"_id": ObjectId(payload.user_id)})
     except Exception:
@@ -244,7 +262,7 @@ async def _send_expo_push(
             return result
     except httpx.HTTPError as e:
         logger.error(f"❌ Expo push failed: {e}")
-        raise HTTPException(status_code=502, detail=f"Push notification failed: {str(e)}")
+        raise HTTPException(status_code=502, detail="Push notification failed.")
 
 
 # ─── Internal helper (called by scheduler) ────────────────────────────────────

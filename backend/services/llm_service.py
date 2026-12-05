@@ -5,7 +5,7 @@ All Chatbot and LLM logic has been moved to the `backend/chatbot/` domain.
 This file temporarily re-exports the required functions to prevent breaking existing routers.
 """
 
-from chatbot.providers.llm_client import call_gemini, call_groq
+from chatbot.providers.llm_client import call_gemini, call_groq, GROQ_API_KEY
 from chatbot.handlers.chat_handler import chat_with_gemini
 from chatbot.handlers.scan_handler import (
     fallback_parse_medicines,

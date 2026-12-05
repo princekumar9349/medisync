@@ -9,6 +9,7 @@ Personalizes answers using the user's current medicine context.
 Auto-suggests consulting a doctor when serious symptoms are detected.
 """
 
+import asyncio
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile
@@ -176,7 +177,9 @@ async def chat_audio(
         files = {"file": (file.filename, audio_bytes, file.content_type)}
         data = {"model": "whisper-large-v3"}
         
-        resp = requests.post(whisper_url, headers=headers, files=files, data=data, timeout=15)
+        resp = await asyncio.to_thread(
+            requests.post, whisper_url, headers=headers, files=files, data=data, timeout=15
+        )
         
         if resp.status_code != 200:
             logger.error(f"Groq STT failed: {resp.text}")
@@ -186,6 +189,8 @@ async def chat_audio(
         if not transcribed_text:
             raise HTTPException(status_code=400, detail="Could not detect speech in audio.")
             
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Error during audio transcription: {e}")
         raise HTTPException(status_code=500, detail="Audio processing failed.")
@@ -198,7 +203,7 @@ async def chat_audio(
         user_data={}
     )
     
-    chat_resp = chat(payload, current_user)
+    chat_resp = await asyncio.to_thread(chat, payload, current_user)
     
     return {
         "user_text": transcribed_text,

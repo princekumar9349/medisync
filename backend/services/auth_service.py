@@ -10,6 +10,7 @@ Provides:
 import os
 import hashlib
 import logging
+import secrets
 from datetime import datetime, timedelta
 from typing import Optional
 
@@ -19,6 +20,10 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from jose import JWTError, jwt
 from dotenv import load_dotenv
 
+from bson import ObjectId
+
+from core.config import settings
+from db import database
 from models.schemas import TokenData
 from security.sessions import SessionManager
 
@@ -27,7 +32,13 @@ logger = logging.getLogger("Medisync.Auth")
 
 # ─── Config ───────────────────────────────────────────────────────────────────
 
-SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "fallback_secret_change_me")
+# Never fall back to a constant: a known secret lets anyone forge any user's token.
+# Without a configured secret (dev only; strict envs refuse to start) use a
+# random one, so tokens simply stop working after a restart.
+SECRET_KEY: str = settings.JWT_SECRET
+if not SECRET_KEY:
+    SECRET_KEY = secrets.token_hex(32)
+    logger.warning("JWT_SECRET_KEY not set — using a temporary random secret.")
 ALGORITHM: str = os.getenv("JWT_ALGORITHM", "HS256")
 ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "1440"))
 
@@ -46,7 +57,10 @@ def hash_password(plain_password: str) -> str:
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """Verify a plain-text password against the stored bcrypt hash."""
-    return bcrypt.checkpw(_prepare(plain_password), hashed_password.encode("utf-8"))
+    try:
+        return bcrypt.checkpw(_prepare(plain_password), hashed_password.encode("utf-8"))
+    except (ValueError, TypeError, AttributeError):
+        return False
 
 
 # ─── JWT Tokens ───────────────────────────────────────────────────────────────
@@ -125,6 +139,17 @@ def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
         
+    # Caretaker tokens carry the patient's user id, so they must be read-only
+    # everywhere and must always be backed by a revocable session.
+    if token_data.role == "caretaker":
+        if not token_data.session_id:
+            raise HTTPException(status_code=401, detail="Invalid caretaker session.")
+        if request.method not in ("GET", "HEAD", "OPTIONS"):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Caretaker access is read-only. This action requires patient authentication.",
+            )
+
     # Validate stateful session if present
     if token_data.session_id:
         if not SessionManager.is_session_valid(token_data.session_id):
@@ -142,24 +167,24 @@ def get_current_user(
 
 
 def get_optional_user(
+    request: Request,
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(
         HTTPBearer(auto_error=False)
     ),
 ) -> Optional[TokenData]:
     """
-    Optional auth dependency — used by public routes like /scan.
-    Returns TokenData if a valid token is provided, otherwise None.
+    Optional auth dependency — used by routes like /scan.
+    No header means anonymous. A header that is present is validated exactly as
+    strictly as on protected routes (including caretaker/session checks).
     """
     if credentials is None:
         return None
-    return decode_access_token(credentials.credentials)
+    return get_current_user(request, credentials)
 
 
 def require_patient(current_user: TokenData = Depends(get_current_user)) -> TokenData:
     """
-    Dependency that ensures the caller is a PATIENT (not a caretaker or doctor).
-    Use on any patient-mutation endpoint (mark-done, scan, etc.) to prevent
-    caretaker JWTs from writing patient data.
+    Dependency that blocks caretaker JWTs from patient-mutation endpoints.
     """
     if current_user.role == "caretaker":
         raise HTTPException(
@@ -172,12 +197,23 @@ def require_patient(current_user: TokenData = Depends(get_current_user)) -> Toke
 def require_doctor(current_user: TokenData = Depends(get_current_user)) -> TokenData:
     """
     Dependency that ensures the caller is a DOCTOR.
-    Blocks patient and caretaker JWTs from doctor-only endpoints.
+    The role is read from the database, never trusted from the client.
     """
     if current_user.role == "caretaker":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Caretaker access is read-only and cannot access doctor controls.",
+            detail="Caretaker access cannot use doctor controls.",
         )
+    users_col = database.get_users()
+    if users_col is None:
+        raise HTTPException(status_code=503, detail="Database unavailable.")
+    user = None
+    if ObjectId.is_valid(current_user.user_id):
+        user = users_col.find_one(
+            {"_id": ObjectId(current_user.user_id)}, {"role": 1, "doctor_verified": 1}
+        )
+    if not user or user.get("role") != "doctor":
+        raise HTTPException(status_code=403, detail="Doctor access required.")
+    if settings.doctor_verification_required and not user.get("doctor_verified"):
+        raise HTTPException(status_code=403, detail="Doctor account is awaiting verification.")
     return current_user
-

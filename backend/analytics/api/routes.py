@@ -13,7 +13,9 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from bson import ObjectId
 
-from services.auth_service import get_current_user
+from services.auth_service import get_current_user, require_doctor
+from security.access import ensure_assigned
+from models.schemas import TokenData
 from db import database
 from analytics.snapshots.manager import refresh_user_snapshot
 from analytics.trends.weekly import build_weekly_trend
@@ -62,12 +64,12 @@ def _snapshot_to_response(snap: dict) -> dict:
 # ── Patient Endpoints ─────────────────────────────────────────────────────────
 
 @router.get("/me/summary", summary="My analytics summary (adherence + risk)")
-def get_my_analytics_summary(current_user: dict = Depends(get_current_user)):
+def get_my_analytics_summary(current_user: TokenData = Depends(get_current_user)):
     """
     Returns the pre-computed analytics snapshot for the authenticated patient.
     Falls back to triggering a fresh compute if no snapshot exists yet.
     """
-    user_id = str(current_user["_id"])
+    user_id = current_user.user_id
     cache_key = f"summary:{user_id}"
 
     # API-level cache check
@@ -95,10 +97,10 @@ def get_my_analytics_summary(current_user: dict = Depends(get_current_user)):
 @router.get("/me/trends", summary="My 7-day or 30-day daily adherence trend")
 def get_my_trends(
     days: int = Query(default=7, ge=7, le=30),
-    current_user: dict = Depends(get_current_user),
+    current_user: TokenData = Depends(get_current_user),
 ):
     """Returns daily adherence breakdown for charting (e.g., bar graph or heatmap)."""
-    user_id = str(current_user["_id"])
+    user_id = current_user.user_id
     cache_key = f"trends:{user_id}:{days}"
 
     cached = _get_cached(cache_key)
@@ -114,29 +116,26 @@ def get_my_trends(
 def get_my_timeline(
     limit: int = Query(default=30, ge=1, le=100),
     before: Optional[str] = Query(default=None, description="ISO timestamp cursor from previous page's next_cursor"),
-    current_user: dict = Depends(get_current_user),
+    current_user: TokenData = Depends(get_current_user),
 ):
     """
     Returns cursor-paginated timeline events.
     Use `next_cursor` from the response as the `before` param in subsequent calls.
     """
-    user_id = str(current_user["_id"])
+    user_id = current_user.user_id
     return get_patient_timeline(user_id, limit=limit, before_cursor=before)
 
 
 # ── Doctor Endpoints ─────────────────────────────────────────────────────────
 
 @router.get("/doctor/patients", summary="All linked patients, risk-sorted (Doctor only)")
-def get_doctor_patients_risk(current_user: dict = Depends(get_current_user)):
+def get_doctor_patients_risk(current_user: TokenData = Depends(require_doctor)):
     """
     Returns all patients linked to this doctor, sorted by risk score descending.
     ALWAYS reads from precomputed analytics_snapshots — no in-request recompute.
     The risk_ranking compound index makes this a pure index scan.
     """
-    if current_user.get("role") not in ("doctor", "admin"):
-        raise HTTPException(status_code=403, detail="Doctor or Admin access required")
-
-    doctor_id = str(current_user["_id"])
+    doctor_id = current_user.user_id
     cache_key = f"doctor_patients:{doctor_id}"
 
     cached = _get_cached(cache_key)
@@ -150,7 +149,7 @@ def get_doctor_patients_risk(current_user: dict = Depends(get_current_user)):
 
     # Step 1: Collect patient IDs linked to this doctor
     patients = list(users_col.find(
-        {"assigned_doctor_id": doctor_id, "role": "patient"},
+        {"assigned_doctors": doctor_id, "role": "patient"},
         {"_id": 1, "name": 1}
     ))
     if not patients:
@@ -186,21 +185,9 @@ def get_doctor_patients_risk(current_user: dict = Depends(get_current_user)):
 @router.get("/doctor/patient/{patient_id}", summary="Full analytics for a specific patient (Doctor only)")
 def get_patient_analytics(
     patient_id: str,
-    current_user: dict = Depends(get_current_user),
+    current_user: TokenData = Depends(require_doctor),
 ):
-    if current_user.get("role") not in ("doctor", "admin"):
-        raise HTTPException(status_code=403, detail="Doctor or Admin access required")
-
-    # Validate this doctor is assigned to this patient
-    if current_user.get("role") == "doctor":
-        users_col = database.get_users()
-        if users_col:
-            patient = users_col.find_one({
-                "_id": ObjectId(patient_id),
-                "assigned_doctor_id": str(current_user["_id"])
-            })
-            if not patient:
-                raise HTTPException(status_code=403, detail="Patient not assigned to this doctor")
+    ensure_assigned(current_user.user_id, patient_id)
 
     col = database.get_analytics_snapshots()
     if col is None:
@@ -218,9 +205,14 @@ def get_patient_analytics(
 @router.get("/admin/system", summary="System-wide AI + notification metrics (Admin only)")
 def get_admin_system_metrics(
     hours: int = Query(default=24, ge=1, le=168),
-    current_user: dict = Depends(get_current_user),
+    current_user: TokenData = Depends(get_current_user),
 ):
-    if current_user.get("role") != "admin":
+    users_col = database.get_users()
+    caller = (
+        users_col.find_one({"_id": ObjectId(current_user.user_id)}, {"role": 1})
+        if users_col is not None and ObjectId.is_valid(current_user.user_id) else None
+    )
+    if not caller or caller.get("role") != "admin":
         raise HTTPException(status_code=403, detail="Admin access required")
 
     cache_key = f"admin_system:{hours}"

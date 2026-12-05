@@ -3,6 +3,7 @@ const { withNativeWind } = require("nativewind/metro");
 const path = require("path");
 
 const config = getDefaultConfig(__dirname);
+config.resolver.assetExts.push('wasm');
 
 // ─── Expo Go compatibility: mock native-only packages ──────────────────────────
 // react-native-mmkv and react-native-nitro-modules require a compiled native

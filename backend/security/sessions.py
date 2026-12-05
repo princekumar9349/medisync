@@ -3,6 +3,7 @@ import secrets
 from datetime import datetime, timedelta
 from typing import Optional, Dict, Any
 from bson import ObjectId
+from fastapi import HTTPException
 
 from db import database
 from core.logger import get_logger
@@ -21,8 +22,8 @@ class SessionManager:
         """Create a new session and return the session_id."""
         sessions_col = database.get_sessions()
         if sessions_col is None:
-            # DB unavailable fallback
-            return f"offline-sess-{secrets.token_hex(8)}"
+            # A session that cannot be stored cannot be revoked: refuse to issue it.
+            raise HTTPException(status_code=503, detail="Database unavailable.")
             
         session_id = f"sess_{secrets.token_urlsafe(32)}"
         now = datetime.utcnow()
@@ -45,13 +46,10 @@ class SessionManager:
     @staticmethod
     def is_session_valid(session_id: str) -> bool:
         """Check if a session exists and is not revoked/expired."""
-        if session_id.startswith("offline-sess-"):
-            return True # Assume valid if DB was offline during creation
-            
         sessions_col = database.get_sessions()
         if sessions_col is None:
-            return True # Fail open if DB is down to not block users, or fail closed? We fail open for reliability.
-            
+            return False  # fail closed: revocation cannot be checked
+
         session = sessions_col.find_one({"session_id": session_id})
         if not session:
             return False
@@ -67,9 +65,6 @@ class SessionManager:
     @staticmethod
     def revoke_session(session_id: str) -> bool:
         """Mark a specific session as revoked."""
-        if session_id.startswith("offline-sess-"):
-            return True
-            
         sessions_col = database.get_sessions()
         if sessions_col is None:
             return False
@@ -104,9 +99,6 @@ class SessionManager:
     @staticmethod
     def touch_session(session_id: str) -> None:
         """Update last_seen timestamp. Called occasionally, not on every request."""
-        if session_id.startswith("offline-sess-"):
-            return
-            
         sessions_col = database.get_sessions()
         if sessions_col is not None:
             sessions_col.update_one(

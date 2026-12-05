@@ -36,7 +36,7 @@ function AdherenceRing({ rate }) {
       <Svg width={size} height={size} viewBox="0 0 84 84">
         <Circle cx="42" cy="42" r={r} stroke={COLORS.slate100} strokeWidth="6" fill="none" />
         <Circle cx="42" cy="42" r={r} stroke={color} strokeWidth="6" fill="none"
-          strokeDasharray={`${dash} ${circ}`} strokeLinecap="round" rotation="-90" origin="42,42" />
+          strokeDasharray={`${dash} ${circ}`} strokeLinecap="round" rotation="-90" originX="42" originY="42" />
       </Svg>
       <View style={{ position: 'absolute', alignItems: 'center' }}>
         <Text style={{ fontSize: 16, fontWeight: FONTS.bold, color: COLORS.slate800 }}>{rate}%</Text>

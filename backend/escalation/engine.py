@@ -4,8 +4,8 @@ from db import database
 
 from core.constants.escalation_levels import EscalationLevel, EscalationStatus
 from escalation.history import EscalationHistory
-from routers.notifications import _send_fcm_push
-from routers.voice import send_push_sync
+from api.notifications import _send_fcm_push
+from api.voice import send_push_sync
 
 logger = logging.getLogger("Medisync.EscalationEngine")
 

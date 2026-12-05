@@ -1,122 +1,61 @@
-# Medisync Mobile — React Native (Expo)
+# MediSync Mobile (Expo / React Native)
 
-## 🚀 Getting Started
+## Setup
 
-### 1. Set your backend IP
-Open `src/services/api.js` and update `API_BASE`:
+From `mobile/`:
 
-// Deployed Backend:
-export const API_BASE = 'https://medisync-backend-520988526649.asia-south1.run.app';
-
-### 2. Install dependencies (already done)
-```bash
-cd mobile/
+```powershell
 npm install --legacy-peer-deps
 ```
 
-### 3. Start the Expo dev server
-```bash
+## Choose the backend
+
+Without any setting, development builds use `http://10.0.2.2:8000` on the Android emulator. A real phone needs your computer's Wi-Fi IP, with both devices on the same network. Create `mobile/.env.local` (ignored by git):
+
+```
+EXPO_PUBLIC_API_URL=http://YOUR_PC_IP:8000
+```
+
+Release addresses are set per build profile in `eas.json`.
+
+## Run
+
+```powershell
 npx expo start
 ```
 
-Then:
-- Press **`a`** to open on Android Emulator
-- Scan the QR code with **Expo Go** app on your phone
-- Press **`i`** for iOS Simulator (Mac only)
+Press `a` for the Android emulator, `i` for the iOS simulator (macOS only), or scan the QR code. Features that need native modules (Firebase push, Notifee) require a development build instead of Expo Go.
 
----
+If the bundler misbehaves:
 
-## 📁 Folder Structure
-
-```
-mobile/
-├── App.js                    ← Root entry point
-├── app.json                  ← Expo config (permissions, icon, etc.)
-├── babel.config.js
-├── package.json
-├── assets/                   ← App icons + splash
-│   ├── icon.png
-│   ├── splash.png
-│   └── adaptive-icon.png
-└── src/
-    ├── theme.js              ← Design system (colors, fonts, spacing)
-    ├── context/
-    │   └── AuthContext.js    ← JWT auth with AsyncStorage
-    ├── services/
-    │   └── api.js            ← All API calls to FastAPI backend
-    ├── navigation/
-    │   └── AppNavigator.js   ← Auth gate + tab navigators
-    └── screens/
-        ├── LoginScreen.js
-        ├── RegisterScreen.js
-        ├── patient/
-        │   ├── ScanScreen.js      ← Camera/gallery + /scan API
-        │   ├── ResultsScreen.js   ← Scan results display
-        │   ├── PillboxScreen.js   ← Morning/Afternoon/Night tracking
-        │   ├── ChatScreen.js      ← AI + Doctor chat
-        │   ├── HistoryScreen.js   ← Prescriptions + adherence ring
-        │   └── ProfileScreen.js   ← Settings, voice, logout
-        └── doctor/
-            ├── DoctorInboxScreen.js    ← Patient message thread
-            ├── DoctorPatientsScreen.js ← Patient list + notes
-            └── DoctorAlertsScreen.js   ← Alert sender
-```
-
----
-
-## 🔧 Troubleshooting
-
-### Metro bundler fails to start
-```bash
+```powershell
 npx expo start --clear
 ```
 
-### `Cannot find module` errors
-```bash
-rm -rf node_modules && npm install --legacy-peer-deps
+## Layout
+
+```
+mobile/
+├── App.js          Entry point, notification setup
+├── src/
+│   ├── screens/    patient/, doctor/, caretaker/, admin/ and sign-in screens
+│   ├── navigation/ Sign-in gate and tab navigators
+│   ├── components/ Shared UI
+│   ├── services/   Backend API client, scan, push
+│   ├── context/    Auth and theme
+│   ├── store/      State stores
+│   ├── storage/    Local database and key-value storage
+│   ├── sync/       Offline queue and retry
+│   ├── utils/      Helpers
+│   └── theme.ts    Colors, fonts, spacing
+├── android/, ios/  Native projects
+└── __mocks__/      Stand-ins used under Expo Go
 ```
 
-### API connection refused on device
-- Make sure your device has internet access to reach the deployed backend.
+## Environment variables
 
-### Android emulator API issues
-- Ensure the backend is reachable: `https://medisync-backend-520988526649.asia-south1.run.app`
-
----
-
-## 🎙️ Voice Features
-
-- **Text-to-Speech**: Uses `expo-speech` — works on both Android and iOS
-- **Toggle**: Enable in Profile tab → Voice Output switch
-- **Languages**: English (en-IN) and Hindi (hi-IN)
-- **Triggers**: Scan results, Pillbox "Mark Taken", AI chat responses
-
----
-
-## 🌐 API Endpoints Used
-
-| Endpoint | Screen |
-|----------|--------|
-| `POST /auth/login` | Login |
-| `POST /auth/register` | Register |
-| `GET /me` | Auth context |
-| `POST /scan` | Scan screen |
-| `GET /user-prescriptions` | Pillbox, History |
-| `POST /mark-done` | Pillbox |
-| `GET /insights` | History |
-| `POST /chat` | AI chat |
-| `POST /doctor/message` | Doctor chat, Alerts |
-| `GET /doctor/messages` | Inbox |
-| `DELETE /expired` | History |
-
----
-
-## 📱 Tested On
-- Android Emulator (API 33+)
-- Expo Go (Android)
-
-## 🔑 Role-Based Access
-- **Patient** → 6-tab shell (Scan, Results, Pillbox, Chat, History, Profile)
-- **Doctor** → 3-tab shell (Inbox, Patients, Alerts)
-
-Role is selected on the Login screen and stored in AsyncStorage.
+| Name | Purpose |
+|---|---|
+| `EXPO_PUBLIC_API_URL` | Backend address |
+| `EXPO_PUBLIC_ENV` | `staging` or `production` |
+| `EXPO_PUBLIC_ESP_KEY` | Pill dispenser key. Anything `EXPO_PUBLIC_*` is readable inside the app |

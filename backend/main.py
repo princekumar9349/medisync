@@ -26,6 +26,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 
 # Core Infrastructure 
@@ -126,10 +127,33 @@ logger.info(f"CORS origins: {cors_origins}")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins,
-    allow_credentials=True,
+    allow_credentials="*" not in cors_origins,
     allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
 )
+
+# Compress JSON responses (large lists shrink by ~80%)
+app.add_middleware(GZipMiddleware, minimum_size=1024)
+
+MAX_BODY_BYTES = 55 * 1024 * 1024  # five 10 MB scan images plus multipart overhead
+
+
+@app.middleware("http")
+async def security_middleware(request: Request, call_next):
+    """Rejects oversized bodies early and adds standard security headers."""
+    length = request.headers.get("content-length", "")
+    if length.isdigit() and int(length) > MAX_BODY_BYTES:
+        return JSONResponse(status_code=413, content={"detail": "Request body too large."})
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    if request.url.path.startswith(("/auth", "/me", "/doctor", "/user-prescriptions")):
+        response.headers["Cache-Control"] = "no-store"
+    if settings.is_strict:
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    return response
+
 
 # Request Logging Middleware 
 app.middleware("http")(logging_middleware)

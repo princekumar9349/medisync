@@ -1,0 +1,72 @@
+# MediSync
+
+Medication adherence system: a React Native (Expo) mobile app backed by a FastAPI + MongoDB API.
+
+## Layout
+
+```
+medisync/
+├── mobile/              Mobile app (Expo / React Native)
+├── backend/             API server (FastAPI)
+│   ├── main.py          Entry point
+│   ├── api/             HTTP and WebSocket routes
+│   ├── services/        Auth, push, insights and other business logic
+│   ├── core/            Config, schemas, logging, events
+│   ├── security/        Access control, rate limits, sessions, uploads
+│   ├── db/              MongoDB connection and indexes
+│   ├── ocr/             Prescription scanning pipeline
+│   ├── chatbot/         LLM gateway
+│   ├── analytics/       Adherence and risk analytics
+│   ├── escalation/      Missed-dose escalation rules
+│   ├── voice_ai/        Voice call webhooks
+│   ├── workers/         Scheduled jobs
+│   ├── scripts/         Admin commands
+│   └── tests/           Automated tests
+├── deploy/              AWS EC2 deployment and database setup
+├── hardware/            Smart pillbox voice assistant (runs on a computer)
+├── docs/                Architecture notes
+└── docker-compose.yml   Local MongoDB
+```
+
+## Backend
+
+Needs Python 3.12 and MongoDB.
+
+```powershell
+conda create -n medisync python=3.12 -y
+```
+
+```powershell
+conda activate medisync
+```
+
+```powershell
+python -m pip install -r backend\requirements.txt -r backend\requirements-test.txt
+```
+
+Copy `backend/.env.example` to `backend/.env` and fill it in. For a native local MongoDB use `MONGO_URI=mongodb://localhost:27017`.
+
+```powershell
+cd backend; python main.py
+```
+
+Check `http://localhost:8000/ready`. API docs are at `/docs` (development only).
+
+Run the tests from `backend/`:
+
+```powershell
+python -m pytest tests -v
+```
+
+## Mobile app
+
+See [mobile/README.md](mobile/README.md).
+
+## Deployment
+
+See [deploy/README.md](deploy/README.md). `.github/workflows/deploy.yml` still deploys the backend to Google Cloud Run on pushes to `main` and `staging`.
+
+## Rules
+
+- Never commit `.env` files, service account keys or `node_modules`.
+- New routes need an auth dependency, and anything touching another user's data must go through `security/access.py`.

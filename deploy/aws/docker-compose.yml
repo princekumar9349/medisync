@@ -1,0 +1,58 @@
+# Production stack for one EC2 instance: HTTPS proxy -> API -> MongoDB.
+# MongoDB publishes no port: only the API container can reach it.
+name: medisync
+
+services:
+  mongo:
+    image: mongo:8.0
+    restart: always
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?set in .env}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?set in .env}
+    volumes:
+      - mongo_data:/data/db
+      - ../mongo-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+    logging: &logging
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+  api:
+    build:
+      context: ../../backend
+      target: runtime
+    restart: always
+    depends_on:
+      mongo: { condition: service_healthy }
+    env_file: .env
+    environment:
+      ENV: production
+      PORT: 8080
+      MONGO_URI: mongodb://medisync_app:${MONGO_APP_PASSWORD}@mongo:27017/medisync_db?authSource=medisync_db
+      MONGO_DB_NAME: medisync_db
+      TRUSTED_PROXY_COUNT: 1
+      FIREBASE_CREDENTIALS: firebase/serviceAccountKey.json
+    volumes:
+      - ./secrets:/app/firebase:ro
+    logging: *logging
+
+  caddy:
+    image: caddy:2
+    restart: always
+    depends_on: [api]
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:?set in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    logging: *logging
+
+volumes:
+  mongo_data:
+  caddy_data:

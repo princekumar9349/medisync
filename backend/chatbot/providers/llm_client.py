@@ -22,35 +22,11 @@ def _clean_json(raw: str) -> str:
     return raw.strip()
 
 def call_groq(system_prompt: str, user_text: str, temperature: float = 0.3, expect_json: bool = False) -> Optional[dict | str]:
-    """Single-shot call to Groq. Exposes exceptions to the Gateway."""
-    if not GROQ_API_KEY:
-        raise ValueError("GROQ_API_KEY missing")
-        
-    headers = {
-        "Authorization": f"Bearer {GROQ_API_KEY}",
-        "Content-Type": "application/json"
-    }
-    
-    payload = {
-        "model": GROQ_MODEL,
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_text}
-        ],
-        "temperature": temperature,
-    }
-    if expect_json:
-        payload["response_format"] = {"type": "json_object"}
-        
-    resp = requests.post(GROQ_API_URL, headers=headers, json=payload, timeout=15)
-    resp.raise_for_status()
-    content = resp.json()["choices"][0]["message"]["content"]
-    
-    if expect_json:
-        clean = _clean_json(content)
-        return json.loads(clean.strip())
-        
-    return content.strip()
+    """Single-shot call to Groq. Exposes exceptions to the Gateway.
+    NOTE: Groq models have been decommissioned for this account. Re-routing all calls to Gemini.
+    """
+    logger.warning("Routing call_groq to call_gemini because Groq models are decommissioned.")
+    return call_gemini(system_prompt, user_text, temperature=temperature, expect_json=expect_json)
 
 def call_gemini(
     system_prompt: str,

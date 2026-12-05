@@ -19,7 +19,8 @@ import hashlib
 import os
 import smtplib
 import time
-import random
+import hmac
+import secrets
 import string
 from collections import defaultdict
 from datetime import datetime, timedelta
@@ -43,6 +44,9 @@ from services.auth_service import (
 )
 from models.schemas import TokenData
 from security.sessions import SessionManager
+from security.rate_limit import RateLimiter
+from core.config import settings
+from pymongo.errors import DuplicateKeyError
 from core.audit import log_audit_event, extract_device_metadata
 
 logger = logging.getLogger("Medisync.Auth")
@@ -54,7 +58,6 @@ _LOCKOUT_SECS         = 300   # 5-min lockout after 5 failures
 _CARETAKER_JWT_MINUTES = 30   # Reduced to 30-min for stateful caregiver session
 _RESET_CODE_TTL_MIN   = 15    # password reset code expiry
 _RESET_MAX_ATTEMPTS   = 3     # max wrong reset-code tries before invalidation
-MOCK_OTP_ENABLED      = os.getenv("MOCK_OTP_ENABLED", "true").lower() == "true"
 
 # ─── In-memory rate-limit stores ──────────────────────────────────────────────
 # PIN brute-force: { patient_id: {"attempts": N, "locked_until": ts} }
@@ -89,13 +92,19 @@ def _reset_pin_attempts(patient_id: str):
 
 
 def _hash_pin(pin: str) -> str:
-    """One-way SHA-256 hash of the PIN (not reversible)."""
-    return hashlib.sha256(pin.encode("utf-8")).hexdigest()
+    """Salted bcrypt hash. A bare SHA-256 of a short PIN is brute-forced instantly."""
+    return hash_password(pin)
+
+
+def _verify_pin(pin: str, stored_hash: str) -> bool:
+    if len(stored_hash) == 64:  # legacy unsalted SHA-256, still accepted
+        return hmac.compare_digest(hashlib.sha256(pin.encode("utf-8")).hexdigest(), stored_hash)
+    return verify_password(pin, stored_hash)
 
 
 def _generate_random_pin(length: int = 6) -> str:
     """Generate a cryptographically random numeric PIN."""
-    return "".join(random.choices(string.digits, k=length))
+    return "".join(secrets.choice(string.digits) for _ in range(length))
 
 
 # ─── Helper: send password-reset email ───────────────────────────────────────
@@ -121,6 +130,9 @@ def _send_reset_email(to_email: str, reset_code: str, name: str = "User"):
     )
 
     if not SMTP_HOST or not SMTP_USER:
+        if settings.is_strict:
+            logger.error("[Auth] SMTP is not configured — password reset email NOT sent.")
+            return
         # DEV mode: log to console
         logger.info(
             f"[DEV] Password reset code for {to_email}: {reset_code}\n"
@@ -141,9 +153,7 @@ def _send_reset_email(to_email: str, reset_code: str, name: str = "User"):
             server.sendmail(SMTP_FROM, to_email, msg.as_string())
         logger.info(f"[Auth] Reset email sent to {to_email}")
     except Exception as e:
-        logger.warning(f"[Auth] SMTP failed for {to_email}: {e} — code logged above")
-        logger.info(f"[FALLBACK] Reset code for {to_email}: {reset_code}")
-
+        logger.error(f"[Auth] SMTP failed while sending a reset email: {type(e).__name__}: {e}")
 
 # ─── Register ─────────────────────────────────────────────────────────────────
 
@@ -151,6 +161,7 @@ def _send_reset_email(to_email: str, reset_code: str, name: str = "User"):
     "/register",
     status_code=status.HTTP_201_CREATED,
     summary="Register a new user account",
+    dependencies=[Depends(RateLimiter(max_requests=10, window_seconds=900, prefix="register"))],
 )
 def register(payload: UserCreate):
     """
@@ -176,7 +187,10 @@ def register(payload: UserCreate):
     # ── Create user document ──────────────────────────────────────
     hashed_pw = hash_password(payload.password)
     now = datetime.utcnow()
-    pid = ("D-" if payload.role == "doctor" else "P-") + "".join(random.choices(string.digits, k=6))
+    prefix = "D-" if payload.role == "doctor" else "P-"
+    pid = prefix + _generate_random_pin(6)
+    while users_col.find_one({"patient_id": pid}, {"_id": 1}):
+        pid = prefix + _generate_random_pin(6)
 
     new_user = {
         "name": payload.name.strip(),
@@ -197,7 +211,10 @@ def register(payload: UserCreate):
         "fcm_tokens": [],
     }
 
-    result = users_col.insert_one(new_user)
+    try:
+        result = users_col.insert_one(new_user)
+    except DuplicateKeyError:
+        raise HTTPException(status_code=409, detail="An account with this email already exists.")
     user_id = str(result.inserted_id)
     logger.info(f"New {payload.role} registered: {payload.email} (id={user_id[:8]}...) pid={pid}")
 
@@ -223,6 +240,7 @@ def register(payload: UserCreate):
     "/login",
     response_model=Token,
     summary="Login and receive a JWT access token",
+    dependencies=[Depends(RateLimiter(max_requests=10, window_seconds=300, prefix="login"))],
 )
 def login(payload: UserLogin):
     """Authenticate a user by email and password. Tracks session metadata."""
@@ -263,10 +281,16 @@ def login(payload: UserLogin):
 @router.post(
     "/login/patient",
     response_model=Token,
-    summary="Login as a Patient using Patient ID only",
+    summary="Login as a Patient using Patient ID only (development only)",
+    dependencies=[Depends(RateLimiter(max_requests=5, window_seconds=900, prefix="login_patient"))],
 )
 def login_patient(payload: PatientLogin):
-    """Authenticate a patient purely via their unique patient_id."""
+    """Authenticate a patient purely via their unique patient_id (opt-in, non-production)."""
+    if not settings.patient_id_login_enabled:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Patient ID login is disabled. Please log in with email and password.",
+        )
     users_col = database.get_users()
 
     if users_col is None:
@@ -297,6 +321,7 @@ def login_patient(payload: PatientLogin):
     "/caretaker-login",
     response_model=CaretakerToken,
     summary="Caretaker login: read-only session using patient_id + PIN",
+    dependencies=[Depends(RateLimiter(max_requests=10, window_seconds=900, prefix="caretaker_login"))],
 )
 def caretaker_login(payload: CaretakerLogin, request: Request):
     """
@@ -341,8 +366,7 @@ def caretaker_login(payload: CaretakerLogin, request: Request):
             detail="This patient has not set up a caretaker PIN. Ask them to generate one in Profile → Caretaker Access.",
         )
 
-    submitted_hash = _hash_pin(payload.caretaker_pin)
-    if submitted_hash != stored_hash:
+    if not _verify_pin(payload.caretaker_pin, stored_hash):
         _record_pin_failure(payload.patient_id)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -449,8 +473,7 @@ def verify_caretaker_pin(payload: CaretakerLogin, current_user: TokenData = Depe
     if not stored_hash:
         raise HTTPException(status_code=403, detail="Caretaker PIN not set up.")
 
-    submitted_hash = _hash_pin(payload.caretaker_pin)
-    if submitted_hash != stored_hash:
+    if not _verify_pin(payload.caretaker_pin, stored_hash):
         _record_pin_failure(payload.patient_id)
         raise HTTPException(status_code=401, detail="Invalid Patient ID or PIN.")
 
@@ -787,7 +810,8 @@ def toggle_caretaker_access(
 
 # ─── Forgot Password ──────────────────────────────────────────────────────────
 
-@router.post("/forgot-password", summary="Request a password reset code via email")
+@router.post("/forgot-password", summary="Request a password reset code via email",
+             dependencies=[Depends(RateLimiter(max_requests=5, window_seconds=900, prefix="forgot"))])
 def forgot_password(payload: ForgotPasswordRequest):
     """
     Send a 6-digit reset code to the user's registered email.
@@ -824,7 +848,7 @@ def forgot_password(payload: ForgotPasswordRequest):
         return {"sent": True, "message": "If that email exists, a reset code has been sent."}
 
     # Generate 6-digit code + hash it
-    plain_code = "".join(random.choices(string.digits, k=6))
+    plain_code = _generate_random_pin(6)
     code_hash  = hashlib.sha256(plain_code.encode()).hexdigest()
     expires_at = datetime.utcnow() + timedelta(minutes=_RESET_CODE_TTL_MIN)
 
@@ -846,7 +870,8 @@ def forgot_password(payload: ForgotPasswordRequest):
 
 # ─── Reset Password ───────────────────────────────────────────────────────────
 
-@router.post("/reset-password", summary="Reset password using the emailed code")
+@router.post("/reset-password", summary="Reset password using the emailed code",
+             dependencies=[Depends(RateLimiter(max_requests=10, window_seconds=900, prefix="reset"))])
 def reset_password(payload: ResetPasswordRequest):
     """
     Verify reset code and update password.
@@ -865,27 +890,26 @@ def reset_password(payload: ResetPasswordRequest):
 
     reset_doc = otps_col.find_one({"email": email, "type": "password_reset"})
     if not reset_doc:
-        raise HTTPException(status_code=400, detail="No active reset code for this email.")
+        raise HTTPException(status_code=400, detail="Invalid or expired reset code.")
 
     # TTL check
     if datetime.utcnow() > reset_doc["expires_at"]:
         otps_col.delete_one({"_id": reset_doc["_id"]})
         raise HTTPException(status_code=400, detail="Reset code has expired. Please request a new one.")
 
-    # Brute-force check
-    if reset_doc.get("attempts", 0) >= _RESET_MAX_ATTEMPTS:
+    # Count the attempt atomically BEFORE comparing, so parallel guesses
+    # cannot exceed the limit.
+    claimed = otps_col.update_one(
+        {"_id": reset_doc["_id"], "attempts": {"$lt": _RESET_MAX_ATTEMPTS}},
+        {"$inc": {"attempts": 1}},
+    )
+    if claimed.modified_count != 1:
         otps_col.delete_one({"_id": reset_doc["_id"]})
         raise HTTPException(status_code=400, detail="Too many incorrect attempts. Please request a new reset code.")
 
-    # Code verification
     submitted_hash = hashlib.sha256(payload.reset_code.encode()).hexdigest()
-    if submitted_hash != reset_doc["code_hash"]:
-        otps_col.update_one({"_id": reset_doc["_id"]}, {"$inc": {"attempts": 1}})
-        remaining = _RESET_MAX_ATTEMPTS - reset_doc.get("attempts", 0) - 1
-        raise HTTPException(
-            status_code=400,
-            detail=f"Invalid reset code. {remaining} attempt(s) remaining.",
-        )
+    if not hmac.compare_digest(submitted_hash, reset_doc["code_hash"]):
+        raise HTTPException(status_code=400, detail="Invalid or expired reset code.")
 
     # ── Update password ──────────────────────────────────────────
     new_hash = hash_password(payload.new_password)

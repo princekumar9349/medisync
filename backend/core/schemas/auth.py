@@ -13,7 +13,7 @@ class OTPVerify(BaseModel):
 class UserCreate(BaseModel):
     name: str = Field(..., min_length=2, max_length=100)
     email: EmailStr
-    password: str = Field(..., min_length=6)
+    password: str = Field(..., min_length=8, max_length=128)
     role: Literal["patient", "doctor"] = "patient"
     phone: Optional[str] = Field(None, max_length=20)
     specialization: Optional[str] = Field(None, max_length=100)
@@ -25,7 +25,7 @@ class ForgotPasswordRequest(BaseModel):
 class ResetPasswordRequest(BaseModel):
     email: EmailStr
     reset_code: str = Field(..., min_length=6, max_length=6)
-    new_password: str = Field(..., min_length=6)
+    new_password: str = Field(..., min_length=8, max_length=128)
 
 class SessionInfoResponse(BaseModel):
     user_id: str

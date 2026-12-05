@@ -10,6 +10,11 @@ from ocr.cache.manager import save_cache
 logger = logging.getLogger("Medisync.OCR.Process")
 
 async def process_prescription_async(job_id: str, images_bytes: List[bytes], image_hash: str):
+    """Run the blocking pipeline in a worker thread so the API stays responsive."""
+    await asyncio.to_thread(_process_prescription, job_id, images_bytes, image_hash)
+
+
+def _process_prescription(job_id: str, images_bytes: List[bytes], image_hash: str):
     """
     Background worker function that orchestrates the entire OCR intelligence pipeline.
     Ensures the user API doesn't block while Gemini processes images.

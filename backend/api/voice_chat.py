@@ -14,12 +14,15 @@ import logging
 import base64
 import asyncio
 
+import requests
+
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from db import database
-from services.llm_service import call_gemini
+from services.auth_service import decode_access_token
 
 logger = logging.getLogger("Medisync.VoiceChat")
 router = APIRouter(tags=["Voice AI Chatbot"])
+MAX_AUDIO_BYTES = 10 * 1024 * 1024
 
 
 class VoiceConnectionManager:
@@ -38,7 +41,12 @@ class VoiceConnectionManager:
 manager = VoiceConnectionManager()
 
 @router.websocket("/voice-chat/stream/{user_id}")
-async def voice_chat_endpoint(websocket: WebSocket, user_id: str):
+async def voice_chat_endpoint(websocket: WebSocket, user_id: str, token: str = ""):
+    # This stream exposes medical history: only the user themselves may open it.
+    token_data = decode_access_token(token) if token else None
+    if not token_data or token_data.user_id != user_id or token_data.role == "caretaker":
+        await websocket.close(code=1008)
+        return
     await manager.connect(websocket)
     audio_buffer = bytearray()
     
@@ -68,6 +76,9 @@ Keep your answers short, empathetic, and conversational like a real voice assist
             if "bytes" in data:
                 # Accumulate audio chunks
                 audio_buffer.extend(data["bytes"])
+                if len(audio_buffer) > MAX_AUDIO_BYTES:
+                    await websocket.close(code=1009)
+                    break
                 
             elif "text" in data:
                 msg = json.loads(data["text"])
@@ -91,7 +102,6 @@ Keep your answers short, empathetic, and conversational like a real voice assist
                     # Actually, the user wants us to use Groq for the chatbot. We will just use call_groq!
                     
                     from services.llm_service import call_groq, GROQ_API_KEY
-                    import requests
 
                     # --- Step 1: Transcribe Audio using Groq Whisper ---
                     user_text_transcription = ""
@@ -104,7 +114,9 @@ Keep your answers short, empathetic, and conversational like a real voice assist
                         }
                         data = {"model": "whisper-large-v3"}
                         
-                        resp = requests.post(whisper_url, headers=headers, files=files, data=data, timeout=10)
+                        resp = await asyncio.to_thread(
+                            requests.post, whisper_url, headers=headers, files=files, data=data, timeout=10
+                        )
                         if resp.status_code == 200:
                             user_text_transcription = resp.json().get("text", "")
                             logger.info(f"🎤 Groq STT Heard: {user_text_transcription}")
@@ -118,9 +130,11 @@ Keep your answers short, empathetic, and conversational like a real voice assist
 
                     try:
                         # --- Step 2: Call Groq LLaMA-3 for response ---
-                        result = call_groq(system_prompt, user_text_transcription, temperature=0.5)
-                        if result and "text" in result:
-                            groq_text = result["text"]
+                        result = await asyncio.to_thread(
+                            call_groq, system_prompt, user_text_transcription, temperature=0.5
+                        )
+                        if result:
+                            groq_text = result["text"] if isinstance(result, dict) else str(result)
                             
                             # 1. Send the text response
                             await websocket.send_json({
@@ -133,7 +147,7 @@ Keep your answers short, empathetic, and conversational like a real voice assist
                             import io
                             tts = gTTS(text=groq_text, lang="en", slow=False)
                             out_buffer = io.BytesIO()
-                            tts.write_to_fp(out_buffer)
+                            await asyncio.to_thread(tts.write_to_fp, out_buffer)
                             out_buffer.seek(0)
                             audio_b64_out = base64.b64encode(out_buffer.read()).decode("utf-8")
                             

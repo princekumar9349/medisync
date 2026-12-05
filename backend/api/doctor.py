@@ -28,7 +28,10 @@ from models.schemas import (
     DoctorThreadResponse,
     TokenData,
 )
-from services.auth_service import get_current_user
+from services.auth_service import get_current_user, require_doctor
+from security.access import ensure_assigned
+from core.config import settings
+import re
 
 logger = logging.getLogger("Medisync.Doctor")
 router = APIRouter(prefix="/doctor", tags=["Doctor Chat"])
@@ -210,7 +213,7 @@ def _build_thread_response(
 
 # ─── Doctor Endpoints (For Doctor Role) ───────────────────────────────────────
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from services.insights_service import analyze_adherence
 from datetime import timedelta
 
@@ -219,11 +222,12 @@ class DoctorReplyCreate(BaseModel):
     message: str
 
 @router.post("/reply", response_model=DoctorThreadResponse, summary="Doctor sends a message to patient")
-def doctor_reply(payload: DoctorReplyCreate, current_user: TokenData = Depends(get_current_user)):
+def doctor_reply(payload: DoctorReplyCreate, current_user: TokenData = Depends(require_doctor)):
     col = database.get_doctor_chats()
     if col is None:
         raise HTTPException(status_code=503, detail="Database unavailable")
-        
+    ensure_assigned(current_user.user_id, payload.patient_id)
+
     doc = {
         "user_id": payload.patient_id,
         "doctor_id": current_user.user_id,
@@ -259,7 +263,7 @@ class BroadcastAlertPayload(BaseModel):
     severity: str = "info"
 
 @router.post("/broadcast", summary="Doctor broadcasts an alert to all assigned patients")
-def broadcast_alert(payload: BroadcastAlertPayload, current_user: TokenData = Depends(get_current_user)):
+def broadcast_alert(payload: BroadcastAlertPayload, current_user: TokenData = Depends(require_doctor)):
     users_col = database.get_users()
     chats_col = database.get_doctor_chats()
     if users_col is None or chats_col is None:
@@ -289,7 +293,7 @@ def broadcast_alert(payload: BroadcastAlertPayload, current_user: TokenData = De
 from models.schemas import PatientListResponse, PatientListOut, PatientProfileOut, AdherenceStats, GraphData, DoctorInboxResponse, DoctorInboxThread
 
 @router.get("/inbox", response_model=DoctorInboxResponse, summary="Get doctor's inbox (assigned patients only)")
-def get_doctor_inbox(current_user: TokenData = Depends(get_current_user)):
+def get_doctor_inbox(current_user: TokenData = Depends(require_doctor)):
     chats_col = database.get_doctor_chats()
     users_col = database.get_users()
     if chats_col is None or users_col is None:
@@ -337,7 +341,7 @@ def get_doctor_inbox(current_user: TokenData = Depends(get_current_user)):
 
 
 @router.get("/patient-thread/{patient_id}", response_model=DoctorThreadResponse, summary="Doctor fetches a patient's full chat thread")
-def get_patient_thread(patient_id: str, current_user: TokenData = Depends(get_current_user)):
+def get_patient_thread(patient_id: str, current_user: TokenData = Depends(require_doctor)):
     """
     Returns the full message thread for a specific patient.
     Security: patient must be assigned to the calling doctor.
@@ -370,7 +374,7 @@ class MarkSeenPayload(BaseModel):
     patient_id: str
 
 @router.post("/mark-seen", summary="Doctor marks all messages from a patient as read")
-def mark_messages_seen(payload: MarkSeenPayload, current_user: TokenData = Depends(get_current_user)):
+def mark_messages_seen(payload: MarkSeenPayload, current_user: TokenData = Depends(require_doctor)):
     """Mark all unread patient messages in a thread as seen. Called when doctor opens chat."""
     chats_col = database.get_doctor_chats()
     users_col  = database.get_users()
@@ -392,7 +396,7 @@ def mark_messages_seen(payload: MarkSeenPayload, current_user: TokenData = Depen
 
 
 @router.get("/patients", response_model=PatientListResponse, summary="List all patients for the doctor")
-def get_doctor_patients(current_user: TokenData = Depends(get_current_user)):
+def get_doctor_patients(current_user: TokenData = Depends(require_doctor)):
     users_col = database.get_users()
     prescriptions_col = database.get_prescriptions()
     insights_col = database.get_insights()
@@ -400,47 +404,45 @@ def get_doctor_patients(current_user: TokenData = Depends(get_current_user)):
     if users_col is None:
         raise HTTPException(status_code=503, detail="Database unavailable")
 
-    patients = []
     # Only return patients assigned to this doctor
-    cursor = users_col.find({
-        "role": {"$in": ["patient", None, ""]}, 
-        "assigned_doctors": current_user.user_id
-    })
-    for user in cursor:
-        user_id = str(user["_id"])
-        name = user.get("name", "Unknown Patient")
-        
-        condition = "General"
-        if prescriptions_col is not None:
-            latest_rx = prescriptions_col.find_one({"user_id": user_id}, sort=[("created_at", -1)])
-            if latest_rx and latest_rx.get("possible_condition"):
-                condition = latest_rx["possible_condition"]
-                
-        status = "active"
-        if insights_col is not None:
-            insight = insights_col.find_one({"user_id": user_id})
-            if insight:
-                risk = insight.get("risk_level", "low")
-                if risk == "high":
-                    status = "critical"
-                elif risk == "medium":
-                    status = "active"
-                else:
-                    status = "stable"
-                    
+    assigned = list(users_col.find(
+        {"role": {"$in": ["patient", None, ""]}, "assigned_doctors": current_user.user_id},
+        {"name": 1, "age": 1},
+    ))
+    ids = [str(u["_id"]) for u in assigned]
+
+    # Two batched queries in total (previously two per patient)
+    conditions: dict = {}
+    if prescriptions_col is not None and ids:
+        for row in prescriptions_col.aggregate([
+            {"$match": {"user_id": {"$in": ids}}},
+            {"$sort": {"user_id": 1, "created_at": -1}},
+            {"$group": {"_id": "$user_id", "condition": {"$first": "$possible_condition"}}},
+        ]):
+            conditions[row["_id"]] = row.get("condition")
+
+    risks: dict = {}
+    if insights_col is not None and ids:
+        for row in insights_col.find({"user_id": {"$in": ids}}, {"user_id": 1, "risk_level": 1}):
+            risks.setdefault(row["user_id"], row.get("risk_level", "low"))
+
+    status_for_risk = {"high": "critical", "medium": "active"}
+    patients = []
+    for u in assigned:
+        uid = str(u["_id"])
         patients.append(PatientListOut(
-            id=user_id,
-            name=name,
-            age=user.get("age", 45),
-            condition=condition,
+            id=uid,
+            name=u.get("name", "Unknown Patient"),
+            age=u.get("age") or 45,
+            condition=conditions.get(uid) or "General",
             avatar="👤",
-            status=status
+            status=status_for_risk.get(risks[uid], "stable") if uid in risks else "active",
         ))
-        
+
     return PatientListResponse(patients=patients)
 
 @router.get("/patient/{patient_id}", response_model=PatientProfileOut, summary="Get patient profile")
-def get_patient_profile(patient_id: str, current_user: TokenData = Depends(get_current_user)):
+def get_patient_profile(patient_id: str, current_user: TokenData = Depends(require_doctor)):
     users_col = database.get_users()
     prescriptions_col = database.get_prescriptions()
     dose_logs_col = database.get_dose_logs()
@@ -463,12 +465,9 @@ def get_patient_profile(patient_id: str, current_user: TokenData = Depends(get_c
     # Ensure patient_id used downstream is the _id string if we searched by custom ID
     actual_patient_id = str(user["_id"])
 
-    # ── Doctor-Patient Linking ──
-    # Assign this patient to the calling doctor if not already assigned
-    assigned = user.get("assigned_doctors", [])
-    if current_user.user_id not in assigned:
-        assigned.append(current_user.user_id)
-        users_col.update_one({"_id": user["_id"]}, {"$set": {"assigned_doctors": assigned}})
+    # Viewing never grants access: the patient must already be on this panel.
+    if current_user.user_id not in user.get("assigned_doctors", []):
+        raise HTTPException(status_code=403, detail="Not authorized for this patient.")
 
     name = user.get("name", "Unknown Patient")
     age = user.get("age", 45)
@@ -587,9 +586,9 @@ def get_patient_profile(patient_id: str, current_user: TokenData = Depends(get_c
 
 @router.get("/all-patients", summary="Search all patients by name or patient_id")
 def get_all_patients(
-    q: str = Query("", description="Search query — name or patient_id"),
+    q: str = Query("", max_length=60, description="Search query — name or patient_id"),
     limit: int = Query(20, ge=1, le=100),
-    current_user: TokenData = Depends(get_current_user),
+    current_user: TokenData = Depends(require_doctor),
 ):
     """
     Returns a list of all patients matching the search query.
@@ -602,10 +601,15 @@ def get_all_patients(
 
     query_filter: dict = {"role": {"$in": ["patient", None, ""]}}
 
+    # Without consent-free self-assignment, a doctor only sees their own panel.
+    if not settings.doctor_self_assign_enabled:
+        query_filter["assigned_doctors"] = current_user.user_id
+
     if q.strip():
+        term = re.escape(q.strip())  # block regex injection / ReDoS
         query_filter["$or"] = [
-            {"name": {"$regex": q.strip(), "$options": "i"}},
-            {"patient_id": {"$regex": q.strip(), "$options": "i"}},
+            {"name": {"$regex": term, "$options": "i"}},
+            {"patient_id": {"$regex": term, "$options": "i"}},
         ]
 
     cursor = users_col.find(query_filter, {"password_hash": 0}).limit(limit)
@@ -632,12 +636,17 @@ class AssignPatientPayload(BaseModel):
 @router.post("/assign-patient", summary="Doctor links a patient to their panel")
 def assign_patient(
     payload: AssignPatientPayload,
-    current_user: TokenData = Depends(get_current_user),
+    current_user: TokenData = Depends(require_doctor),
 ):
     """
     Add a patient to this doctor's panel by the patient's user_id.
     Sets `assigned_doctors` on the patient document.
     """
+    if not settings.doctor_self_assign_enabled:
+        raise HTTPException(
+            status_code=403,
+            detail="Patients must connect to you themselves using your Doctor ID.",
+        )
     users_col = database.get_users()
     if users_col is None:
         raise HTTPException(status_code=503, detail="Database unavailable")
@@ -726,7 +735,7 @@ def patient_register_doctor(
 # ─── Doctor Dashboard Stats ───────────────────────────────────────────────────
 
 @router.get("/dashboard", summary="Get doctor dashboard summary stats")
-def get_doctor_dashboard(current_user: TokenData = Depends(get_current_user)):
+def get_doctor_dashboard(current_user: TokenData = Depends(require_doctor)):
     users_col = database.get_users()
     chats_col = database.get_doctor_chats()
     dose_logs_col = database.get_dose_logs()
@@ -803,13 +812,11 @@ def get_doctor_dashboard(current_user: TokenData = Depends(get_current_user)):
     weekly_adherence = 0.0
     if dose_logs_col is not None and assigned_ids:
         week_ago = today - timedelta(days=7)
-        logs = list(dose_logs_col.find({
-            "user_id": {"$in": assigned_ids},
-            "timestamp": {"$gte": week_ago}
-        }))
-        if logs:
-            taken = sum(1 for l in logs if l.get("status") == "taken")
-            weekly_adherence = round((taken / len(logs)) * 100, 1)
+        window = {"user_id": {"$in": assigned_ids}, "timestamp": {"$gte": week_ago}}
+        total_logs = dose_logs_col.count_documents(window)
+        if total_logs:
+            taken = dose_logs_col.count_documents({**window, "status": "taken"})
+            weekly_adherence = round((taken / total_logs) * 100, 1)
 
     activity_feed = []
     if chats_col is not None:
@@ -861,7 +868,7 @@ class AddMedicinePayload(BaseModel):
 
 class EditMedicinePayload(BaseModel):
     patient_id: str
-    medicine_index: int
+    medicine_index: int = Field(..., ge=0)
     name: str
     dosage: str = ""
     timing: str = ""
@@ -874,10 +881,10 @@ class EditMedicinePayload(BaseModel):
 
 class DeleteMedicinePayload(BaseModel):
     patient_id: str
-    medicine_index: int
+    medicine_index: int = Field(..., ge=0)
 
 @router.post("/medicine/add", summary="Doctor adds medicine to patient prescription")
-def add_medicine(payload: AddMedicinePayload, current_user: TokenData = Depends(get_current_user)):
+def add_medicine(payload: AddMedicinePayload, current_user: TokenData = Depends(require_doctor)):
     users_col = database.get_users()
     prescriptions_col = database.get_prescriptions()
     if users_col is None or prescriptions_col is None:
@@ -915,7 +922,7 @@ def add_medicine(payload: AddMedicinePayload, current_user: TokenData = Depends(
 
 
 @router.put("/medicine/edit", summary="Doctor edits medicine in patient prescription")
-def edit_medicine(payload: EditMedicinePayload, current_user: TokenData = Depends(get_current_user)):
+def edit_medicine(payload: EditMedicinePayload, current_user: TokenData = Depends(require_doctor)):
     users_col = database.get_users()
     prescriptions_col = database.get_prescriptions()
     if users_col is None or prescriptions_col is None:
@@ -949,7 +956,7 @@ def edit_medicine(payload: EditMedicinePayload, current_user: TokenData = Depend
 
 
 @router.delete("/medicine/delete", summary="Doctor removes medicine from patient prescription")
-def delete_medicine(payload: DeleteMedicinePayload, current_user: TokenData = Depends(get_current_user)):
+def delete_medicine(payload: DeleteMedicinePayload, current_user: TokenData = Depends(require_doctor)):
     users_col = database.get_users()
     prescriptions_col = database.get_prescriptions()
     if users_col is None or prescriptions_col is None:
@@ -984,7 +991,7 @@ class ClinicalNotePayload(BaseModel):
     is_private: bool = True
 
 @router.post("/notes/add", summary="Doctor adds a private clinical note")
-def add_clinical_note(payload: ClinicalNotePayload, current_user: TokenData = Depends(get_current_user)):
+def add_clinical_note(payload: ClinicalNotePayload, current_user: TokenData = Depends(require_doctor)):
     users_col = database.get_users()
     if users_col is None:
         raise HTTPException(status_code=503, detail="Database unavailable")
@@ -1011,7 +1018,7 @@ def add_clinical_note(payload: ClinicalNotePayload, current_user: TokenData = De
     return {"message": "Note saved"}
 
 @router.get("/notes/{patient_id}", summary="Doctor fetches clinical notes for a patient")
-def get_clinical_notes(patient_id: str, current_user: TokenData = Depends(get_current_user)):
+def get_clinical_notes(patient_id: str, current_user: TokenData = Depends(require_doctor)):
     users_col = database.get_users()
     if users_col is None:
         raise HTTPException(status_code=503, detail="Database unavailable")
@@ -1048,7 +1055,7 @@ class FollowUpPayload(BaseModel):
     follow_up_date: str  # ISO format date string
 
 @router.post("/followup/add", summary="Doctor schedules a follow-up for a patient")
-def add_followup(payload: FollowUpPayload, current_user: TokenData = Depends(get_current_user)):
+def add_followup(payload: FollowUpPayload, current_user: TokenData = Depends(require_doctor)):
     users_col = database.get_users()
     if users_col is None:
         raise HTTPException(status_code=503, detail="Database unavailable")
@@ -1076,7 +1083,7 @@ def add_followup(payload: FollowUpPayload, current_user: TokenData = Depends(get
     return {"message": "Follow-up scheduled"}
 
 @router.get("/followups", summary="Doctor fetches all pending follow-ups")
-def get_followups(current_user: TokenData = Depends(get_current_user)):
+def get_followups(current_user: TokenData = Depends(require_doctor)):
     followups_col = database._db["followups"] if database._db is not None else None
     if followups_col is None:
         return {"followups": []}
@@ -1109,7 +1116,7 @@ class DoctorProfileUpdate(BaseModel):
     consultation_timings: Optional[str] = None
 
 @router.put("/profile", summary="Doctor updates their profile and availability")
-def update_doctor_profile(payload: DoctorProfileUpdate, current_user: TokenData = Depends(get_current_user)):
+def update_doctor_profile(payload: DoctorProfileUpdate, current_user: TokenData = Depends(require_doctor)):
     users_col = database.get_users()
     if users_col is None:
         raise HTTPException(status_code=503, detail="Database unavailable")
@@ -1125,7 +1132,7 @@ def update_doctor_profile(payload: DoctorProfileUpdate, current_user: TokenData 
     return {"message": "Profile updated successfully"}
 
 @router.get("/profile", summary="Doctor fetches their own profile")
-def get_doctor_profile(current_user: TokenData = Depends(get_current_user)):
+def get_doctor_profile(current_user: TokenData = Depends(require_doctor)):
     users_col = database.get_users()
     if users_col is None:
         raise HTTPException(status_code=503, detail="Database unavailable")
@@ -1168,7 +1175,7 @@ def _log_audit(doctor_id: str, patient_id: str, action: str, detail: str = ""):
         pass
 
 @router.get("/audit/{patient_id}", summary="Get audit trail for a patient")
-def get_audit_trail(patient_id: str, current_user: TokenData = Depends(get_current_user)):
+def get_audit_trail(patient_id: str, current_user: TokenData = Depends(require_doctor)):
     users_col = database.get_users()
     if users_col is None:
         return {"logs": []}
@@ -1258,7 +1265,7 @@ def trigger_emergency(
 
     # Create new emergency record
     patient_name = "Unknown Patient"
-    if users_col:
+    if users_col is not None:
         try:
             u = users_col.find_one({"_id": ObjectId(current_user.user_id)}, {"name": 1})
             if u:
@@ -1286,9 +1293,10 @@ def trigger_emergency(
     logger.info(f"🆘 Emergency triggered by {patient_name} ({current_user.user_id[:8]})")
 
     # ── Push MAX-priority alert to assigned doctors ────────────────
+    assigned = []
     try:
         from services.push_service import emergency_push
-        if users_col:
+        if users_col is not None:
             patient_doc = users_col.find_one(
                 {"_id": ObjectId(current_user.user_id)},
                 {"assigned_doctors": 1},
@@ -1333,7 +1341,7 @@ def get_emergency_status(current_user: TokenData = Depends(get_current_user)):
 @router.put("/emergency/accept", summary="Doctor accepts an emergency")
 def accept_emergency(
     emergency_id: str,
-    current_user: TokenData = Depends(get_current_user),
+    current_user: TokenData = Depends(require_doctor),
 ):
     """Doctor marks emergency as accepted. Sets responder info."""
     emergencies_col = database.get_emergencies()
@@ -1348,11 +1356,12 @@ def accept_emergency(
 
     if not doc:
         raise HTTPException(status_code=404, detail="Emergency not found.")
+    ensure_assigned(current_user.user_id, doc["user_id"])
     if doc["status"] not in ("pending",):
         raise HTTPException(status_code=400, detail=f"Emergency already in state: {doc['status']}.")
 
     responder_name = "Doctor"
-    if users_col:
+    if users_col is not None:
         try:
             dr = users_col.find_one({"_id": ObjectId(current_user.user_id)}, {"name": 1})
             if dr:
@@ -1361,8 +1370,8 @@ def accept_emergency(
             pass
 
     now = datetime.utcnow()
-    emergencies_col.update_one(
-        {"_id": doc["_id"]},
+    accepted = emergencies_col.update_one(
+        {"_id": doc["_id"], "status": "pending"},  # only one doctor can win
         {"$set": {
             "status":         "accepted",
             "responder_id":   current_user.user_id,
@@ -1370,6 +1379,8 @@ def accept_emergency(
             "updated_at":     now,
         }},
     )
+    if accepted.modified_count != 1:
+        raise HTTPException(status_code=409, detail="Emergency was already accepted.")
     logger.info(f"✅ Emergency {emergency_id[:8]} accepted by Dr. {responder_name}")
     return {"message": "Emergency accepted.", "responder": responder_name}
 
@@ -1377,7 +1388,7 @@ def accept_emergency(
 @router.put("/emergency/resolve", summary="Doctor resolves an emergency")
 def resolve_emergency(
     payload: EmergencyResolvePayload,
-    current_user: TokenData = Depends(get_current_user),
+    current_user: TokenData = Depends(require_doctor),
 ):
     """Doctor marks emergency as resolved."""
     emergencies_col = database.get_emergencies()
@@ -1391,6 +1402,8 @@ def resolve_emergency(
 
     if not doc:
         raise HTTPException(status_code=404, detail="Emergency not found.")
+
+    ensure_assigned(current_user.user_id, doc["user_id"])
 
     now = datetime.utcnow()
     emergencies_col.update_one(
@@ -1407,7 +1420,7 @@ def resolve_emergency(
 
 
 @router.get("/emergency/active", summary="Doctor sees all pending/accepted emergencies for their patients")
-def get_active_emergencies(current_user: TokenData = Depends(get_current_user)):
+def get_active_emergencies(current_user: TokenData = Depends(require_doctor)):
     """Returns all active emergencies for patients assigned to this doctor."""
     emergencies_col = database.get_emergencies()
     users_col = database.get_users()
@@ -1415,7 +1428,7 @@ def get_active_emergencies(current_user: TokenData = Depends(get_current_user)):
         raise HTTPException(status_code=503, detail="Database unavailable.")
 
     assigned_ids = []
-    if users_col:
+    if users_col is not None:
         cursor = users_col.find({"assigned_doctors": current_user.user_id}, {"_id": 1})
         assigned_ids = [str(u["_id"]) for u in cursor]
 

@@ -9,19 +9,23 @@ Flow:
   4. Return structured JSON action to mobile
 """
 
+import asyncio
 import os
 import json
 import logging
 import tempfile
 import requests as ext_req
 from datetime import datetime
-from fastapi import APIRouter, UploadFile, File, Depends, HTTPException
+from fastapi import APIRouter, UploadFile, File, Form, Depends, HTTPException
 from groq import Groq
 
-from api.auth import get_current_user
-from db.database import get_prescriptions, get_users
+from services.auth_service import get_current_user
+from db.database import get_prescriptions
+from models.schemas import TokenData
+from security.rate_limit import RateLimiter
 
 router = APIRouter(tags=["Voice AI Processor"])
+MAX_AUDIO_BYTES = 10 * 1024 * 1024
 logger = logging.getLogger("Medisync.VoiceAI.Processor")
 
 # ── Groq API key chain ─────────────────────────────────────────────────────────
@@ -38,7 +42,7 @@ def _get_user_medicines(user_id: str) -> list:
         rx_col = get_prescriptions()
         if rx_col is None:
             return []
-        docs = list(rx_col.find({"user_id": user_id, "is_active": True}, {"medicines": 1}))
+        docs = list(rx_col.find({"user_id": user_id, "is_active": {"$ne": False}}, {"medicines": 1}))
         medicines = []
         for doc in docs:
             for med in doc.get("medicines", []):
@@ -69,7 +73,7 @@ def _build_core_ai_prompt(medicines: list, history: list) -> str:
     history_str = ""
     if history:
         lines = []
-        for h in history[-4:]:
+        for h in [x for x in history if isinstance(x, dict)][-4:]:
             lines.append(f"User: {h.get('user','')}")
             lines.append(f"Assistant: {h.get('assistant','')}")
         history_str = "RECENT CONVERSATION:\n" + "\n".join(lines) + "\n\n"
@@ -177,11 +181,12 @@ def _get_action(transcript: str, medicines: list, history: list) -> dict:
 
 
 # ── Main endpoint ──────────────────────────────────────────────────────────────
-@router.post("/voice-ai/process", summary="Process voice command via MEDISYNC CORE AI")
+@router.post("/voice-ai/process", summary="Process voice command via MEDISYNC CORE AI",
+             dependencies=[Depends(RateLimiter(max_requests=30, window_seconds=900, prefix="voice_ai"))])
 async def process_voice_command(
     audio: UploadFile = File(..., description="Audio file from mobile (m4a/wav/webm)"),
-    history: str = None,
-    current_user: dict = Depends(get_current_user),
+    history: str = Form(None, max_length=8000),
+    current_user: TokenData = Depends(get_current_user),
 ):
     """
     MEDISYNC CORE AI Voice Processing Endpoint.
@@ -191,7 +196,7 @@ async def process_voice_command(
     3. Processes with LLaMA-3.3-70b using MEDISYNC CORE AI system prompt.
     4. Returns structured JSON action for the mobile app to execute.
     """
-    user_id = str(current_user.get("_id", ""))
+    user_id = current_user.user_id
 
     # Parse conversation history from form field
     conv_history = []
@@ -205,14 +210,16 @@ async def process_voice_command(
             conv_history = []
 
     # Save audio to temp file
-    audio_bytes = await audio.read()
+    audio_bytes = await audio.read(MAX_AUDIO_BYTES + 1)
+    if len(audio_bytes) > MAX_AUDIO_BYTES:
+        raise HTTPException(status_code=413, detail="Audio file too large.")
     if not audio_bytes:
         raise HTTPException(status_code=400, detail="Empty audio file")
 
     suffix = ".m4a"
     if audio.filename:
-        ext = os.path.splitext(audio.filename)[1]
-        if ext:
+        ext = os.path.splitext(audio.filename)[1].lower()
+        if ext in (".m4a", ".wav", ".webm", ".mp3", ".mp4"):
             suffix = ext
 
     tmp_path = None
@@ -222,7 +229,7 @@ async def process_voice_command(
             tmp_path = tmp.name
 
         # Step 1: Transcribe
-        transcript = _transcribe(tmp_path, audio.filename or f"voice{suffix}")
+        transcript = await asyncio.to_thread(_transcribe, tmp_path, f"voice{suffix}")
 
     finally:
         if tmp_path:
@@ -240,8 +247,8 @@ async def process_voice_command(
         }
 
     # Step 2: Fetch user medicines
-    medicines = _get_user_medicines(user_id)
+    medicines = await asyncio.to_thread(_get_user_medicines, user_id)
 
     # Step 3: MEDISYNC PRIME AI (with conversation history)
-    action = _get_action(transcript, medicines, conv_history)
+    action = await asyncio.to_thread(_get_action, transcript, medicines, conv_history)
     return action

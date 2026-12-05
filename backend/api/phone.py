@@ -7,7 +7,7 @@ Routes:
 """
 
 import logging
-import random
+import secrets
 from datetime import datetime, timedelta
 
 from bson import ObjectId
@@ -18,12 +18,13 @@ from db import database
 from models.schemas import TokenData, OTPRequest, OTPVerify
 from services.auth_service import get_current_user
 from services.voice_provider import voice_client
+from core.config import settings
+from security.rate_limit import RateLimiter
 
 logger = logging.getLogger("Medisync.Phone")
 router = APIRouter(prefix="/phone", tags=["Phone Verification"])
 
-# Configurable mock OTP for testing
-MOCK_OTP_ENABLED = os.getenv("MOCK_OTP_ENABLED", "true").lower() == "true"
+# Mock OTP is opt-in and ignored in production/staging
 MOCK_OTP_CODE = os.getenv("MOCK_OTP_CODE", "123456")
 
 # ─── Send OTP ─────────────────────────────────────────────────────────────────
@@ -31,6 +32,7 @@ MOCK_OTP_CODE = os.getenv("MOCK_OTP_CODE", "123456")
 @router.post(
     "/send-otp",
     summary="Generate and send a 6-digit OTP",
+    dependencies=[Depends(RateLimiter(max_requests=5, window_seconds=3600, prefix="otp_send"))],
 )
 def send_otp(
     payload: OTPRequest,
@@ -66,12 +68,12 @@ def send_otp(
         )
 
     # Generate OTP
-    if MOCK_OTP_ENABLED:
+    if settings.mock_otp_enabled:
         otp_code = MOCK_OTP_CODE
-        logger.info(f"Using Mock OTP {otp_code} for {payload.phone_number}")
+        logger.info("Mock OTP in use (development only).")
     else:
-        otp_code = "".join(random.choices("0123456789", k=6))
-        
+        otp_code = "".join(secrets.choice("0123456789") for _ in range(6))
+
     expires_at = datetime.utcnow() + timedelta(minutes=5)
 
     # Clear existing OTPs for this user/phone combination
@@ -87,7 +89,7 @@ def send_otp(
     })
 
     # Send via Voice Provider (SMS)
-    if not MOCK_OTP_ENABLED:
+    if not settings.mock_otp_enabled:
         message = f"Your Medisync verification code is {otp_code}. It expires in 5 minutes."
         success = voice_client.send_sms(payload.phone_number, message)
         if not success:
@@ -104,6 +106,7 @@ def send_otp(
 @router.post(
     "/verify-otp",
     summary="Verify OTP and update user profile",
+    dependencies=[Depends(RateLimiter(max_requests=10, window_seconds=900, prefix="otp_verify"))],
 )
 def verify_otp(
     payload: OTPVerify,
@@ -162,6 +165,6 @@ def verify_otp(
     # Cleanup OTP
     otps_col.delete_one({"_id": otp_doc["_id"]})
     
-    logger.info(f"User {current_user.user_id[:8]} successfully verified phone {payload.phone_number}.")
+    logger.info(f"User {current_user.user_id[:8]} successfully verified a phone number.")
 
     return {"message": "Phone number verified successfully."}

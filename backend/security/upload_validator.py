@@ -54,18 +54,19 @@ async def validate_upload(file: UploadFile) -> tuple[UploadFile, bytes]:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="File extension does not match content type.")
 
     # 2. Read Incrementally for Size Validation
-    file_bytes = b""
+    buffer = bytearray()
     chunk_size = 1024 * 1024 # 1 MB
     
     while True:
         chunk = await file.read(chunk_size)
         if not chunk:
             break
-        file_bytes += chunk
-        if len(file_bytes) > MAX_FILE_SIZE:
+        buffer.extend(chunk)
+        if len(buffer) > MAX_FILE_SIZE:
             logger.warning(f"Upload rejected: size exceeds {MAX_FILE_SIZE} bytes")
             raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="File is too large. Maximum size is 10MB.")
 
+    file_bytes = bytes(buffer)
     if len(file_bytes) == 0:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Uploaded file is empty.")
 
@@ -77,6 +78,8 @@ async def validate_upload(file: UploadFile) -> tuple[UploadFile, bytes]:
                 if width > MAX_IMAGE_DIMENSION or height > MAX_IMAGE_DIMENSION:
                     logger.warning(f"Upload rejected: dimensions {width}x{height} exceed {MAX_IMAGE_DIMENSION}")
                     raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Image dimensions exceed maximum allowed ({MAX_IMAGE_DIMENSION}x{MAX_IMAGE_DIMENSION}).")
+        except HTTPException:
+            raise
         except Exception as e:
             logger.warning(f"Upload rejected: invalid image format: {e}")
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid image file.")

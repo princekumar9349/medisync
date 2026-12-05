@@ -58,21 +58,37 @@ def check_and_send_reminders() -> None:
     logger.info(f"Scheduler running reminder check at {now.strftime('%H:%M UTC')}")
 
     try:
+        from bson import ObjectId
+
+        # Only slots that can fire right now (escalation windows: -16 to +32 min)
+        due_slots = []
+        for name, hour in SLOT_HOURS.items():
+            offset = (now - now.replace(hour=hour, minute=0, second=0, microsecond=0)).total_seconds() / 60.0
+            if -16 <= offset < 32:
+                due_slots.append(name)
+
         active_prescriptions = list(
             prescriptions_col.find(
-                {},
-                {"_id": 1, "user_id": 1, "medicines": 1}
+                {"medicines.schedule": {"$in": due_slots}},
+                {"_id": 1, "user_id": 1, "medicines": 1},
             )
-        )
+        ) if due_slots else []
+
+        # Load every affected user with one query
+        user_ids = {
+            p["user_id"] for p in active_prescriptions
+            if p.get("user_id") and ObjectId.is_valid(p["user_id"])
+        }
+        users_by_id = {
+            str(u["_id"]): u
+            for u in users_col.find(
+                {"_id": {"$in": [ObjectId(i) for i in user_ids]}}, {"password_hash": 0}
+            )
+        } if user_ids else {}
 
         for prescription in active_prescriptions:
             user_id = prescription.get("user_id")
-            if not user_id:
-                continue
-
-            # Fetch user to check calling preferences & caregiver
-            from bson import ObjectId
-            user = users_col.find_one({"_id": ObjectId(user_id)})
+            user = users_by_id.get(user_id)
             if not user:
                 continue
 
@@ -89,32 +105,12 @@ def check_and_send_reminders() -> None:
                     continue
 
                 for slot in med.get("schedule", []):
-                    slot_hour = SLOT_HOURS.get(slot)
-                    if slot_hour is None:
+                    if slot not in due_slots:
                         continue
 
                     slot_time_today = now.replace(
-                        hour=slot_hour, minute=0, second=0, microsecond=0
+                        hour=SLOT_HOURS[slot], minute=0, second=0, microsecond=0
                     )
-                    
-                    # Prevent checking future slots
-                    if now < slot_time_today:
-                        continue
-
-                    delay_minutes = (now - slot_time_today).total_seconds() / 60.0
-                    
-                    # Check if already taken or skipped
-                    today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
-                    already_handled = dose_logs_col.find_one({
-                        "user_id": user_id,
-                        "medicine_name": med_name,
-                        "status": {"$in": ["taken", "skipped"]},
-                        "timestamp": {"$gte": today_start},
-                        "note": slot,
-                    })
-                    
-                    if already_handled:
-                        continue
 
                     # Delegate to the new domain-driven escalation engine
                     from escalation.engine import evaluate_dose
@@ -133,49 +129,69 @@ def check_and_send_reminders() -> None:
                         fcm_tokens=fcm_tokens
                     )
 
-            # Check for Caregiver Escalation (3+ missed/escalated doses in 24h)
-            if prefs.get("caregiver_escalation") and caregiver_phone:
-                yesterday = now - timedelta(days=1)
-                misses_last_24h = dose_logs_col.count_documents({
-                    "user_id": user_id,
-                    "status": {"$in": ["missed", "escalated_ai_call"]},
-                    "timestamp": {"$gte": yesterday}
-                })
-                
-                if misses_last_24h >= 3:
-                    caregiver_logged = dose_logs_col.find_one({
-                        "user_id": user_id,
-                        "status": "escalated_caregiver",
-                        "timestamp": {"$gte": yesterday}
-                    })
-                    
-                    if not caregiver_logged:
-                        dose_logs_col.insert_one({
-                            "user_id": user_id,
-                            "med_id": "N/A",
-                            "medicine_name": "Multiple",
-                            "status": "escalated_caregiver",
-                            "timestamp": now,
-                            "note": f"{misses_last_24h} misses in 24h"
-                        })
-                        
-                        logger.warning(f"Caregiver escalation triggered for user {str(user_id)[:8]}!")
-                        from services.voice_provider import voice_client
-                        patient_name = user.get("name", "The patient")
-                        msg = f"MediSync Alert: {patient_name} has missed multiple medication doses in the last 24 hours. Please check on them."
-                        voice_client.send_sms(caregiver_phone, msg)
-                        
-                        call_logs_col = database.get_call_logs()
-                        if call_logs_col is not None:
-                            call_logs_col.insert_one({
-                                "user_id": user_id,
-                                "caregiver_phone": caregiver_phone,
-                                "timestamp": now,
-                                "type": "caregiver_sms"
-                            })
+        _check_caregiver_escalations(users_col, dose_logs_col, now)
 
     except Exception as e:
         logger.error(f" Scheduler error: {e}", exc_info=True)
+
+
+def _check_caregiver_escalations(users_col, dose_logs_col, now: datetime) -> None:
+    """SMS the caregiver when a patient has 3+ missed doses in 24h (once per day)."""
+    from bson import ObjectId
+
+    yesterday = now - timedelta(days=1)
+    heavy = {
+        row["_id"]: row["misses"]
+        for row in dose_logs_col.aggregate([
+            {"$match": {"status": {"$in": ["missed", "escalated_ai_call"]}, "timestamp": {"$gte": yesterday}}},
+            {"$group": {"_id": "$user_id", "misses": {"$sum": 1}}},
+            {"$match": {"misses": {"$gte": 3}}},
+        ])
+        if row["_id"] and ObjectId.is_valid(row["_id"])
+    }
+    if not heavy:
+        return
+
+    for user in users_col.find(
+        {"_id": {"$in": [ObjectId(i) for i in heavy]}},
+        {"name": 1, "caregiver_phone": 1, "calling_preferences": 1},
+    ):
+        user_id = str(user["_id"])
+        caregiver_phone = user.get("caregiver_phone")
+        if not caregiver_phone or not user.get("calling_preferences", {}).get("caregiver_escalation"):
+            continue
+        if dose_logs_col.find_one({
+            "user_id": user_id,
+            "status": "escalated_caregiver",
+            "timestamp": {"$gte": yesterday},
+        }):
+            continue
+
+        dose_logs_col.insert_one({
+            "user_id": user_id,
+            "med_id": "N/A",
+            "medicine_name": "Multiple",
+            "status": "escalated_caregiver",
+            "timestamp": now,
+            "note": f"{heavy[user_id]} misses in 24h",
+        })
+        logger.warning(f"Caregiver escalation triggered for user {user_id[:8]}!")
+
+        from services.voice_provider import voice_client
+        patient_name = user.get("name", "The patient")
+        voice_client.send_sms(
+            caregiver_phone,
+            f"MediSync Alert: {patient_name} has missed multiple medication doses "
+            "in the last 24 hours. Please check on them.",
+        )
+        call_logs_col = database.get_call_logs()
+        if call_logs_col is not None:
+            call_logs_col.insert_one({
+                "user_id": user_id,
+                "caregiver_phone": caregiver_phone,
+                "timestamp": now,
+                "type": "caregiver_sms",
+            })
 
 
 # ─── Startup ──────────────────────────────────────────────────────────────────
@@ -253,7 +269,7 @@ def _send_push_to_user(user_id: str, med_name: str, slot: str, med_id: str, esca
             body = f"You are 30+ minutes late. Please take it now."
 
         # Send via FCM explicitly if fcm_tokens exist
-        from routers.notifications import _send_fcm_push
+        from api.notifications import _send_fcm_push
         fcm_tokens = [t["token"] for t in user.get("fcm_tokens", []) if "token" in t]
         
         data_payload = {
@@ -269,7 +285,7 @@ def _send_push_to_user(user_id: str, med_name: str, slot: str, med_id: str, esca
             
         # Fallback to expo_push_token for older clients
         if user.get("expo_push_token"):
-            from routers.voice import send_push_sync
+            from api.voice import send_push_sync
             send_push_sync(
                 token=user["expo_push_token"],
                 title=title,
