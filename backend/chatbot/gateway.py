@@ -9,6 +9,7 @@ from chatbot.llm_client import (
     call_gemini,
     call_groq,
     call_gemini_vision,
+    GEMINI_SCAN_MODEL,
 )
 from chatbot.local_fallback import get_fallback_response
 
@@ -70,7 +71,7 @@ class AIGateway:
         if breaker.is_available("gemini"):
             try:
                 if is_vision and image_bytes:
-                    res = call_gemini_vision(system_prompt, image_bytes, mime_type)
+                    res = call_gemini_vision(system_prompt, image_bytes, mime_type, model=GEMINI_SCAN_MODEL)
                 else:
                     res = call_gemini(system_prompt, user_text, temperature=temperature, expect_json=expect_json)
                 

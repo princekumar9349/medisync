@@ -1,5 +1,6 @@
 import os
 import json
+import time
 import requests
 import logging
 from typing import Optional
@@ -7,8 +8,32 @@ from typing import Optional
 logger = logging.getLogger("Medisync.LLMProvider")
 
 GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
-GEMINI_MODEL = "gemini-2.5-flash"
-GEMINI_API_URL = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
+# Specific model names (e.g. gemini-2.5-flash) get closed to new Google accounts and then answer
+# 404, so the defaults are Google's "-latest" aliases.
+#   GEMINI_MODEL       chat and voice: needs to be fast
+#   GEMINI_SCAN_MODEL  prescription photos: accuracy matters more than speed
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-flash-lite-latest")
+GEMINI_SCAN_MODEL = os.getenv("GEMINI_SCAN_MODEL", "gemini-flash-latest")
+_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
+
+
+def gemini_url(model: str) -> str:
+    return f"{_BASE_URL}/{model}:generateContent"
+
+
+GEMINI_API_URL = gemini_url(GEMINI_MODEL)
+
+
+def post_with_retry(url: str, payload: dict, timeout: int, attempts: int = 3) -> requests.Response:
+    """POST to Gemini, retrying briefly when Google is busy (429/500/503)."""
+    headers = {"Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY}
+    for attempt in range(attempts):
+        resp = requests.post(url, headers=headers, json=payload, timeout=timeout)
+        if resp.status_code not in (429, 500, 503) or attempt == attempts - 1:
+            return resp
+        time.sleep(1.5 * (attempt + 1))
+    return resp
+
 
 GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "")
 GROQ_MODEL = "llama-3.3-70b-versatile"
@@ -38,9 +63,6 @@ def call_gemini(
     if not GEMINI_API_KEY:
         raise ValueError("GEMINI_API_KEY missing")
 
-    url = GEMINI_API_URL
-    headers = {"Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY}
-
     payload = {
         "contents": [
             {
@@ -58,7 +80,7 @@ def call_gemini(
     if expect_json:
         payload["generationConfig"]["responseMimeType"] = "application/json"
 
-    resp = requests.post(url, headers=headers, json=payload, timeout=20)
+    resp = post_with_retry(GEMINI_API_URL, payload, timeout=25)
     resp.raise_for_status()
     data = resp.json()
     
@@ -73,7 +95,8 @@ def call_gemini(
 def call_gemini_vision(
     system_prompt: str,
     image_bytes: bytes,
-    mime_type: str = "image/jpeg"
+    mime_type: str = "image/jpeg",
+    model: Optional[str] = None,
 ) -> Optional[dict]:
     """Single-shot call to Gemini Vision model. Exposes exceptions to the Gateway."""
     import base64
@@ -81,15 +104,12 @@ def call_gemini_vision(
         raise ValueError("GEMINI_API_KEY missing")
 
     img_b64 = base64.b64encode(image_bytes).decode("utf-8")
-    url = GEMINI_API_URL
-    headers = {"Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY}
-    
     payload = {
         "contents": [{"parts": [{"text": system_prompt}, {"inlineData": {"mimeType": mime_type, "data": img_b64}}] }],
         "generationConfig": {"temperature": 0.0, "maxOutputTokens": 4096, "responseMimeType": "application/json"},
     }
 
-    resp = requests.post(url, headers=headers, json=payload, timeout=40)
+    resp = post_with_retry(gemini_url(model or GEMINI_MODEL), payload, timeout=45)
     resp.raise_for_status()
     data = resp.json()
     raw_content = data["candidates"][0]["content"]["parts"][0]["text"]

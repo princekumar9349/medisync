@@ -3,7 +3,7 @@ import json
 import requests
 import logging
 from typing import List, Optional
-from chatbot.llm_client import GEMINI_API_URL, GEMINI_API_KEY, _clean_json
+from chatbot.llm_client import GEMINI_API_KEY, GEMINI_SCAN_MODEL, _clean_json, gemini_url, post_with_retry
 from ocr.prompt import GEMINI_OCR_SYSTEM_PROMPT
 
 logger = logging.getLogger("Medisync.OCR.Vision")
@@ -17,8 +17,6 @@ def extract_prescription(images_bytes: List[bytes], mime_type: str = "image/jpeg
         logger.error("GEMINI_API_KEY is missing")
         raise ValueError("GEMINI_API_KEY missing")
 
-    url = GEMINI_API_URL
-    headers = {"Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY}
     
     parts = [{"text": GEMINI_OCR_SYSTEM_PROMPT}]
     
@@ -36,7 +34,7 @@ def extract_prescription(images_bytes: List[bytes], mime_type: str = "image/jpeg
     }
 
     try:
-        resp = requests.post(url, headers=headers, json=payload, timeout=45)
+        resp = post_with_retry(gemini_url(GEMINI_SCAN_MODEL), payload, timeout=60)
         resp.raise_for_status()
         data = resp.json()
         raw_content = data["candidates"][0]["content"]["parts"][0]["text"]

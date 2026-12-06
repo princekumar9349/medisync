@@ -73,6 +73,18 @@ cd backend; python main.py
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `1440` | How long a login lasts (1440 = one day) |
 | `SCHEDULER_ENABLED` | `true` | Runs medicine reminders. Keep it `true` with one API server |
 
+### AI models
+
+Google closes specific model names (such as `gemini-2.5-flash`) to new accounts, which then get a `404`. The defaults below are Google's always-current names, so they keep working. Change them only if Google retires one.
+
+| Setting | Default | Used for |
+|---|---|---|
+| `GEMINI_MODEL` | `gemini-flash-lite-latest` | Chat and voice (fast, about 1 second) |
+| `GEMINI_SCAN_MODEL` | `gemini-flash-latest` | Prescription photos (slower but more accurate) |
+
+If chat or voice suddenly fails with `404`, check the model list for your key:
+`sudo docker compose exec api python -c "import os,requests; r=requests.get('https://generativelanguage.googleapis.com/v1beta/models',headers={'x-goog-api-key':os.environ['GEMINI_API_KEY']}); print([m['name'] for m in r.json()['models']])"`
+
 ### Email, for "forgot password"
 
 Without these, reset codes are **not sent** in production (in development they are printed in the backend window).
