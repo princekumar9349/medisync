@@ -13,7 +13,7 @@
       "backgroundColor": "#0D9488"
     },
     "android": {
-      "package": "com.medisync.app",
+      "package": "medi.devlinkhub.in",
       "versionCode": 2,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
@@ -59,8 +59,7 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/icon.png",
-          "color": "#0D9488"
+          "icon": "./assets/icon.png"
         }
       ],
       [
@@ -75,12 +74,15 @@
       ],
       "expo-sqlite",
       "expo-secure-store",
-      "expo-sharing"
+      "expo-sharing",
+      "expo-font",
+      "expo-asset"
     ],
     "extra": {
       "eas": {
-        "projectId": "68acfcd1-07a8-439e-8542-66be19854a89"
+        "projectId": "23041707-83ef-4fa1-a303-8a1145b4b4e8"
       }
-    }
+    },
+    "owner": "prince7624"
   }
 }

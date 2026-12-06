@@ -20,6 +20,7 @@ import { API_BASE } from '../services/api';
 import { filePart } from '../utils/filePart';
 import { useKeyboardTop } from '../utils/useKeyboardVisible';
 import { useWakeWord, wakeWordAvailable } from '../utils/useWakeWord';
+import { useAuth } from '../context/AuthContext';
 import { COLORS, FONTS, RADIUS } from '../theme';
 
 const SCREEN_MAP = {
@@ -32,6 +33,7 @@ const SCREEN_MAP = {
 };
 
 const WAKE_SETTING_KEY = 'medisync_wake_word';
+const WAKE_ASKED_KEY = 'medisync_wake_asked';
 const SILENCE_DB = -40;          // quieter than this counts as silence
 const SILENCE_MS = 1500;         // stop after this much silence
 const MAX_COMMAND_MS = 8000;     // never record a command longer than this
@@ -106,6 +108,7 @@ export default function VoiceAssistant({ navigationRef }) {
   const isStarting     = useRef(false);
 
   const [wakeEnabled, setWakeEnabled] = useState(false);
+  const isLoggedIn = useAuth().isLoggedIn;
   const autoStopRef    = useRef(null);
   const stopRef        = useRef(null);
   const insets         = useSafeAreaInsets();
@@ -215,7 +218,24 @@ export default function VoiceAssistant({ navigationRef }) {
     if (await speakAsNurse('Ji, boliye. Main sun rahi hoon.')) await listenOnce();
   }
 
-  useWakeWord(wakeEnabled && !primeMode && (status === 'idle' || status === 'error'), handleWake);
+  var wake = useWakeWord(wakeEnabled && isLoggedIn && !primeMode && (status === 'idle' || status === 'error'), handleWake);
+
+  // First time after signing in: offer hands-free instead of hiding it in a panel
+  useEffect(function() {
+    if (!isLoggedIn || !wakeWordAvailable) return;
+    AsyncStorage.getItem(WAKE_ASKED_KEY).then(function(asked) {
+      if (asked) return;
+      AsyncStorage.setItem(WAKE_ASKED_KEY, '1').catch(function() {});
+      Alert.alert(
+        'Talk to Asha hands-free?',
+        'Say "Medi" while the app is open and Asha will listen. This uses the microphone while the app is on screen. You can turn it off any time from the mic panel.',
+        [
+          { text: 'Not now', style: 'cancel' },
+          { text: 'Turn on', onPress: function() { toggleWake(true); } },
+        ]
+      );
+    }).catch(function() {});
+  }, [isLoggedIn]);
 
   // ── Start a single recording session (uses global singleton) ─────────────────
   async function startRecording() {
@@ -480,6 +500,7 @@ export default function VoiceAssistant({ navigationRef }) {
         {primeMode && !isRecording && (
           <View style={sty.primeBadge}><Text style={sty.primeBadgeTxt}>PRIME</Text></View>
         )}
+        {wake.listening && !isRecording ? <View style={sty.wakeDot} /> : null}
         <Pressable
           style={[sty.micBtn, isRecording && sty.micBtnRec, primeMode && !isRecording && sty.micBtnPrime]}
           onPress={primeMode ? function() { setVisible(true); } : handleTap}
@@ -560,9 +581,18 @@ export default function VoiceAssistant({ navigationRef }) {
             <View style={sty.row}>
               <View style={{ flex: 1 }}>
                 <Text style={sty.hint}>Say "Medi" to talk</Text>
-                <Text style={[sty.hintSub, { textAlign: 'left' }]}>
-                  {wakeWordAvailable ? 'Works while the app is open' : 'Needs a development build (not Expo Go)'}
+                <Text style={[sty.hintSub, { textAlign: 'left' }, wake.problem ? { color: '#B91C1C' } : null]}>
+                  {!wakeWordAvailable
+                    ? 'Needs the installed MediSync app, not Expo Go'
+                    : wake.problem
+                      ? wake.problem
+                      : !wakeEnabled
+                        ? 'Turn this on, then say "Medi" while the app is open'
+                        : wake.listening
+                          ? '🟢 Listening for "Medi"...'
+                          : 'Starting...'}
                 </Text>
+                {wakeEnabled && wake.heard ? <Text style={[sty.hintSub, { textAlign: 'left' }]}>I heard: "{wake.heard}"</Text> : null}
               </View>
               <Switch value={wakeWordAvailable && wakeEnabled} onValueChange={toggleWake} disabled={!wakeWordAvailable} />
             </View>
@@ -652,6 +682,7 @@ const sty = StyleSheet.create({
       ios: { shadowColor: '#1e40af', shadowOpacity: 0.4, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
     }),
   },
+  wakeDot: { position: 'absolute', top: 2, right: 2, width: 14, height: 14, borderRadius: 7, backgroundColor: '#22C55E', borderWidth: 2, borderColor: '#fff', zIndex: 2, elevation: 10 },
   micBtnRec:   { backgroundColor: '#EF4444' },
   micBtnPrime: { backgroundColor: '#8B5CF6' },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },

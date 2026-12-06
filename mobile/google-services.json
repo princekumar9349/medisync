@@ -1,21 +1,21 @@
 {
   "project_info": {
-    "project_number": "123456789",
-    "project_id": "medisync-mock",
-    "storage_bucket": "medisync-mock.appspot.com"
+    "project_number": "84646725566",
+    "project_id": "medi-f4591",
+    "storage_bucket": "medi-f4591.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:123456789:android:abcdef",
+        "mobilesdk_app_id": "1:84646725566:android:4741e5a171ab1b76989bef",
         "android_client_info": {
-          "package_name": "com.medisync.app"
+          "package_name": "medi.devlinkhub.in"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "MOCK_API_KEY_FOR_EXPO_GO"
+          "current_key": "AIzaSyA6IiW7-WRwq17O2bJChvtoq0hFTK74wGs"
         }
       ],
       "services": {
