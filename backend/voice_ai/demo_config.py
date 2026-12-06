@@ -2,7 +2,7 @@ import os
 from datetime import timedelta
 
 # True if DEMO_MODE is active
-DEMO_MODE = os.getenv("DEMO_MODE", "true").lower() == "true"
+DEMO_MODE = os.getenv("DEMO_MODE", "false").lower() == "true"
 
 def get_escalation_timings():
     """

@@ -122,6 +122,8 @@ Fill in:
 | `TWILIO_*` | Only for phone calls and SMS |
 | `ESP_DEVICE_KEY` | Only for the pill dispenser |
 
+Every setting is explained in [docs/ENV_SETUP.md](../docs/ENV_SETUP.md).
+
 Do not change `MONGO_ROOT_PASSWORD` or `MONGO_APP_PASSWORD` after the first start: the database users are created only once.
 
 Save a copy of `.env` in a password manager. Never put it in git.

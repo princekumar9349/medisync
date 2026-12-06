@@ -44,7 +44,7 @@ conda activate medisync
 python -m pip install -r backend\requirements.txt -r backend\requirements-test.txt
 ```
 
-Copy `backend/.env.example` to `backend/.env` and fill it in. For a native local MongoDB use `MONGO_URI=mongodb://localhost:27017`.
+Copy `backend/.env.example` to `backend/.env` and fill it in (guide: [docs/ENV_SETUP.md](docs/ENV_SETUP.md)). For a native local MongoDB use `MONGO_URI=mongodb://localhost:27017`.
 
 ```powershell
 cd backend; python main.py
