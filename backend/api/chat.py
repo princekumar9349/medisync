@@ -167,7 +167,8 @@ async def chat_audio(
 
     try:
         _, audio_bytes = await validate_upload(file)
-        mime = "audio/mp4" if file.content_type in ("audio/m4a", "audio/mp4") else file.content_type
+        mime = (file.content_type or "").split(";")[0].strip().lower()
+        mime = "audio/mp4" if mime == "audio/m4a" else mime
         transcribed_text = await asyncio.to_thread(transcribe_audio, audio_bytes, mime)
         if not transcribed_text:
             raise HTTPException(status_code=400, detail="Could not detect speech in audio.")

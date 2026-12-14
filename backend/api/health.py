@@ -80,8 +80,8 @@ def readiness_check(response: Response):
         groq_key   = bool(settings.GROQ_API_KEY)
         if gemini_key or groq_key:
             checks["ai_gateway"] = (
-                f"primary={'gemini' if gemini_key else 'none'}, "
-                f"fallback={'groq' if groq_key else 'none'}"
+                f"chat/voice={'groq' if groq_key else 'gemini'}, "
+                f"scan={'gemini' if gemini_key else 'none'}"
             )
         else:
             checks["ai_gateway"] = "degraded (no AI keys configured)"

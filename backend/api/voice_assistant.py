@@ -4,7 +4,7 @@ POST /voice-ai/process
 
 Flow:
   1. Receive audio file from mobile app
-  2. Gemini transcribes and interprets it in one request
+  2. Groq Whisper transcribes it, then Groq answers (Gemini is the backup)
   3. Return structured JSON action to mobile
 """
 
@@ -12,6 +12,7 @@ import asyncio
 import base64
 import os
 import json
+import re
 import logging
 from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, UploadFile, File, Form, Depends, HTTPException
@@ -20,7 +21,7 @@ from pydantic import BaseModel, Field
 
 from services import nurse_voice
 from services.auth_service import get_current_user, require_patient
-from chatbot.llm_client import call_gemini, call_gemini_vision
+from chatbot.llm_client import call_llm, transcribe_audio
 from db.database import get_digital_prescriptions, get_prescriptions
 from core.schemas import TokenData
 from security.rate_limit import RateLimiter
@@ -142,26 +143,37 @@ def _clarify(message: str, transcript: str = "") -> dict:
     }
 
 
+_HINGLISH = re.compile(
+    r"\b(hai|hain|nahi|nahin|kya|kab|kaise|mera|meri|mere|mujhe|dawa|dawai|aaj|kal|abhi|karo|karna|leni|lena|"
+    r"batao|dikhao|kholo|bhejo|ho|raha|rahi|thoda|bahut)\b", re.IGNORECASE)
+
+
+def _reply_language(text: str) -> str:
+    """Say which language to answer in; the model drifts to Hinglish otherwise."""
+    if re.search(r"[\u0900-\u097F]", text):
+        return "Reply in Hindi, in Devanagari script."
+    if _HINGLISH.search(text):
+        return "Reply in simple Hinglish (Hindi written in English letters)."
+    return "Reply in plain English only. Do not use any Hindi words."
+
+
 def _ask_model(user_id: str, history: list, audio: bytes | None = None, mime_type: str = "", text: str = "") -> dict:
-    """One Gemini request with the patient's context; accepts speech or typed text."""
-    prompt = _build_core_ai_prompt(_get_user_medicines(user_id), history, _get_stopped_medicines(user_id))
+    """Speech is transcribed first; then one model call with the patient's context."""
     try:
         if audio is not None:
-            action = call_gemini_vision(
-                prompt + '\n\nThe user\'s words are in the attached audio. Add a "transcript" field with exactly '
-                         'what you heard. If there is no speech, use an empty transcript and action "clarify".',
-                audio, mime_type)
-        else:
-            action = call_gemini(prompt, f"The user says: {text}", temperature=0.4, expect_json=True)
-            if isinstance(action, dict):
-                action["transcript"] = text
+            text = transcribe_audio(audio, mime_type)
+        if not text.strip():
+            return _clarify("Sorry ji, I could not hear you. Could you please say that again?")
+        prompt = _build_core_ai_prompt(_get_user_medicines(user_id), history, _get_stopped_medicines(user_id))
+        action = call_llm(prompt, f"The user says: {text}\n\n{_reply_language(text)}", temperature=0.4, expect_json=True)
     except Exception as e:
         # Only the type and status: exception text can include request details
-        logger.error(f"[VoiceAI] Gemini request failed: {type(e).__name__} "
+        logger.error(f"[VoiceAI] AI request failed: {type(e).__name__} "
                      f"{getattr(getattr(e, 'response', None), 'status_code', '')}")
-        return _clarify("Sorry ji, I cannot connect right now. Please try again in a moment.")
-    if not isinstance(action, dict) or not str(action.get("transcript") or "").strip():
-        return _clarify("Sorry ji, I could not hear you. Could you please say that again?")
+        return _clarify("Sorry ji, I cannot connect right now. Please try again in a moment.", text)
+    if not isinstance(action, dict):
+        return _clarify("Sorry ji, could you please say that again?", text)
+    action["transcript"] = text
     action.setdefault("action", "clarify")
     action.setdefault("response", "")
     logger.info(f"[VoiceAI] Action={action.get('action')} conf={action.get('confidence')}")
@@ -180,7 +192,7 @@ async def process_voice_command(
     MEDISYNC CORE AI Voice Processing Endpoint.
 
     1. Receives audio from mobile app.
-    2. Gemini transcribes and interprets it with the MEDISYNC CORE AI prompt.
+    2. Transcribes it, then answers with the nurse prompt.
     3. Returns structured JSON action for the mobile app to execute.
     """
     user_id = current_user.user_id
@@ -203,7 +215,10 @@ async def process_voice_command(
         raise HTTPException(status_code=400, detail="Empty audio file")
 
     suffix = os.path.splitext(audio.filename or "")[1].lower()
-    mime_type = AUDIO_MIME.get(suffix, "audio/mp4")
+    # Trust the declared type first: an iPhone browser sends MP4 audio in a file named .webm
+    declared = (audio.content_type or "").split(";")[0].strip().lower()
+    declared = "audio/mp4" if declared == "audio/m4a" else declared
+    mime_type = declared if declared in AUDIO_MIME.values() else AUDIO_MIME.get(suffix, "audio/mp4")
 
     return await asyncio.to_thread(_ask_model, user_id, conv_history, audio_bytes, mime_type)
 

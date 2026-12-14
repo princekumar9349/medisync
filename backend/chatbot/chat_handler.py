@@ -1,5 +1,5 @@
 import logging
-from chatbot.llm_client import call_groq
+from chatbot.llm_client import call_llm
 
 logger = logging.getLogger("Medisync.ChatHandler")
 
@@ -10,7 +10,7 @@ def chat_with_gemini(
     language: str = "en",
 ) -> str:
     """
-    Chat handler — uses Groq (llama-3.3-70b) directly.
+    Chat handler — Groq first, Gemini if Groq is unavailable.
     Function named chat_with_gemini for backward compatibility.
     """
     lang_instruction = (
@@ -67,7 +67,7 @@ Guidelines:
 """
 
     try:
-        result = call_groq(
+        result = call_llm(
             system_prompt=system_prompt,
             user_text=question,
             temperature=0.4,
@@ -76,6 +76,6 @@ Guidelines:
         if result:
             return result if isinstance(result, str) else str(result)
     except Exception as e:
-        logger.warning(f"ChatHandler: Groq failed: {e}")
+        logger.warning(f"ChatHandler: both providers failed: {type(e).__name__}")
 
     return "Sorry, I'm having trouble connecting right now. Please try again in a moment."

@@ -43,13 +43,15 @@ async def validate_upload(file: UploadFile) -> tuple[UploadFile, bytes]:
         
     normalized_filename = f"{uuid.uuid4().hex}{original_ext}"
     
-    # Check MIME type
-    if file.content_type not in ALLOWED_MIMES:
+    # Check MIME type, ignoring parameters such as ";codecs=opus" added by browsers
+    content_type = (file.content_type or "").split(";")[0].strip().lower()
+    if content_type not in ALLOWED_MIMES:
         logger.warning(f"Upload rejected: forbidden MIME type {file.content_type}")
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unsupported file format.")
         
     # Check if extension matches MIME
-    if original_ext and original_ext not in ALLOWED_MIMES.get(file.content_type, []):
+    # Audio is exempt: recorders name files loosely, and the audio is only transcribed
+    if original_ext and not content_type.startswith("audio/") and original_ext not in ALLOWED_MIMES[content_type]:
         logger.warning(f"Upload rejected: extension {original_ext} does not match MIME {file.content_type}")
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="File extension does not match content type.")
 
@@ -71,7 +73,7 @@ async def validate_upload(file: UploadFile) -> tuple[UploadFile, bytes]:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Uploaded file is empty.")
 
     # 3. Image Dimension Validation
-    if file.content_type.startswith("image/"):
+    if content_type.startswith("image/"):
         try:
             with Image.open(io.BytesIO(file_bytes)) as img:
                 width, height = img.size

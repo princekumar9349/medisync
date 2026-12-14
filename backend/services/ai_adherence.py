@@ -4,7 +4,7 @@ Handles Smart AI Missed Dose Logic and Adherence optimization.
 """
 from datetime import datetime
 import logging
-from chatbot.llm_client import call_groq
+from chatbot.llm_client import call_llm
 from .emergency import emergency_service
 
 logger = logging.getLogger(__name__)
@@ -27,7 +27,7 @@ async def analyze_missed_dose(patient_profile: dict, medicine_name: str, delay_m
     """
     
     try:
-        result = call_groq(prompt, user_text="", expect_json=False)
+        result = call_llm(prompt, user_text="", expect_json=False)
         response = result if isinstance(result, str) else result.get("text", "")
     except Exception as e:
         logger.error(f"Failed to generate AI missed dose advice: {e}")
@@ -62,7 +62,7 @@ async def generate_smart_schedule(adherence_logs: list, medicines: list) -> str:
     Example: "You usually take your morning medicine late. Should we move your reminder to 9:30 AM?"
     """
     try:
-        result = call_groq(prompt, user_text="", expect_json=False)
+        result = call_llm(prompt, user_text="", expect_json=False)
         return result if isinstance(result, str) else result.get("text", "")
     except Exception:
         return "Your adherence looks good!"
@@ -85,7 +85,7 @@ async def check_drug_interactions(medicines: list) -> str:
     ALWAYS append this disclaimer at the end: "*Disclaimer: Always consult your doctor before making changes to your medication.*"
     """
     try:
-        result = call_groq(prompt, user_text="", expect_json=False)
+        result = call_llm(prompt, user_text="", expect_json=False)
         return result if isinstance(result, str) else result.get("text", "")
     except Exception as e:
         logger.error(f"Failed to check drug interactions: {e}")

@@ -2,3 +2,23 @@
 	encode gzip
 	reverse_proxy api:8080
 }
+
+# Website. Without WEB_DOMAIN this is a placeholder that nothing can reach.
+{$WEB_DOMAIN:http://web-disabled.invalid} {
+	encode gzip
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "microphone=(self), camera=(self), geolocation=(self)"
+		Strict-Transport-Security "max-age=31536000"
+	}
+	# API calls go straight to the backend, so it sees each visitor's own address
+	# (rate limits stay per person) and no CORS setup is needed.
+	handle_path /api/proxy/* {
+		reverse_proxy api:8080
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}

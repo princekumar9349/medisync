@@ -7,6 +7,7 @@ Medication adherence system: a React Native (Expo) mobile app backed by a FastAP
 ```
 medisync/
 ├── mobile/              Mobile app (Expo / React Native)
+├── web/                 Website (Next.js); deploy/WEB_DEPLOYMENT.md
 ├── backend/             API server (FastAPI)
 │   ├── main.py          Entry point
 │   ├── api/             All HTTP and WebSocket routes

@@ -36,22 +36,48 @@ def test_ai_gateway_failover_to_local(mock_groq, mock_gemini, mock_mongo):
     assert breaker.state["groq"]["failures"] > 0
 
 @patch("chatbot.gateway.call_gemini")
-def test_ai_gateway_circuit_breaker_trips(mock_gemini, mock_mongo):
+@patch("chatbot.gateway.call_groq")
+def test_ai_gateway_circuit_breaker_trips(mock_groq, mock_gemini, mock_mongo):
     """
-    Test that consecutive failures trip the circuit breaker.
+    Consecutive Groq failures trip its circuit breaker; Gemini answers meanwhile.
     """
-    mock_gemini.side_effect = Exception("Gemini 500 Internal Error")
-    
-    # Reset
+    mock_groq.side_effect = Exception("Groq 500")
+    mock_gemini.return_value = "Hello from Gemini"
+
+    breaker.state["groq"] = {"failures": 0, "next_retry": 0.0}
     breaker.state["gemini"] = {"failures": 0, "next_retry": 0.0}
-    
-    # Trip it
-    for _ in range(5):
-        AIGateway.generate(
-            system_prompt="You are a medical assistant.",
-            user_text="Hello",
-            expect_json=False
-        )
-        
-    assert not breaker.is_available("gemini")
-    assert breaker.state["gemini"]["failures"] >= breaker.threshold
+
+    from chatbot.cache import cache
+    for i in range(5):
+        cache._store.clear()
+        assert AIGateway.generate(system_prompt="You are a medical assistant.", user_text=f"Hello {i}") == "Hello from Gemini"
+
+    assert not breaker.is_available("groq")
+    assert breaker.state["groq"]["failures"] >= breaker.threshold
+
+
+def test_groq_is_first_and_gemini_is_the_backup():
+    from chatbot import llm_client
+
+    with patch.object(llm_client, "call_groq", return_value="groq") as groq, \
+         patch.object(llm_client, "call_gemini", return_value="gemini") as gemini:
+        assert llm_client.call_llm("s", "u") == "groq"
+        assert not gemini.called
+        groq.side_effect = TimeoutError()
+        assert llm_client.call_llm("s", "u") == "gemini"
+
+
+def test_scan_moves_to_the_next_model_when_one_is_closed():
+    from unittest.mock import MagicMock
+    from chatbot import llm_client
+
+    closed = MagicMock()
+    closed.raise_for_status.side_effect = RuntimeError("404")
+    working = MagicMock()
+    working.json.return_value = {"candidates": [{"content": {"parts": [{"text": '{"medicines": []}'}]}}]}
+
+    with patch.object(llm_client, "GEMINI_API_KEY", "k"), \
+         patch.object(llm_client, "GEMINI_SCAN_MODELS", ["closed", "working"]), \
+         patch.object(llm_client, "post_with_retry", side_effect=[closed, working]) as post:
+        assert llm_client.call_gemini_scan("p", [b"img"]) == {"medicines": []}
+        assert "working" in post.call_args_list[1].args[0]

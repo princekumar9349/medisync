@@ -1,45 +1,16 @@
-import base64
-import json
-import requests
 import logging
 from typing import List, Optional
-from chatbot.llm_client import GEMINI_API_KEY, GEMINI_SCAN_MODEL, _clean_json, gemini_url, post_with_retry
+
+from chatbot.llm_client import call_gemini_scan
 from ocr.prompt import GEMINI_OCR_SYSTEM_PROMPT
 
 logger = logging.getLogger("Medisync.OCR.Vision")
 
+
 def extract_prescription(images_bytes: List[bytes], mime_type: str = "image/jpeg") -> Optional[dict]:
-    """
-    Calls Gemini Vision with the strict OCR prompt and one or multiple images.
-    Gemini 1.5/2.5 supports multiple images in a single payload.
-    """
-    if not GEMINI_API_KEY:
-        logger.error("GEMINI_API_KEY is missing")
-        raise ValueError("GEMINI_API_KEY missing")
-
-    
-    parts = [{"text": GEMINI_OCR_SYSTEM_PROMPT}]
-    
-    for img_bytes in images_bytes:
-        img_b64 = base64.b64encode(img_bytes).decode("utf-8")
-        parts.append({"inlineData": {"mimeType": mime_type, "data": img_b64}})
-        
-    payload = {
-        "contents": [{"parts": parts}],
-        "generationConfig": {
-            "temperature": 0.0, # Zero hallucination
-            "maxOutputTokens": 2048, 
-            "responseMimeType": "application/json"
-        },
-    }
-
+    """Read one or more prescription photos. Returns None when no model could."""
     try:
-        resp = post_with_retry(gemini_url(GEMINI_SCAN_MODEL), payload, timeout=60)
-        resp.raise_for_status()
-        data = resp.json()
-        raw_content = data["candidates"][0]["content"]["parts"][0]["text"]
-        
-        return json.loads(_clean_json(raw_content))
+        return call_gemini_scan(GEMINI_OCR_SYSTEM_PROMPT, images_bytes, mime_type)
     except Exception as e:
-        logger.error(f"Gemini Vision API error during OCR: {e}")
+        logger.error(f"Prescription scan failed: {type(e).__name__}")
         return None

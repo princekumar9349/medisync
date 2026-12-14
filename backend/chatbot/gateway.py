@@ -8,8 +8,7 @@ from chatbot.circuit_breaker import breaker
 from chatbot.llm_client import (
     call_gemini,
     call_groq,
-    call_gemini_vision,
-    GEMINI_SCAN_MODEL,
+    call_gemini_scan,
 )
 from chatbot.local_fallback import get_fallback_response
 
@@ -21,7 +20,7 @@ class AIGateway:
     Responsible for:
       - Cache resolution
       - Soft circuit-breaking & Throttling
-      - Multi-provider failover (Gemini -> Groq -> Local Fallback)
+      - Multi-provider failover (Groq -> Gemini -> Local Fallback; scans use Gemini)
       - Graceful degradation
       - Observability tracking
     """
@@ -67,41 +66,29 @@ class AIGateway:
             cls._log_metrics("CACHE", True, False, start_time, category)
             return cached_res
 
-        # ─── 2. Primary Provider (Gemini) ─────────────────────────────────────
-        if breaker.is_available("gemini"):
+        # ─── 2. Providers, in order. Groq has no scanning model, so vision is Gemini only ──
+        if is_vision and image_bytes:
+            providers = [("gemini", lambda: call_gemini_scan(system_prompt, [image_bytes], mime_type))]
+        else:
+            providers = [
+                ("groq", lambda: call_groq(system_prompt, user_text, temperature=temperature, expect_json=expect_json)),
+                ("gemini", lambda: call_gemini(system_prompt, user_text, temperature=temperature, expect_json=expect_json)),
+            ]
+
+        for position, (name, call) in enumerate(providers):
+            if not breaker.is_available(name):
+                continue
             try:
-                if is_vision and image_bytes:
-                    res = call_gemini_vision(system_prompt, image_bytes, mime_type, model=GEMINI_SCAN_MODEL)
-                else:
-                    res = call_gemini(system_prompt, user_text, temperature=temperature, expect_json=expect_json)
-                
+                res = call()
                 if res:
-                    breaker.record_success("gemini")
+                    breaker.record_success(name)
                     cache.set(cache_k, res, category)
-                    cls._log_metrics("GEMINI", False, False, start_time, category)
+                    cls._log_metrics(name.upper(), False, position > 0, start_time, category)
                     return res
-                else:
-                    # Empty response means provider failed internally (e.g. 500)
-                    breaker.record_failure("gemini")
+                breaker.record_failure(name)
             except Exception as e:
-                logger.warning(f"Gateway: Gemini failed with exception: {e}")
-                breaker.record_failure("gemini")
-        
-        # ─── 3. Fallback Provider (Groq) ──────────────────────────────────────
-        # Vision requests cannot fallback to Groq text model (we need a multimodal fallback for that).
-        if not is_vision and breaker.is_available("groq"):
-            try:
-                res = call_groq(system_prompt, user_text, temperature=temperature, expect_json=expect_json)
-                if res:
-                    breaker.record_success("groq")
-                    cache.set(cache_k, res, category)
-                    cls._log_metrics("GROQ", False, True, start_time, category)
-                    return res
-                else:
-                    breaker.record_failure("groq")
-            except Exception as e:
-                logger.warning(f"Gateway: Groq failed with exception: {e}")
-                breaker.record_failure("groq")
+                logger.warning(f"Gateway: {name} failed: {type(e).__name__}")
+                breaker.record_failure(name)
 
         # ─── 4. Emergency Local Templates (Offline/Degraded Mode) ─────────────
         logger.error("Gateway: ALL LLM PROVIDERS FAILED. Routing to Local Fallback Mode.")

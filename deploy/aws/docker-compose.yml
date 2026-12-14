@@ -41,6 +41,19 @@ services:
       - ./secrets:/app/firebase:ro
     logging: *logging
 
+  # Website. Off until .env has COMPOSE_PROFILES=web and WEB_DOMAIN.
+  web:
+    profiles: ["web"]
+    build:
+      context: ../../web
+      args:
+        NEXT_PUBLIC_API_URL: https://${DOMAIN}
+    restart: always
+    depends_on: [api]
+    environment:
+      BACKEND_API_URL: http://api:8080
+    logging: *logging
+
   caddy:
     image: caddy:2
     restart: always
@@ -48,6 +61,7 @@ services:
     ports: ["80:80", "443:443"]
     environment:
       DOMAIN: ${DOMAIN:?set in .env}
+      WEB_DOMAIN: ${WEB_DOMAIN:-http://web-disabled.invalid}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data

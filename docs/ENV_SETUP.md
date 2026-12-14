@@ -75,15 +75,17 @@ cd backend; python main.py
 
 ### AI models
 
-Google closes specific model names (such as `gemini-2.5-flash`) to new accounts, which then get a `404`. The defaults below are Google's always-current names, so they keep working. Change them only if Google retires one.
+**Groq** answers chat and voice (fast); **Gemini** reads prescription photos, speaks the nurse voice and is the backup when Groq fails. Set both keys. Get a Groq key at https://console.groq.com/keys.
 
 | Setting | Default | Used for |
 |---|---|---|
-| `GEMINI_MODEL` | `gemini-flash-lite-latest` | Chat and voice (fast, about 1 second) |
-| `GEMINI_SCAN_MODEL` | `gemini-flash-latest` | Prescription photos (slower but more accurate) |
+| `GROQ_API_KEY` | empty | Chat and voice |
+| `GROQ_MODEL` | `openai/gpt-oss-120b` | Chat and voice replies |
+| `GROQ_STT_MODEL` | `whisper-large-v3` | Speech to text |
+| `GEMINI_SCAN_MODELS` | `gemini-3.1-flash-lite,gemini-3.5-flash-lite,gemini-flash-lite-latest` | Prescription photos, tried in this order |
+| `GEMINI_MODEL` | `gemini-flash-lite-latest` | Backup for chat and voice |
 
-If chat or voice suddenly fails with `404`, check the model list for your key:
-`sudo docker compose exec api python -c "import os,requests; r=requests.get('https://generativelanguage.googleapis.com/v1beta/models',headers={'x-goog-api-key':os.environ['GEMINI_API_KEY']}); print([m['name'] for m in r.json()['models']])"`
+Providers retire model names now and then. If something stops with `404`, set the matching line to a model your key lists.
 
 ### Email, for "forgot password"
 
@@ -123,7 +125,6 @@ If Twilio is not set up, calls and SMS are only simulated in the log.
 |---|---|---|
 | `NURSE_VOICE` | `Sulafat` | The voice Nurse Asha uses |
 | `GEMINI_TTS_MODEL` | `gemini-2.5-flash-preview-tts` | The speech model. Change only if Google retires it |
-| `GROQ_API_KEY` | empty | Not needed now. Safe to leave empty |
 
 ### Security switches
 
