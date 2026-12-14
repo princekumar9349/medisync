@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, Alert, TouchableOpacity } from 'react-native';
+import { View, Alert, TouchableOpacity } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { rxIssue, rxGetMedicines } from '../../services/rxApi';
 import DateField from './DateField';
 import MedicineFields, { toForm, toPayload, medicineProblem } from './MedicineFields';
 import { Screen, Card, Button, Field, Chip, ui } from './RxUI';
 import { COLORS } from '../../theme';
+import { Text } from '../../components/Text';
 
 const VITALS = [['blood_pressure', 'BP'], ['pulse', 'Pulse'], ['temperature', 'Temp'], ['weight', 'Weight'], ['spo2', 'SpO2']];
 function validate(form, medicines) {

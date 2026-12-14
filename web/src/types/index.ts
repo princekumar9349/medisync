@@ -43,6 +43,8 @@ export interface UserProfile {
   availability_status?: 'available' | 'busy' | 'emergency_only' | 'offline';
   emergency_available?: boolean;
   consultation_timings?: string | null;
+  verification_pending?: boolean;
+  self_assign_enabled?: boolean;
 }
 
 export interface CaretakerContext {
@@ -275,6 +277,18 @@ export interface DoctorPatientDetail {
   recommendations: string[];
 }
 
+export interface LinkedDoctor {
+  id: string;
+  doctor_code: string;
+  name: string;
+  specialization: string;
+  clinic_name: string;
+  clinic_address: string;
+  consultation_timings: string;
+  availability_status: string;
+  verified: boolean;
+}
+
 export interface EmergencyRecord {
   id: string;
   emergency_id?: string;
@@ -305,14 +319,16 @@ export interface AppNotification {
 
 export interface NotificationPreferences {
   medicine_reminders: boolean;
-  missed_dose_alerts: boolean;
   doctor_messages: boolean;
-  ai_insights: boolean;
+  caretaker_alerts: boolean;
+  ai_warnings: boolean;
+  daily_summary: boolean;
   emergency_alerts: boolean;
-  caretaker_updates: boolean;
-  silent_hours_enabled: boolean;
+  vibration: boolean;
+  critical_only_mode: boolean;
   silent_hours_start: string;
   silent_hours_end: string;
+  reminder_frequency_minutes?: number;
   patient_summary_time?: string;
   doctor_summary_time?: string;
   caretaker_summary_time?: string;
@@ -366,14 +382,11 @@ export interface DigitalRx {
   advice?: string;
   follow_up_date?: string | null;
   doctor: {
-    id?: string;
     name: string;
-    qualification?: string;
-    registration_number?: string;
-    clinic_name?: string;
-    clinic_address?: string;
-    clinic_phone?: string;
+    specialization?: string;
   };
+  template?: Partial<RxTemplate>;
+  signed?: boolean;
   patient: {
     id?: string;
     name: string;

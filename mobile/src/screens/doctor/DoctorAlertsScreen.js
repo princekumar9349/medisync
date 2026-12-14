@@ -1,15 +1,17 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, StatusBar, Animated, Platform, Alert } from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, StatusBar, Animated, Platform, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { apiBroadcastAlert } from '../../services/api';
+import { bd, bg, fg, solid } from '../../palette';
+import { Text, TextInput } from '../../components/Text';
 
-const C = { bg:'#F0F4F8', surface:'#FFF', primary:'#0A4A6E', accent:'#0EA5E9', emerald:'#10B981', amber:'#F59E0B', red:'#EF4444', slate:'#64748B', dark:'#0F172A', border:'#E2E8F0' };
+const C = { bg:bg('#F0F4F8'), surface:bg('#FFF'), primary:solid('#0A4A6E'), accent:solid('#0EA5E9'), emerald:solid('#10B981'), amber:solid('#F59E0B'), red:solid('#EF4444'), slate:fg('#64748B'), dark:fg('#0F172A'), border:bd('#E2E8F0') };
 
 const SEVERITIES = [
-  { id:'info',    label:'INFO',     icon:'information-circle', color:'#0EA5E9', bg:'#EFF6FF' },
-  { id:'warning', label:'WARNING',  icon:'warning',            color:'#F59E0B', bg:'#FFFBEB' },
-  { id:'urgent',  label:'URGENT',   icon:'alert-circle',       color:'#EF4444', bg:'#FEF2F2' },
+  { id:'info',    label:'INFO',     icon:'information-circle', color:fg('#0EA5E9'), bg:bg('#EFF6FF') },
+  { id:'warning', label:'WARNING',  icon:'warning',            color:fg('#F59E0B'), bg:bg('#FFFBEB') },
+  { id:'urgent',  label:'URGENT',   icon:'alert-circle',       color:fg('#EF4444'), bg:bg('#FEF2F2') },
 ];
 
 function SeverityBtn({ cfg, selected, onPress }) {
@@ -20,8 +22,8 @@ function SeverityBtn({ cfg, selected, onPress }) {
       onPress={() => { Animated.sequence([Animated.timing(scale,{toValue:0.92,duration:80,useNativeDriver:true}),Animated.timing(scale,{toValue:1,duration:80,useNativeDriver:true})]).start(); onPress(); }}
       activeOpacity={0.85}
     >
-      <Ionicons name={cfg.icon} size={26} color={selected?cfg.color:'#94A3B8'} />
-      <Text style={[s.sevLabel, { color:selected?cfg.color:'#94A3B8' }]}>{cfg.label}</Text>
+      <Ionicons name={cfg.icon} size={26} color={selected?cfg.color:fg('#94A3B8')} />
+      <Text style={[s.sevLabel, { color:selected?cfg.color:fg('#94A3B8') }]}>{cfg.label}</Text>
     </TouchableOpacity>
   );
 }
@@ -112,10 +114,10 @@ export default function DoctorAlertsScreen() {
               onPress={sendAlert}
               activeOpacity={0.85}
             >
-              {sending ? <ActivityIndicator color="#FFF" /> : (
+              {sending ? <ActivityIndicator color={fg('#FFF')} /> : (
                 <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
                   <Text style={s.sendBtnText}>Send Alert</Text>
-                  <Ionicons name="send" size={18} color="#FFF" />
+                  <Ionicons name="send" size={18} color={fg('#FFF')} />
                 </View>
               )}
             </TouchableOpacity>
@@ -126,7 +128,7 @@ export default function DoctorAlertsScreen() {
         <Text style={s.logTitle}>Recent Transmissions</Text>
         {log.length === 0 ? (
           <View style={s.emptyLog}>
-            <Ionicons name="megaphone-outline" size={40} color="#CBD5E1" />
+            <Ionicons name="megaphone-outline" size={40} color={fg('#CBD5E1')} />
             <Text style={s.emptyLogText}>No alerts sent yet</Text>
           </View>
         ) : log.map(a => {
@@ -156,7 +158,7 @@ const s = StyleSheet.create({
   header:{ backgroundColor:C.surface, paddingTop:Platform.OS==='ios'?56:48, paddingHorizontal:22, paddingBottom:14, borderBottomWidth:1, borderBottomColor:C.border },
   headerTop:{ flexDirection:'row', alignItems:'center', marginBottom:16 },
   docAvatar:{ width:48, height:48, borderRadius:24, backgroundColor:C.primary, alignItems:'center', justifyContent:'center' },
-  docAvatarTxt:{ color:'#FFF', fontSize:18, fontWeight:'900' },
+  docAvatarTxt:{ color:fg('#FFF'), fontSize:18, fontWeight:'900' },
   headerGreet:{ fontSize:12, color:C.slate, fontWeight:'600' },
   headerName:{ fontSize:18, color:C.dark, fontWeight:'800' },
   pageTitle:{ fontSize:30, fontWeight:'900', color:C.dark, letterSpacing:-0.5, marginBottom:2 },
@@ -165,18 +167,18 @@ const s = StyleSheet.create({
   card:{ backgroundColor:C.surface, borderRadius:22, padding:22, marginBottom:24, shadowColor:'#0A4A6E', shadowOffset:{width:0,height:4}, shadowOpacity:0.08, shadowRadius:12, elevation:4 },
   sectionTitle:{ fontSize:13, fontWeight:'800', color:C.dark, marginBottom:14, textTransform:'uppercase', letterSpacing:0.5 },
   sevRow:{ flexDirection:'row', gap:10, marginBottom:22 },
-  sevBtn:{ flex:1, alignItems:'center', paddingVertical:14, borderRadius:16, borderWidth:1.5, borderColor:C.border, backgroundColor:'#F8FAFC', gap:8 },
+  sevBtn:{ flex:1, alignItems:'center', paddingVertical:14, borderRadius:16, borderWidth:1.5, borderColor:C.border, backgroundColor:bg('#F8FAFC'), gap:8 },
   sevLabel:{ fontSize:11, fontWeight:'800', letterSpacing:0.5 },
   msgHeader:{ flexDirection:'row', justifyContent:'space-between', alignItems:'center' },
   charCount:{ fontSize:12, fontWeight:'600', color:C.slate, marginBottom:14 },
-  inputWrap:{ borderWidth:1.5, borderColor:C.border, borderRadius:16, backgroundColor:'#F8FAFC', marginBottom:20 },
+  inputWrap:{ borderWidth:1.5, borderColor:C.border, borderRadius:16, backgroundColor:bg('#F8FAFC'), marginBottom:20 },
   msgInput:{ padding:16, fontSize:15, color:C.dark, minHeight:130, textAlignVertical:'top', fontWeight:'500' },
-  errorBox:{ flexDirection:'row', alignItems:'center', gap:8, backgroundColor:'#FEF2F2', borderWidth:1, borderColor:'#FECACA', borderRadius:14, padding:13, marginBottom:16 },
+  errorBox:{ flexDirection:'row', alignItems:'center', gap:8, backgroundColor:bg('#FEF2F2'), borderWidth:1, borderColor:bd('#FECACA'), borderRadius:14, padding:13, marginBottom:16 },
   errorText:{ color:C.red, fontSize:13, fontWeight:'700', flex:1 },
-  sentBox:{ flexDirection:'row', alignItems:'center', justifyContent:'center', gap:10, backgroundColor:'#ECFDF5', borderWidth:1, borderColor:'#A7F3D0', borderRadius:16, paddingVertical:16 },
+  sentBox:{ flexDirection:'row', alignItems:'center', justifyContent:'center', gap:10, backgroundColor:bg('#ECFDF5'), borderWidth:1, borderColor:bd('#A7F3D0'), borderRadius:16, paddingVertical:16 },
   sentText:{ color:C.dark, fontSize:15, fontWeight:'800' },
   sendBtn:{ borderRadius:16, paddingVertical:17, alignItems:'center', justifyContent:'center' },
-  sendBtnText:{ color:'#FFF', fontSize:16, fontWeight:'800' },
+  sendBtnText:{ color:fg('#FFF'), fontSize:16, fontWeight:'800' },
   logTitle:{ fontSize:14, fontWeight:'800', color:C.slate, textTransform:'uppercase', letterSpacing:0.5, marginBottom:12 },
   logCard:{ flexDirection:'row', alignItems:'flex-start', gap:12, backgroundColor:C.surface, borderRadius:18, padding:14, marginBottom:10, borderLeftWidth:4, shadowColor:'#000', shadowOffset:{width:0,height:2}, shadowOpacity:0.04, shadowRadius:6, elevation:2 },
   logIcon:{ width:40, height:40, borderRadius:12, alignItems:'center', justifyContent:'center' },
@@ -184,5 +186,5 @@ const s = StyleSheet.create({
   logTime:{ fontSize:11, color:C.slate, fontWeight:'600' },
   logMsg:{ fontSize:13, color:C.dark, fontWeight:'500', lineHeight:18 },
   emptyLog:{ alignItems:'center', paddingVertical:40, gap:10 },
-  emptyLogText:{ fontSize:14, color:'#94A3B8', fontWeight:'500' },
+  emptyLogText:{ fontSize:14, color:fg('#94A3B8'), fontWeight:'500' },
 });

@@ -11,7 +11,7 @@ import RxViewScreen from '../screens/rx/RxViewScreen';
 import RxComposeScreen from '../screens/rx/RxComposeScreen';
 import RxTemplateScreen from '../screens/rx/RxTemplateScreen';
 import React from 'react';
-import { View, ActivityIndicator, StyleSheet, TouchableOpacity, Platform, Text, Image } from 'react-native';
+import { View, ActivityIndicator, StyleSheet, TouchableOpacity, Platform, Image } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator, BottomTabBarHeightCallbackContext } from '@react-navigation/bottom-tabs';
@@ -63,6 +63,8 @@ import DoctorPatientDetailScreen from '../screens/doctor/DoctorPatientDetailScre
 import DoctorSearchScreen        from '../screens/doctor/DoctorSearchScreen';
 import DoctorProfileScreen       from '../screens/doctor/DoctorProfileScreen';
 import DoctorPatientChatScreen   from '../screens/doctor/DoctorPatientChatScreen';
+import { bd, bg, fg, solid, isDark } from '../palette';
+import { Text } from '../components/Text';
 
 const Stack = createNativeStackNavigator();
 const Tab   = createBottomTabNavigator();
@@ -86,7 +88,7 @@ function FloatingTabBar({ state, descriptors, navigation }) {
   };
 
   const containerClass = `absolute bottom-0 left-0 right-0 px-4 ${Platform.OS === 'ios' ? 'pb-8' : 'pb-4'} pt-2 bg-transparent`;
-  const barClass = `flex-row items-center rounded-full px-2 py-3 shadow-lg elevation-xl ${isHighContrast ? 'bg-white border-2 border-black' : 'bg-white/90 border border-white/40'}`;
+  const barClass = `flex-row items-center rounded-full px-2 py-3 shadow-lg elevation-xl ${isHighContrast ? 'bg-white border-2 border-black' : isDark ? 'bg-[#191f2e] border border-[#2c354a]' : 'bg-white/90 border border-white/40'}`;
   const iconSize = isElderlyMode ? 28 : 24;
 
   if (keyboardTop !== null) return null;
@@ -109,7 +111,7 @@ function FloatingTabBar({ state, descriptors, navigation }) {
 
           if (isScan) return (
             <TouchableOpacity key={route.key} onPress={onPress} className="flex-1 items-center justify-center -mt-6" activeOpacity={0.85}>
-              <View className={`rounded-full items-center justify-center border-4 border-white shadow-md ${isElderlyMode ? 'w-16 h-16' : 'w-14 h-14'} ${isHighContrast ? 'bg-black' : 'bg-teal-600'}`}>
+              <View className={`rounded-full items-center justify-center border-4 ${isDark ? 'border-[#191f2e]' : 'border-white'} shadow-md ${isElderlyMode ? 'w-16 h-16' : 'w-14 h-14'} ${isHighContrast ? 'bg-black' : 'bg-[#7889b9]'}`}>
                 <Ionicons name="scan" size={iconSize + 4} color={COLORS.white} />
               </View>
             </TouchableOpacity>
@@ -120,12 +122,12 @@ function FloatingTabBar({ state, descriptors, navigation }) {
             <TouchableOpacity key={route.key} onPress={onPress} className="flex-1 items-center justify-center py-1 relative" activeOpacity={0.75}>
               {route.name === 'Chat' && unread > 0 && (
                 <View style={{ position: 'absolute', top: 0, right: '26%', minWidth: 18, height: 18, borderRadius: 9, backgroundColor: COLORS.red500, alignItems: 'center', justifyContent: 'center', zIndex: 1 }}>
-                  <Text style={{ color: '#fff', fontSize: 10, fontWeight: '800' }}>{unread > 99 ? '99+' : unread}</Text>
+                  <Text style={{ color: fg('#fff'), fontSize: 10, fontWeight: '800' }}>{unread > 99 ? '99+' : unread}</Text>
                 </View>
               )}
-              {isFocused && <View className={`absolute -top-1 w-8 h-1 rounded-full ${isHighContrast ? 'bg-black' : 'bg-teal-600'}`} />}
+              {isFocused && <View className={`absolute -top-1 w-8 h-1 rounded-full ${isHighContrast ? 'bg-black' : 'bg-[#7889b9]'}`} />}
               <Ionicons name={isFocused ? icons[0] : icons[1]} size={iconSize} color={isFocused ? (isHighContrast ? COLORS.black : COLORS.brand600) : COLORS.slate400} />
-              <Text className={`${isElderlyMode ? 'text-xs mt-1' : 'text-[10px] mt-0.5'} ${isFocused ? (isHighContrast ? 'text-black font-extrabold' : 'text-teal-700 font-bold') : 'text-gray-500 font-medium'}`} numberOfLines={1}>
+              <Text className={`${isElderlyMode ? 'text-xs mt-1' : 'text-[10px] mt-0.5'} ${isFocused ? (isHighContrast ? 'text-black font-extrabold' : 'text-[#7889b9] font-bold') : 'text-gray-500 font-medium'}`} numberOfLines={1}>
                 {TAB_LABELS[route.name]}
               </Text>
             </TouchableOpacity>
@@ -181,7 +183,7 @@ function DoctorPatientsStack() {
 
 // ─── Doctor Tab Bar ───────────────────────────────────────────────────────────
 function DoctorTabs() {
-  const TAB_BG = '#0A4A6E';
+  const TAB_BG = bg('#0A4A6E');
   const { unread } = useRealtime();
   return (
     <Tab.Navigator
@@ -196,7 +198,7 @@ function DoctorTabs() {
           };
           return <Ionicons name={icons[route.name] || 'ellipse'} size={22} color={color} />;
         },
-        tabBarActiveTintColor: '#38BDF8',
+        tabBarActiveTintColor: fg('#38BDF8'),
         tabBarInactiveTintColor: 'rgba(255,255,255,0.45)',
         tabBarStyle: {
           backgroundColor: TAB_BG,
@@ -314,19 +316,19 @@ export default function AppNavigator({ navigationRef, onReady }) {
   const navTheme = isHighContrast ? {
     dark: true,
     colors: {
-      primary:      '#00FFCC',
-      background:   '#000000',
-      card:         '#111111',
-      text:         '#FFFFFF',
-      border:       '#444444',
-      notification: '#FF4444',
+      primary:      solid('#00FFCC'),
+      background:   bg('#000000'),
+      card:         bg('#111111'),
+      text:         fg('#FFFFFF'),
+      border:       bd('#444444'),
+      notification: solid('#FF4444'),
     },
   } : {
-    dark: false,
+    dark: isDark,
     colors: {
       primary:      COLORS.brand600,
-      background:   '#F8FAFC',
-      card:         COLORS.white,
+      background:   bg('#F8FAFC'),
+      card:         COLORS.surface,
       text:         COLORS.slate800,
       border:       COLORS.border,
       notification: COLORS.red500,
@@ -356,7 +358,7 @@ export default function AppNavigator({ navigationRef, onReady }) {
 }
 
 const styles = StyleSheet.create({
-  loader: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.white },
+  loader: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.surface },
   loaderIcon: { width: 60, height: 60, borderRadius: 18, backgroundColor: COLORS.brand600, alignItems: 'center', justifyContent: 'center' },
   loaderText: { marginTop: 12, fontSize: 13, color: COLORS.slate400, fontWeight: FONTS.medium },
 });

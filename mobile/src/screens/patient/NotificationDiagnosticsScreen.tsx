@@ -1,7 +1,13 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  RefreshControl, Platform, ActivityIndicator, Alert,
+  View,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  RefreshControl,
+  Platform,
+  ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,6 +17,8 @@ import * as Device from 'expo-device';
 import { COLORS, FONTS, SHADOW, SPACING, RADIUS, SEMANTIC } from '../../theme';
 import NotificationService from '../../services/NotificationService';
 import { apiSendTestPush } from '../../services/api';
+import { bd, bg, fg, solid } from '../../palette';
+import { Text } from '../../components/Text';
 
 // ─── Status Row ───────────────────────────────────────────────────────────────
 function StatusRow({ icon, label, desc, status, onFix }: any) {
@@ -38,7 +46,7 @@ function StatusRow({ icon, label, desc, status, onFix }: any) {
 // ─── Test Result Card ─────────────────────────────────────────────────────────
 function TestResult({ name, ok, error }: any) {
   return (
-    <View style={[s.resultRow, { backgroundColor: ok ? '#F0FDF4' : '#FFF1F2' }]}>
+    <View style={[s.resultRow, { backgroundColor: ok ? bg('#F0FDF4') : bg('#FFF1F2') }]}>
       <Ionicons name={ok ? 'checkmark-circle' : 'close-circle'} size={16} color={ok ? SEMANTIC.success : SEMANTIC.danger} />
       <View style={{ flex: 1 }}>
         <Text style={[s.resultName, { color: ok ? SEMANTIC.success : SEMANTIC.danger }]}>{name}</Text>
@@ -157,9 +165,9 @@ export default function NotificationDiagnosticsScreen({ navigation }: any) {
         showsVerticalScrollIndicator={false}
       >
         {/* Overall Status Banner */}
-        <View style={[s.banner, { backgroundColor: allGood ? '#F0FDF4' : '#FFF7ED', borderColor: allGood ? '#86EFAC' : '#FCD34D' }]}>
+        <View style={[s.banner, { backgroundColor: allGood ? bg('#F0FDF4') : bg('#FFF7ED'), borderColor: allGood ? bd('#86EFAC') : bd('#FCD34D') }]}>
           <Ionicons name={allGood ? 'shield-checkmark' : 'warning'} size={20} color={allGood ? SEMANTIC.success : SEMANTIC.warning} />
-          <Text style={[s.bannerTxt, { color: allGood ? SEMANTIC.success : '#92400E' }]}>
+          <Text style={[s.bannerTxt, { color: allGood ? SEMANTIC.success : solid('#92400E') }]}>
             {allGood
               ? 'All systems operational — notifications should work reliably.'
               : 'One or more issues detected. Fix them below for reliable alerts.'}
@@ -203,7 +211,7 @@ export default function NotificationDiagnosticsScreen({ navigation }: any) {
             {/* OEM Guide */}
             <View style={s.oemBox}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                <Ionicons name="phone-portrait" size={16} color="#1E40AF" />
+                <Ionicons name="phone-portrait" size={16} color={fg('#1E40AF')} />
                 <Text style={s.oemTitle}>Fix Missing Alerts on {guidance.brand}</Text>
               </View>
               {guidance.steps.map((step, i) => (
@@ -250,7 +258,7 @@ export default function NotificationDiagnosticsScreen({ navigation }: any) {
         <Text style={s.helpText}>
           Sends a real FCM push via the backend to simulate a doctor message notification. Tests the full server → device pipeline.
         </Text>
-        <TouchableOpacity style={[s.testBtn, { backgroundColor: '#4338CA' }]} onPress={onAutoMessageTest} disabled={autoMsgTesting} activeOpacity={0.85}>
+        <TouchableOpacity style={[s.testBtn, { backgroundColor: bg('#4338CA') }]} onPress={onAutoMessageTest} disabled={autoMsgTesting} activeOpacity={0.85}>
           {autoMsgTesting
             ? <ActivityIndicator size="small" color={COLORS.white} />
             : <Ionicons name="chatbubble-ellipses" size={18} color={COLORS.white} />}
@@ -259,8 +267,8 @@ export default function NotificationDiagnosticsScreen({ navigation }: any) {
 
         {autoMsgResult && (
           <View style={[s.resultsBox, {
-            backgroundColor: autoMsgResult.startsWith('✅') ? '#F0FDF4' : '#FFF1F2',
-            borderColor: autoMsgResult.startsWith('✅') ? '#86EFAC' : '#FCA5A5',
+            backgroundColor: autoMsgResult.startsWith('✅') ? bg('#F0FDF4') : bg('#FFF1F2'),
+            borderColor: autoMsgResult.startsWith('✅') ? bd('#86EFAC') : bd('#FCA5A5'),
           }]}>
             <Text style={{ color: autoMsgResult.startsWith('✅') ? SEMANTIC.success : SEMANTIC.danger, fontSize: 13, fontWeight: '700' }}>
               {autoMsgResult}
@@ -276,7 +284,7 @@ export default function NotificationDiagnosticsScreen({ navigation }: any) {
 
 const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.bgLight },
-  header:    { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 14, backgroundColor: COLORS.white, borderBottomWidth: 1, borderColor: COLORS.border },
+  header:    { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 14, backgroundColor: COLORS.surface, borderBottomWidth: 1, borderColor: COLORS.border },
   backBtn:   { width: 40, height: 40, borderRadius: 20, backgroundColor: COLORS.slate100, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontSize: 17, fontWeight: FONTS.bold, color: COLORS.slate800 },
   scroll:    { padding: SPACING.lg, paddingBottom: 60 },
@@ -287,7 +295,7 @@ const s = StyleSheet.create({
   sectionTitle: { fontSize: 13, fontWeight: FONTS.bold, color: COLORS.brand700, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: SPACING.lg, marginBottom: SPACING.sm },
   helpText:     { fontSize: 13, color: COLORS.slate500, marginBottom: SPACING.md, lineHeight: 19 },
 
-  card:    { backgroundColor: COLORS.white, borderRadius: RADIUS.lg, padding: SPACING.md, borderWidth: 1, borderColor: COLORS.border, ...Platform.select({ android: { elevation: 2 }, ios: { shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } } }) },
+  card:    { backgroundColor: COLORS.surface, borderRadius: RADIUS.lg, padding: SPACING.md, borderWidth: 1, borderColor: COLORS.border, ...Platform.select({ android: { elevation: 2 }, ios: { shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } } }) },
   divider: { height: 1, backgroundColor: COLORS.border, marginVertical: SPACING.sm },
 
   statusRow:     { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 },
@@ -298,10 +306,10 @@ const s = StyleSheet.create({
   fixBtn:        { paddingHorizontal: 10, paddingVertical: 5, borderRadius: RADIUS.full, borderWidth: 1, marginLeft: 4 },
   fixBtnTxt:     { fontSize: 11, fontWeight: FONTS.bold },
 
-  oemBox:   { marginTop: SPACING.md, backgroundColor: '#EFF6FF', borderRadius: RADIUS.lg, padding: SPACING.lg, borderWidth: 1, borderColor: '#BFDBFE' },
-  oemTitle: { fontSize: 13, fontWeight: FONTS.bold, color: '#1E3A8A' },
-  oemStep:  { fontSize: 12, color: '#1D4ED8', marginTop: 5, lineHeight: 18 },
-  oemBtn:   { marginTop: 12, backgroundColor: '#2563EB', borderRadius: RADIUS.md, paddingVertical: 10, alignItems: 'center' },
+  oemBox:   { marginTop: SPACING.md, backgroundColor: bg('#EFF6FF'), borderRadius: RADIUS.lg, padding: SPACING.lg, borderWidth: 1, borderColor: bd('#BFDBFE') },
+  oemTitle: { fontSize: 13, fontWeight: FONTS.bold, color: fg('#1E3A8A') },
+  oemStep:  { fontSize: 12, color: fg('#1D4ED8'), marginTop: 5, lineHeight: 18 },
+  oemBtn:   { marginTop: 12, backgroundColor: bg('#2563EB'), borderRadius: RADIUS.md, paddingVertical: 10, alignItems: 'center' },
   oemBtnTxt:{ color: COLORS.white, fontSize: 13, fontWeight: FONTS.bold },
 
   tokenBox: { backgroundColor: COLORS.slate50, borderRadius: RADIUS.md, padding: SPACING.md, marginTop: SPACING.md, borderWidth: 1, borderColor: COLORS.border },
@@ -311,7 +319,7 @@ const s = StyleSheet.create({
   testBtn:    { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: RADIUS.lg, paddingVertical: 14, marginBottom: SPACING.md },
   testBtnTxt: { color: COLORS.white, fontSize: 15, fontWeight: FONTS.bold },
 
-  resultsBox:   { backgroundColor: COLORS.white, borderRadius: RADIUS.lg, padding: SPACING.md, borderWidth: 1, borderColor: COLORS.border, marginBottom: SPACING.md },
+  resultsBox:   { backgroundColor: COLORS.surface, borderRadius: RADIUS.lg, padding: SPACING.md, borderWidth: 1, borderColor: COLORS.border, marginBottom: SPACING.md },
   resultsTitle: { fontSize: 13, fontWeight: FONTS.bold, color: COLORS.slate700, marginBottom: SPACING.sm },
   resultRow:    { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 6, paddingHorizontal: 8, borderRadius: RADIUS.sm, marginBottom: 4 },
   resultName:   { fontSize: 13, fontWeight: FONTS.semibold },

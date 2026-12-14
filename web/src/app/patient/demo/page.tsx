@@ -133,7 +133,7 @@ export default function DemoScenarioPage() {
                       type="button"
                       onClick={() => setLang(l)}
                       className={`rounded-xl px-3 py-1 text-xs font-bold ${
-                        lang === l ? 'bg-teal-600 text-white' : 'bg-white text-slate-600'
+                        lang === l ? 'bg-teal-600 text-white' : 'bg-card text-slate-600'
                       }`}
                     >
                       {l}

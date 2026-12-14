@@ -1,9 +1,11 @@
 from typing import List, Optional, Literal
 from datetime import datetime
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 from .prescription import Medicine
 
 class DoctorMessageCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     message: str = Field(..., min_length=1, max_length=2000)
 
 class DoctorMessageOut(BaseModel):

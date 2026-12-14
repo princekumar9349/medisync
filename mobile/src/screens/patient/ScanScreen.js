@@ -14,8 +14,15 @@
 
 import React, { useState, useRef, useCallback } from 'react';
 import {
-  View, Text, TouchableOpacity, StyleSheet, ScrollView,
-  ActivityIndicator, Alert, Image, StatusBar, Animated,
+  View,
+  TouchableOpacity,
+  StyleSheet,
+  ScrollView,
+  ActivityIndicator,
+  Alert,
+  Image,
+  StatusBar,
+  Animated,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
@@ -23,6 +30,7 @@ import AppHeader from '../../components/AppHeader';
 import { useOCRStore } from '../../store/ocrStore';
 import { runFullScan, normalizeError } from '../../services/scanService';
 import { COLORS, FONTS, SPACING, RADIUS, S } from '../../theme';
+import { Text } from '../../components/Text';
 
 // ─── Step indicator ───────────────────────────────────────────────────────────
 const STEPS = ['Capture', 'Analyzing', 'Review'];
@@ -387,9 +395,9 @@ export default function ScanScreen({ navigation }) {
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 const sty = StyleSheet.create({
-  stepBar:       { flexDirection: 'row', alignItems: 'center', paddingHorizontal: SPACING.xl, paddingVertical: 14, backgroundColor: COLORS.white, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  stepBar:       { flexDirection: 'row', alignItems: 'center', paddingHorizontal: SPACING.xl, paddingVertical: 14, backgroundColor: COLORS.surface, borderBottomWidth: 1, borderBottomColor: COLORS.border },
   stepItem:      { alignItems: 'center', gap: 4 },
-  stepCircle:    { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: COLORS.slate300, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.white },
+  stepCircle:    { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: COLORS.slate300, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.surface },
   stepDone:      { backgroundColor: COLORS.brand600, borderColor: COLORS.brand600 },
   stepActive:    { backgroundColor: COLORS.brand600, borderColor: COLORS.brand600 },
   stepNum:       { fontSize: FONTS.xs, fontWeight: FONTS.bold, color: COLORS.slate400 },
@@ -402,7 +410,7 @@ const sty = StyleSheet.create({
   retryBtnSmall: { paddingHorizontal: 10, paddingVertical: 4, backgroundColor: COLORS.red100, borderRadius: RADIUS.sm },
   retryBtnText:  { fontSize: FONTS.xs, color: COLORS.red700, fontWeight: FONTS.bold },
 
-  uploadZone:       { backgroundColor: COLORS.white, borderRadius: RADIUS.xl, borderWidth: 2, borderColor: COLORS.brand200, borderStyle: 'dashed', minHeight: 220, alignItems: 'center', justifyContent: 'center', marginBottom: SPACING.lg, overflow: 'hidden' },
+  uploadZone:       { backgroundColor: COLORS.surface, borderRadius: RADIUS.xl, borderWidth: 2, borderColor: COLORS.brand200, borderStyle: 'dashed', minHeight: 220, alignItems: 'center', justifyContent: 'center', marginBottom: SPACING.lg, overflow: 'hidden' },
   uploadZoneFilled: { borderStyle: 'solid', borderColor: COLORS.border, borderWidth: 1, padding: 0 },
   previewImage:     { width: '100%', height: 260 },
   cornerTL: { position: 'absolute', top: 10, left: 10, width: 22, height: 22, borderTopWidth: 2.5, borderLeftWidth: 2.5, borderColor: COLORS.brand500 },
@@ -418,7 +426,7 @@ const sty = StyleSheet.create({
   emptyDesc:  { fontSize: FONTS.sm, color: COLORS.slate500, textAlign: 'center', maxWidth: 220 },
 
   pickRow:       { flexDirection: 'row', gap: 12, marginBottom: SPACING.lg },
-  pickBtn:       { flex: 1, alignItems: 'center', padding: SPACING.lg, backgroundColor: COLORS.white, borderRadius: RADIUS.xl, borderWidth: 1, borderColor: COLORS.border, gap: 6 },
+  pickBtn:       { flex: 1, alignItems: 'center', padding: SPACING.lg, backgroundColor: COLORS.surface, borderRadius: RADIUS.xl, borderWidth: 1, borderColor: COLORS.border, gap: 6 },
   pickIconWrap:  { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   pickLabel:     { fontSize: FONTS.base, fontWeight: FONTS.bold, color: COLORS.slate800 },
   pickSublabel:  { fontSize: FONTS.xs, color: COLORS.slate400 },
@@ -433,7 +441,7 @@ const sty = StyleSheet.create({
   cancelBtn:   { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: SPACING.xl, paddingHorizontal: 20, paddingVertical: 10, backgroundColor: COLORS.slate100, borderRadius: RADIUS.full },
   cancelText:  { fontSize: FONTS.sm, color: COLORS.slate600, fontWeight: FONTS.medium },
 
-  tipsCard:    { backgroundColor: COLORS.white, borderRadius: RADIUS.xl, padding: SPACING.lg, marginTop: SPACING.lg, borderWidth: 1, borderColor: COLORS.border },
+  tipsCard:    { backgroundColor: COLORS.surface, borderRadius: RADIUS.xl, padding: SPACING.lg, marginTop: SPACING.lg, borderWidth: 1, borderColor: COLORS.border },
   tipsTitle:   { fontSize: FONTS.base, fontWeight: FONTS.bold, color: COLORS.slate700 },
   tipRow:      { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
   tipText:     { fontSize: FONTS.sm, color: COLORS.slate600, flex: 1 },

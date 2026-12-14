@@ -12,20 +12,30 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity, ScrollView,
-  TextInput, KeyboardAvoidingView, Platform, Alert,
-  Animated, Vibration, Linking, ActivityIndicator,
+  View,
+  StyleSheet,
+  TouchableOpacity,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+  Alert,
+  Animated,
+  Vibration,
+  Linking,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { apiPost, apiFetch } from '../../services/api';
 import NotificationService from '../../services/NotificationService';
+import { bd, bg, fg, solid } from '../../palette';
+import { Text, TextInput } from '../../components/Text';
 
-const RED   = '#DC2626';
-const DARK  = '#7F1D1D';
-const LIGHT = '#FEE2E2';
-const GREEN = '#059669';
+const RED   = solid('#DC2626');
+const DARK  = fg('#7F1D1D');
+const LIGHT = bg('#FEE2E2');
+const GREEN = solid('#059669');
 
 // ─── Quick Relief Tips ────────────────────────────────────────────────────────
 const RELIEF_TIPS = [
@@ -64,12 +74,12 @@ function Bubble({ msg }) {
     <View style={[bbl.wrap, isMe && bbl.myWrap]}>
       {!isMe && (
         <View style={bbl.avatar}>
-          <Ionicons name="medical" size={14} color="#fff" />
+          <Ionicons name="medical" size={14} color={fg('#fff')} />
         </View>
       )}
       <View style={[bbl.bubble, isMe ? bbl.myBubble : bbl.drBubble]}>
         {!isMe && <Text style={bbl.sender}>Dr. {msg.sender_name || 'Doctor'}</Text>}
-        <Text style={[bbl.text, isMe && { color: '#fff' }]}>{msg.message}</Text>
+        <Text style={[bbl.text, isMe && { color: fg('#fff') }]}>{msg.message}</Text>
         <Text style={[bbl.time, isMe && { color: 'rgba(255,255,255,0.7)' }]}>
           {new Date(msg.created_at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
         </Text>
@@ -81,13 +91,13 @@ function Bubble({ msg }) {
 const bbl = StyleSheet.create({
   wrap:     { flexDirection: 'row', alignItems: 'flex-end', marginBottom: 10, paddingHorizontal: 16 },
   myWrap:   { flexDirection: 'row-reverse' },
-  avatar:   { width: 28, height: 28, borderRadius: 14, backgroundColor: '#0D9488', alignItems: 'center', justifyContent: 'center', marginRight: 6, marginBottom: 2 },
+  avatar:   { width: 28, height: 28, borderRadius: 14, backgroundColor: bg('#0D9488'), alignItems: 'center', justifyContent: 'center', marginRight: 6, marginBottom: 2 },
   bubble:   { maxWidth: '78%', borderRadius: 18, padding: 12 },
-  drBubble: { backgroundColor: '#F1F5F9', borderBottomLeftRadius: 4 },
-  myBubble: { backgroundColor: '#0D9488', borderBottomRightRadius: 4 },
-  sender:   { fontSize: 11, fontWeight: '700', color: '#0D9488', marginBottom: 4 },
-  text:     { fontSize: 14, color: '#1E293B', lineHeight: 20 },
-  time:     { fontSize: 10, color: '#94A3B8', marginTop: 4, textAlign: 'right' },
+  drBubble: { backgroundColor: bg('#F1F5F9'), borderBottomLeftRadius: 4 },
+  myBubble: { backgroundColor: bg('#0D9488'), borderBottomRightRadius: 4 },
+  sender:   { fontSize: 11, fontWeight: '700', color: fg('#0D9488'), marginBottom: 4 },
+  text:     { fontSize: 14, color: fg('#1E293B'), lineHeight: 20 },
+  time:     { fontSize: 10, color: fg('#94A3B8'), marginTop: 4, textAlign: 'right' },
 });
 
 // ─── Main Screen ──────────────────────────────────────────────────────────────
@@ -239,7 +249,7 @@ export default function EmergencyScreen({ navigation }) {
 
         {/* Big SOS Button */}
         <TouchableOpacity style={s.sosBtn} onPress={triggerSOS} activeOpacity={0.85}>
-          <Ionicons name="radio" size={48} color="#fff" />
+          <Ionicons name="radio" size={48} color={fg('#fff')} />
           <Text style={s.sosBtnLabel}>TAP TO SEND SOS</Text>
           <Text style={s.sosBtnSub}>Alerts all your doctors & caretaker instantly</Text>
         </TouchableOpacity>
@@ -267,7 +277,7 @@ export default function EmergencyScreen({ navigation }) {
   // ─────────────────────────────────────────────────────────────────────────────
   // RENDER: Waiting Phase
   if (phase === 'waiting') return (
-    <SafeAreaView style={[s.container, { backgroundColor: '#FFF7F7' }]}>
+    <SafeAreaView style={[s.container, { backgroundColor: bg('#FFF7F7') }]}>
       {/* Pulsing SOS Header */}
       <View style={s.waitHeader}>
         <PulsingDot />
@@ -277,7 +287,7 @@ export default function EmergencyScreen({ navigation }) {
       <ScrollView contentContainerStyle={s.waitContent} showsVerticalScrollIndicator={false}>
         {/* Countdown Ring */}
         <View style={s.countdownBox}>
-          <View style={[s.countRing, { borderColor: countdown > 20 ? RED : '#FCD34D' }]}>
+          <View style={[s.countRing, { borderColor: countdown > 20 ? RED : solid('#FCD34D') }]}>
             <Text style={s.countNum}>{countdown}</Text>
             <Text style={s.countLabel}>seconds</Text>
           </View>
@@ -293,7 +303,7 @@ export default function EmergencyScreen({ navigation }) {
         {/* All Tips */}
         <Text style={s.allTipsTitle}>While you wait:</Text>
         {RELIEF_TIPS.map((t, i) => (
-          <View key={i} style={[s.tipRow, { backgroundColor: '#fff', borderRadius: 12, marginBottom: 8, padding: 12 }]}>
+          <View key={i} style={[s.tipRow, { backgroundColor: bg('#fff'), borderRadius: 12, marginBottom: 8, padding: 12 }]}>
             <Text style={s.tipIcon}>{t.icon}</Text>
             <Text style={s.tipText}>{t.tip}</Text>
           </View>
@@ -304,7 +314,7 @@ export default function EmergencyScreen({ navigation }) {
           <View style={s.noResponseBox}>
             <Text style={s.noResponseTitle}>No doctor responded yet</Text>
             <TouchableOpacity style={s.callBtnRed} onPress={call112}>
-              <Ionicons name="call" size={20} color="#fff" />
+              <Ionicons name="call" size={20} color={fg('#fff')} />
               <Text style={s.callBtnRedTxt}>Call 112 Now</Text>
             </TouchableOpacity>
           </View>
@@ -326,7 +336,7 @@ export default function EmergencyScreen({ navigation }) {
       <View style={s.chatHeader}>
         <View style={s.chatHeaderLeft}>
           <View style={s.chatDrAvatar}>
-            <Ionicons name="medical" size={18} color="#fff" />
+            <Ionicons name="medical" size={18} color={fg('#fff')} />
           </View>
           <View>
             <Text style={s.chatDrName}>Dr. {doctorName}</Text>
@@ -375,12 +385,12 @@ export default function EmergencyScreen({ navigation }) {
             value={inputText}
             onChangeText={setInputText}
             placeholder="Describe your symptoms..."
-            placeholderTextColor="#94A3B8"
+            placeholderTextColor={fg('#94A3B8')}
             multiline
             maxLength={500}
           />
           <TouchableOpacity style={[s.sendBtn, !inputText.trim() && { opacity: 0.4 }]} onPress={sendMessage} disabled={!inputText.trim() || sending}>
-            {sending ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="send" size={18} color="#fff" />}
+            {sending ? <ActivityIndicator size="small" color={fg('#fff')} /> : <Ionicons name="send" size={18} color={fg('#fff')} />}
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
@@ -390,67 +400,67 @@ export default function EmergencyScreen({ navigation }) {
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFFFFF' },
+  container: { flex: 1, backgroundColor: bg('#FFFFFF') },
 
-  header:      { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderColor: '#F1F5F9' },
-  backBtn:     { width: 40, height: 40, borderRadius: 20, backgroundColor: '#FEF2F2', alignItems: 'center', justifyContent: 'center' },
+  header:      { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderColor: bd('#F1F5F9') },
+  backBtn:     { width: 40, height: 40, borderRadius: 20, backgroundColor: bg('#FEF2F2'), alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontSize: 18, fontWeight: '800', color: RED },
 
   sosContent: { padding: 20, alignItems: 'center', paddingBottom: 60 },
   explainBox: { alignItems: 'center', marginBottom: 32, paddingHorizontal: 20 },
   explainTitle:{ fontSize: 24, fontWeight: '900', color: RED, marginTop: 12, textAlign: 'center' },
-  explainSub:  { fontSize: 15, color: '#64748B', marginTop: 10, textAlign: 'center', lineHeight: 22 },
+  explainSub:  { fontSize: 15, color: fg('#64748B'), marginTop: 10, textAlign: 'center', lineHeight: 22 },
 
   sosBtn:      { width: 220, height: 220, borderRadius: 110, backgroundColor: RED, alignItems: 'center', justifyContent: 'center', marginBottom: 32, elevation: 12, shadowColor: RED, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.5, shadowRadius: 20 },
-  sosBtnLabel: { color: '#fff', fontSize: 22, fontWeight: '900', marginTop: 12, letterSpacing: 1.5 },
+  sosBtnLabel: { color: fg('#fff'), fontSize: 22, fontWeight: '900', marginTop: 12, letterSpacing: 1.5 },
   sosBtnSub:   { color: 'rgba(255,255,255,0.8)', fontSize: 12, marginTop: 6, textAlign: 'center', paddingHorizontal: 20 },
 
-  tipsPreview: { width: '100%', backgroundColor: '#FFF7ED', borderRadius: 18, padding: 18, marginBottom: 20, borderWidth: 1, borderColor: '#FED7AA' },
-  tipsTitle:   { fontSize: 14, fontWeight: '800', color: '#92400E', marginBottom: 12 },
+  tipsPreview: { width: '100%', backgroundColor: bg('#FFF7ED'), borderRadius: 18, padding: 18, marginBottom: 20, borderWidth: 1, borderColor: bd('#FED7AA') },
+  tipsTitle:   { fontSize: 14, fontWeight: '800', color: fg('#92400E'), marginBottom: 12 },
   tipRow:      { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 8 },
   tipIcon:     { fontSize: 18 },
-  tipText:     { fontSize: 13, color: '#475569', flex: 1, lineHeight: 19 },
+  tipText:     { fontSize: 13, color: fg('#475569'), flex: 1, lineHeight: 19 },
 
   callBtn:     { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1.5, borderColor: RED, borderRadius: 50, paddingVertical: 14, paddingHorizontal: 28, marginTop: 8 },
   callBtnTxt:  { color: RED, fontSize: 15, fontWeight: '700' },
 
   // Waiting
   waitHeader:    { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: RED, paddingVertical: 12 },
-  waitHeaderTxt: { color: '#fff', fontSize: 14, fontWeight: '900', letterSpacing: 1 },
+  waitHeaderTxt: { color: fg('#fff'), fontSize: 14, fontWeight: '900', letterSpacing: 1 },
   waitContent:   { padding: 20, alignItems: 'center', paddingBottom: 60 },
   countdownBox:  { alignItems: 'center', marginVertical: 24 },
   countRing:     { width: 120, height: 120, borderRadius: 60, borderWidth: 5, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   countNum:      { fontSize: 40, fontWeight: '900', color: RED },
-  countLabel:    { fontSize: 12, color: '#94A3B8', marginTop: -4 },
-  countSub:      { fontSize: 14, color: '#64748B', fontWeight: '600' },
-  tipCard:       { width: '100%', backgroundColor: '#fff', borderRadius: 20, padding: 24, alignItems: 'center', marginBottom: 20, elevation: 3, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 10 },
+  countLabel:    { fontSize: 12, color: fg('#94A3B8'), marginTop: -4 },
+  countSub:      { fontSize: 14, color: fg('#64748B'), fontWeight: '600' },
+  tipCard:       { width: '100%', backgroundColor: bg('#fff'), borderRadius: 20, padding: 24, alignItems: 'center', marginBottom: 20, elevation: 3, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 10 },
   tipCardIcon:   { fontSize: 40, marginBottom: 12 },
-  tipCardTxt:    { fontSize: 15, color: '#334155', textAlign: 'center', lineHeight: 22 },
-  allTipsTitle:  { fontSize: 13, fontWeight: '700', color: '#64748B', alignSelf: 'flex-start', marginBottom: 8 },
+  tipCardTxt:    { fontSize: 15, color: fg('#334155'), textAlign: 'center', lineHeight: 22 },
+  allTipsTitle:  { fontSize: 13, fontWeight: '700', color: fg('#64748B'), alignSelf: 'flex-start', marginBottom: 8 },
   noResponseBox: { width: '100%', backgroundColor: LIGHT, borderRadius: 16, padding: 20, alignItems: 'center', marginVertical: 16 },
   noResponseTitle:{ fontSize: 16, fontWeight: '800', color: RED, marginBottom: 12 },
   callBtnRed:    { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: RED, borderRadius: 50, paddingVertical: 14, paddingHorizontal: 28 },
-  callBtnRedTxt: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  callBtnRedTxt: { color: fg('#fff'), fontSize: 15, fontWeight: '700' },
 
   // Chat
-  chatHeader:     { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderColor: '#F1F5F9', backgroundColor: '#fff' },
+  chatHeader:     { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderColor: bd('#F1F5F9'), backgroundColor: bg('#fff') },
   chatHeaderLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  chatDrAvatar:   { width: 42, height: 42, borderRadius: 21, backgroundColor: '#0D9488', alignItems: 'center', justifyContent: 'center' },
-  chatDrName:     { fontSize: 16, fontWeight: '800', color: '#1E293B' },
+  chatDrAvatar:   { width: 42, height: 42, borderRadius: 21, backgroundColor: bg('#0D9488'), alignItems: 'center', justifyContent: 'center' },
+  chatDrName:     { fontSize: 16, fontWeight: '800', color: fg('#1E293B') },
   onlinePill:     { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
   greenDot:       { width: 8, height: 8, borderRadius: 4, backgroundColor: GREEN },
   onlineTxt:      { fontSize: 11, color: GREEN, fontWeight: '700' },
-  endBtn:         { backgroundColor: '#FEE2E2', borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8 },
+  endBtn:         { backgroundColor: bg('#FEE2E2'), borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8 },
   endBtnTxt:      { color: RED, fontWeight: '800', fontSize: 14 },
 
-  emergencyBanner:    { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#F0FDF4', paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderColor: '#BBF7D0' },
+  emergencyBanner:    { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: bg('#F0FDF4'), paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderColor: bd('#BBF7D0') },
   emergencyBannerTxt: { fontSize: 12, color: GREEN, fontWeight: '700', flex: 1 },
 
-  messageList: { flex: 1, backgroundColor: '#F8FAFC' },
+  messageList: { flex: 1, backgroundColor: bg('#F8FAFC') },
   sysMsg:      { alignItems: 'center', marginBottom: 16 },
-  sysMsgTxt:   { backgroundColor: '#E0F2FE', color: '#0369A1', fontSize: 12, fontWeight: '700', borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8 },
+  sysMsgTxt:   { backgroundColor: bg('#E0F2FE'), color: fg('#0369A1'), fontSize: 12, fontWeight: '700', borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8 },
 
-  inputBar: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#fff', gap: 8 },
-  input:    { flex: 1, borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 24, paddingHorizontal: 16, paddingVertical: 10, fontSize: 14, color: '#1E293B', maxHeight: 100, backgroundColor: '#F8FAFC' },
+  inputBar: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: 1, borderColor: bd('#E2E8F0'), backgroundColor: bg('#fff'), gap: 8 },
+  input:    { flex: 1, borderWidth: 1, borderColor: bd('#E2E8F0'), borderRadius: 24, paddingHorizontal: 16, paddingVertical: 10, fontSize: 14, color: fg('#1E293B'), maxHeight: 100, backgroundColor: bg('#F8FAFC') },
   sendBtn:  { width: 44, height: 44, borderRadius: 22, backgroundColor: RED, alignItems: 'center', justifyContent: 'center' },
 });

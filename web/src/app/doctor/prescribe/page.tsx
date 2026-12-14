@@ -145,7 +145,7 @@ export default function DoctorRxHubPage() {
                       <strong>Prescriptions → Connect to Your Doctor</strong> and enter your Doctor ID:
                     </p>
                     <div className="flex items-center gap-2">
-                      <span className="rounded-xl bg-white px-3 py-1.5 font-mono text-base font-bold text-sky-800">
+                      <span className="rounded-xl bg-card px-3 py-1.5 font-mono text-base font-bold text-sky-800">
                         {doctorId || 'D-xxxxxx'}
                       </span>
                       {doctorId && (
@@ -178,7 +178,7 @@ export default function DoctorRxHubPage() {
                           href={`/doctor/prescribe/new?patientId=${encodeURIComponent(
                             p.id,
                           )}&patientName=${encodeURIComponent(p.name)}`}
-                          className="glass-surface-subtle flex items-center justify-between rounded-2xl px-4 py-3 transition hover:bg-white"
+                          className="glass-surface-subtle flex items-center justify-between rounded-2xl px-4 py-3 transition hover:bg-card"
                         >
                           <div>
                             <p className="text-sm font-bold text-slate-800">{p.name}</p>
@@ -215,7 +215,7 @@ export default function DoctorRxHubPage() {
                       <Link
                         key={rx.id}
                         href={`/doctor/prescriptions/${encodeURIComponent(rx.id)}`}
-                        className="glass-surface-subtle flex items-center justify-between rounded-2xl px-3.5 py-3 transition hover:bg-white"
+                        className="glass-surface-subtle flex items-center justify-between rounded-2xl px-3.5 py-3 transition hover:bg-card"
                       >
                         <div className="min-w-0">
                           <p className="truncate text-sm font-bold text-slate-800">

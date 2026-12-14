@@ -8,10 +8,11 @@
  * - Always guide: provide a clear next action.
  */
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFadeSlideIn } from '../utils/animations';
 import { COLORS, FONTS, SPACING, RADIUS, SHADOW, SEMANTIC } from '../theme';
+import { Text } from './Text';
 
 export default function EmptyState({
   icon = 'folder-open-outline',
@@ -68,7 +69,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: SPACING['2xl'],
     paddingHorizontal: SPACING.xl,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderRadius: RADIUS.lg,
     borderWidth: 1,
     borderColor: COLORS.border,

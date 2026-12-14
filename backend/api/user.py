@@ -13,6 +13,7 @@ from datetime import datetime, timedelta
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
+from core.config import settings
 from db import database
 from core.schemas import TokenData, UserUpdate
 from services.auth_service import get_current_user, require_patient
@@ -69,7 +70,16 @@ def get_profile(current_user: TokenData = Depends(get_current_user)):
             detail="User not found.",
         )
 
+    doctor_flags = {}
+    if user.get("role") == "doctor":
+        doctor_flags = {
+            "specialization": user.get("specialization"),
+            "verification_pending": settings.doctor_verification_required and not user.get("doctor_verified"),
+            "self_assign_enabled": settings.doctor_self_assign_enabled,
+        }
+
     return {
+        **doctor_flags,
         "user_id": str(user["_id"]),
         "patient_id": user.get("patient_id"),
         "name": user.get("name"),

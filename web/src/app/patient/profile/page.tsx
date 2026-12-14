@@ -445,7 +445,7 @@ function PatientProfileInner() {
                 className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-bold transition ${
                   tab === t.id
                     ? 'bg-teal-600 text-white shadow-xs'
-                    : 'glass-surface-subtle text-slate-600 hover:bg-white'
+                    : 'glass-surface-subtle text-slate-600 hover:bg-card'
                 }`}
               >
                 {t.icon}
@@ -664,7 +664,7 @@ function PatientProfileInner() {
                             type="button"
                             onClick={() => setCallLang(l)}
                             className={`rounded-xl px-3 py-1 text-xs font-bold ${
-                              callLang === l ? 'bg-teal-600 text-white' : 'bg-white text-slate-600'
+                              callLang === l ? 'bg-teal-600 text-white' : 'bg-card text-slate-600'
                             }`}
                           >
                             {l === 'en' ? 'English' : 'Hindi'}
@@ -682,7 +682,7 @@ function PatientProfileInner() {
                             type="button"
                             onClick={() => setVoiceType(v)}
                             className={`rounded-xl px-3 py-1 text-xs font-bold capitalize ${
-                              voiceType === v ? 'bg-teal-600 text-white' : 'bg-white text-slate-600'
+                              voiceType === v ? 'bg-teal-600 text-white' : 'bg-card text-slate-600'
                             }`}
                           >
                             {v}
@@ -777,7 +777,7 @@ function PatientProfileInner() {
                           {pinVisible ? newPin : '••••••'}
                         </p>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center justify-end gap-2">
                         <Button
                           variant="secondary"
                           size="sm"
@@ -799,6 +799,27 @@ function PatientProfileInner() {
                         >
                           Copy
                         </Button>
+                        {(['WhatsApp', 'SMS'] as const).map((channel) => (
+                          <Button
+                            key={channel}
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => {
+                              const text = encodeURIComponent(
+                                `MediSync Caregiver Access\nPatient ID: ${
+                                  ctStatus?.patient_id || user?.patient_id
+                                }\nPIN: ${newPin}`,
+                              );
+                              window.open(
+                                channel === 'WhatsApp' ? `https://wa.me/?text=${text}` : `sms:?body=${text}`,
+                                '_blank',
+                                'noopener',
+                              );
+                            }}
+                          >
+                            {channel}
+                          </Button>
+                        ))}
                       </div>
                     </div>
                   </div>
@@ -818,7 +839,7 @@ function PatientProfileInner() {
                     <select
                       value={ctRelInput}
                       onChange={(e) => setCtRelInput(e.target.value)}
-                      className="min-h-[44px] w-full rounded-2xl border border-slate-200/80 bg-white/80 px-4 text-sm text-slate-800"
+                      className="min-h-[44px] w-full rounded-2xl border border-slate-200/80 bg-card/80 px-4 text-sm text-slate-800"
                     >
                       {RELATIONSHIPS.map((r) => (
                         <option key={r} value={r}>
@@ -1001,7 +1022,7 @@ function PatientProfileInner() {
                     className={`rounded-xl border py-2 text-xs font-bold ${
                       editForm.gender.toLowerCase() === g.toLowerCase()
                         ? 'border-teal-600 bg-teal-600 text-white'
-                        : 'border-slate-200 bg-white text-slate-600'
+                        : 'border-slate-200 bg-card text-slate-600'
                     }`}
                   >
                     {g}
@@ -1021,7 +1042,7 @@ function PatientProfileInner() {
                     className={`rounded-xl border px-3 py-1.5 text-xs font-bold ${
                       editForm.blood_group === bg
                         ? 'border-rose-500 bg-rose-50 text-rose-800'
-                        : 'border-slate-200 bg-white text-slate-600'
+                        : 'border-slate-200 bg-card text-slate-600'
                     }`}
                   >
                     {bg}

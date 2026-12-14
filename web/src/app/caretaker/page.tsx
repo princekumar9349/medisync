@@ -218,7 +218,7 @@ export default function CaretakerDashboardPage() {
                     className={`rounded-full px-4 py-2 text-xs font-bold transition ${
                       tab === t.id
                         ? 'bg-teal-600 text-white shadow-xs'
-                        : 'glass-surface-subtle text-slate-600 hover:bg-white'
+                        : 'glass-surface-subtle text-slate-600 hover:bg-card'
                     }`}
                   >
                     {t.label}

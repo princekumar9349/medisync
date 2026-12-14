@@ -59,3 +59,15 @@ mobile/
 | `EXPO_PUBLIC_API_URL` | Backend address |
 | `EXPO_PUBLIC_ENV` | `staging` or `production` |
 | `EXPO_PUBLIC_ESP_KEY` | Pill dispenser key. Anything `EXPO_PUBLIC_*` is readable inside the app |
+
+## Theme and font
+
+The app uses the website's colors (`src/palette.ts`) with Light, Dark and Auto themes. Screens write colors as `bg()`, `fg()`, `bd()` or `solid()` so both themes stay in step, and import `Text` / `TextInput` from `src/components/Text`.
+
+The font is Plus Jakarta Sans. Install it once (without it the app uses the phone's font):
+
+```bash
+npx expo install @expo-google-fonts/plus-jakarta-sans
+```
+
+Then rebuild the app.

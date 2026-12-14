@@ -86,33 +86,33 @@ function PhoneVerifyInner() {
           <button
             type="button"
             onClick={() => (step === 2 ? setStep(1) : router.back())}
-            className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#525B6E] hover:text-[#293248]"
+            className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-800"
           >
             <ArrowLeft className="h-4 w-4" />
             Back
           </button>
 
           <div className="mb-5 text-center">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#E5EDF8] text-[#35466B]">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-teal-100 text-sky-800">
               {step === 1 ? <Phone className="h-6 w-6" /> : <ShieldCheck className="h-6 w-6" />}
             </div>
-            <h1 className="text-xl font-bold text-[#293248]">Phone Verification</h1>
-            <p className="mt-1 text-xs text-[#727B8D]">
+            <h1 className="text-xl font-bold text-slate-800">Phone Verification</h1>
+            <p className="mt-1 text-xs text-slate-500">
               Verify your phone to enable AI reminder calls and caregiver alerts.
             </p>
           </div>
 
-          <div className="mb-4 rounded-xl border border-[#E5D9C4] bg-[#F7F2E9] px-4 py-2.5 text-center text-xs font-medium text-[#664C2C]">
+          <div className="mb-4 rounded-xl border border-amber-200 bg-amber-100 px-4 py-2.5 text-center text-xs font-medium text-amber-800">
             Dev mode hint: when `MOCK_OTP_ENABLED=true`, OTP = <span className="font-mono font-semibold">123456</span>
           </div>
 
           {error && (
-            <div className="mb-4 rounded-xl border border-[#E2C2C6] bg-[#F8EAEC] px-4 py-3 text-xs font-medium text-[#8A3B46]">
+            <div className="mb-4 rounded-xl border border-rose-200 bg-rose-100 px-4 py-3 text-xs font-medium text-rose-700">
               {error}
             </div>
           )}
           {success && (
-            <div className="mb-4 flex items-center gap-2 rounded-xl border border-[#CEE0D3] bg-[#E7F1EA] px-4 py-3 text-xs font-medium text-[#2F513D]">
+            <div className="mb-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-100 px-4 py-3 text-xs font-medium text-emerald-800">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
               <span>{success}</span>
             </div>
@@ -146,7 +146,7 @@ function PhoneVerifyInner() {
                 type="button"
                 disabled={cooldown > 0 || loading}
                 onClick={() => handleSendOtp()}
-                className="text-xs font-semibold text-[#506091] disabled:text-[#A0A8B8]"
+                className="text-xs font-semibold text-teal-700 disabled:text-slate-400"
               >
                 {cooldown > 0 ? `Resend OTP in ${cooldown}s` : 'Resend OTP'}
               </button>
@@ -156,13 +156,13 @@ function PhoneVerifyInner() {
             </form>
           )}
 
-          <div className="mt-5 border-t border-[#E6E9F0] pt-4 text-center">
+          <div className="mt-5 border-t border-slate-200 pt-4 text-center">
             <button
               type="button"
               onClick={() =>
                 fromProfile ? router.replace('/patient/profile') : router.replace(getHomePathForRole(user))
               }
-              className="text-xs font-semibold text-[#727B8D] hover:text-[#293248]"
+              className="text-xs font-semibold text-slate-500 hover:text-slate-800"
             >
               Skip for now — Verify later from Profile
             </button>

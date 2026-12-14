@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, Alert, KeyboardAvoidingView, Platform, ScrollView, StatusBar } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Alert, KeyboardAvoidingView, Platform, ScrollView, StatusBar } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../context/AuthContext';
 import { apiUpdateMe } from '../../services/api';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../theme';
+import { Text, TextInput } from '../../components/Text';
 
 export default function OnboardingScreen() {
   const navigation = useNavigation();
@@ -58,7 +59,7 @@ export default function OnboardingScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: COLORS.white },
+  screen: { flex: 1, backgroundColor: COLORS.surface },
   container: { padding: SPACING.xl, paddingBottom: 60 },
   title: { fontSize: 26, fontWeight: FONTS.bold, color: COLORS.slate800, marginBottom: 8 },
   subtitle: { fontSize: 14, color: COLORS.slate500, marginBottom: 32, lineHeight: 20 },
@@ -66,7 +67,7 @@ const styles = StyleSheet.create({
   label: { fontSize: 14, fontWeight: FONTS.semibold, color: COLORS.slate700, marginBottom: 8 },
   input: { borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.md, padding: 14, fontSize: 16, backgroundColor: COLORS.slate50, color: COLORS.slate800 },
   genderRow: { flexDirection: 'row', gap: 10 },
-  genderBtn: { flex: 1, paddingVertical: 12, borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.md, alignItems: 'center', backgroundColor: COLORS.white },
+  genderBtn: { flex: 1, paddingVertical: 12, borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.md, alignItems: 'center', backgroundColor: COLORS.surface },
   genderBtnActive: { borderColor: COLORS.brand500, backgroundColor: COLORS.brand50 },
   genderBtnText: { fontSize: 14, color: COLORS.slate600, fontWeight: FONTS.medium },
   genderBtnTextActive: { color: COLORS.brand600, fontWeight: FONTS.bold },

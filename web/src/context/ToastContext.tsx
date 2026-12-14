@@ -28,20 +28,20 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 
 const TOAST_STYLES: Record<ToastType, { bg: string; icon: React.ReactNode }> = {
   success: {
-    bg: 'border-[#CEE0D3] bg-[#E7F1EA]/95 text-[#213A2C]',
-    icon: <CheckCircle2 className="h-4 w-4 shrink-0 text-[#3E6950]" />,
+    bg: 'border-emerald-200 bg-emerald-100/95 text-emerald-900',
+    icon: <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />,
   },
   warning: {
-    bg: 'border-[#E5D9C4] bg-[#F7F2E9]/95 text-[#48351F]',
-    icon: <AlertTriangle className="h-4 w-4 shrink-0 text-[#856338]" />,
+    bg: 'border-amber-200 bg-amber-100/95 text-amber-900',
+    icon: <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" />,
   },
   error: {
-    bg: 'border-[#E7C9CE] bg-[#F8ECEE]/95 text-[#4D2128]',
-    icon: <XCircle className="h-4 w-4 shrink-0 text-[#8C3F4A]" />,
+    bg: 'border-rose-200 bg-amber-100/95 text-rose-900',
+    icon: <XCircle className="h-4 w-4 shrink-0 text-rose-700" />,
   },
   info: {
-    bg: 'border-[#CFDCEF] bg-[#E5EDF8]/95 text-[#293248]',
-    icon: <Info className="h-4 w-4 shrink-0 text-[#6374A6]" />,
+    bg: 'border-sky-200 bg-teal-100/95 text-slate-800',
+    icon: <Info className="h-4 w-4 shrink-0 text-teal-600" />,
   },
 };
 
@@ -111,21 +111,21 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {/* Confirmation Dialog */}
       {confirmState && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#293248]/25 p-4 backdrop-blur-[4px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-800/25 p-4 backdrop-blur-[4px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby="confirm-dialog-title"
         >
           <div className="glass-surface-strong w-full max-w-md rounded-2xl p-6 animate-fade-in">
-            <h3 id="confirm-dialog-title" className="text-lg font-semibold text-[#293248]">
+            <h3 id="confirm-dialog-title" className="text-lg font-semibold text-slate-800">
               {confirmState.title}
             </h3>
-            <p className="mt-2 text-sm leading-relaxed text-[#727B8D]">{confirmState.message}</p>
+            <p className="mt-2 text-sm leading-relaxed text-slate-500">{confirmState.message}</p>
             <div className="mt-6 flex justify-end gap-2.5">
               <button
                 type="button"
                 onClick={() => resolveConfirm(false)}
-                className="rounded-xl border border-[#E6E9F0] bg-[#FCFDFF] px-4 py-2 text-sm font-medium text-[#293248] transition-colors hover:bg-[#F0F2F8]"
+                className="rounded-xl border border-slate-200 bg-card px-4 py-2 text-sm font-medium text-slate-800 transition-colors hover:bg-slate-100"
               >
                 {confirmState.cancelLabel || 'Cancel'}
               </button>
@@ -134,10 +134,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 onClick={() => resolveConfirm(true)}
                 className={`rounded-xl px-4 py-2 text-sm font-semibold text-white transition-colors ${
                   confirmState.tone === 'danger'
-                    ? 'bg-[#A84D58] hover:bg-[#913F49]'
+                    ? 'bg-rose-600 hover:bg-rose-600'
                     : confirmState.tone === 'warning'
-                      ? 'bg-[#99764A] hover:bg-[#7D5F39]'
-                      : 'bg-[#7889B9] hover:bg-[#6374A6]'
+                      ? 'bg-amber-600 hover:bg-amber-600'
+                      : 'bg-teal-500 hover:bg-teal-600'
                 }`}
               >
                 {confirmState.confirmLabel || 'Confirm'}

@@ -8,11 +8,12 @@
  * Wraps NetInfo for real-time network detection.
  */
 import React, { useEffect, useState, useRef } from 'react';
-import { View, Text, Animated, StyleSheet } from 'react-native';
+import { View, Animated, StyleSheet } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import { Ionicons } from '@expo/vector-icons';
 import { useSlideInTop } from '../utils/animations';
 import { COLORS, FONTS, SPACING, SEMANTIC } from '../theme';
+import { Text } from './Text';
 
 const STATES = {
   offline: {

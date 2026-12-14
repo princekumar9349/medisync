@@ -6,9 +6,18 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, StyleSheet, Image,
-  ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator,
-  StatusBar, Dimensions, Animated, Easing,
+  View,
+  TouchableOpacity,
+  StyleSheet,
+  Image,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+  ActivityIndicator,
+  StatusBar,
+  Dimensions,
+  Animated,
+  Easing,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -16,6 +25,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '../context/AuthContext';
 import { apiLogin, apiGetMe, apiCaretakerLogin } from '../services/api';
 import { COLORS, FONTS, SPACING, RADIUS } from '../theme';
+import { bd, bg, fg, solid, isDark } from '../palette';
+import { Text, TextInput } from '../components/Text';
+import ThemePicker from '../components/ThemePicker';
 
 const { width, height } = Dimensions.get('window');
 
@@ -25,28 +37,28 @@ const ROLES = [
     id: 'patient',
     label: 'Patient',
     icon: 'heart',
-    accent: '#0D9488',
-    accentLight: '#CCFBF1',
+    accent: solid('#0D9488'),
+    accentLight: bg('#CCFBF1'),
     desc: 'Manage prescriptions & doses',
-    gradient: ['#0D9488', '#0F766E'],
+    gradient: [bg('#0D9488'), bg('#0F766E')],
   },
   {
     id: 'doctor',
     label: 'Doctor',
     icon: 'medical',
-    accent: '#6366F1',
-    accentLight: '#EEF2FF',
+    accent: solid('#6366F1'),
+    accentLight: bg('#EEF2FF'),
     desc: 'Dashboard & patient alerts',
-    gradient: ['#6366F1', '#4338CA'],
+    gradient: [bg('#6366F1'), bg('#4338CA')],
   },
   {
     id: 'caretaker',
     label: 'Caretaker',
     icon: 'people',
-    accent: '#F59E0B',
-    accentLight: '#FEF3C7',
+    accent: solid('#F59E0B'),
+    accentLight: bg('#FEF3C7'),
     desc: 'Family access & monitoring',
-    gradient: ['#F59E0B', '#D97706'],
+    gradient: [bg('#F59E0B'), bg('#D97706')],
   },
 ];
 
@@ -150,7 +162,7 @@ function RoleTab({ role, isActive, onPress }) {
         activeOpacity={1}
       >
         <View style={[styles.roleIconWrap, isActive && { backgroundColor: role.accent }]}>
-          <Ionicons name={role.icon} size={16} color={isActive ? '#fff' : '#94A3B8'} />
+          <Ionicons name={role.icon} size={16} color={isActive ? fg('#fff') : fg('#94A3B8')} />
         </View>
         <Text style={[styles.roleLabel, isActive && { color: role.accent, fontWeight: '800' }]}>
           {role.label}
@@ -166,16 +178,16 @@ function PremiumInput({ icon, placeholder, value, onChangeText, secureTextEntry,
   const [focused, setFocused] = useState(false);
 
   return (
-    <View style={[styles.inputWrap, { borderColor: focused ? accent : '#E2E8F0' }]}>
-      <View style={[styles.inputIcon, { backgroundColor: focused ? accent + '15' : '#F8FAFC' }]}>
-        <Ionicons name={icon} size={16} color={focused ? accent : '#94A3B8'} />
+    <View style={[styles.inputWrap, { borderColor: focused ? accent : solid('#E2E8F0') }]}>
+      <View style={[styles.inputIcon, { backgroundColor: focused ? accent + '15' : bg('#F8FAFC') }]}>
+        <Ionicons name={icon} size={16} color={focused ? accent : solid('#94A3B8')} />
       </View>
       <TextInput
         style={styles.textInput}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor="#94A3B8"
+        placeholderTextColor={fg('#94A3B8')}
         secureTextEntry={secureTextEntry && !toggleState}
         keyboardType={keyboardType || 'default'}
         autoCapitalize={autoCapitalize || 'none'}
@@ -185,7 +197,7 @@ function PremiumInput({ icon, placeholder, value, onChangeText, secureTextEntry,
       />
       {showToggle && (
         <TouchableOpacity onPress={onToggle} style={styles.eyeBtn}>
-          <Ionicons name={toggleState ? 'eye-off' : 'eye'} size={16} color="#94A3B8" />
+          <Ionicons name={toggleState ? 'eye-off' : 'eye'} size={16} color={fg('#94A3B8')} />
         </TouchableOpacity>
       )}
     </View>
@@ -269,12 +281,12 @@ export default function LoginScreen({ navigation }) {
       <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
 
       {/* ── Background gradient (same as RegisterScreen hero) ── */}
-      <LinearGradient colors={['#030712', '#0F172A', '#0D1F35']} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={isDark ? [bg('#030712'), bg('#0F172A'), bg('#0D1F35')] : [COLORS.bgLight, COLORS.slate100, COLORS.brand100]} style={StyleSheet.absoluteFill} />
 
       {/* ── Floating orbs ── */}
       <FloatingOrb size={280} color={role.accent} delay={0} top={-60} left={-80} />
       <FloatingOrb size={200} color={role.accent} delay={600} top={120} right={-60} />
-      <FloatingOrb size={150} color="#6366F1" delay={1200} top={height * 0.45} left={-30} />
+      <FloatingOrb size={150} color={fg('#6366F1')} delay={1200} top={height * 0.45} left={-30} />
 
       <SafeAreaView style={{ flex: 1 }}>
         <KeyboardAvoidingView
@@ -286,6 +298,8 @@ export default function LoginScreen({ navigation }) {
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
+            <ThemePicker style={{ alignSelf: 'center', width: 260, marginBottom: 12 }} />
+
             {/* ── Hero ── */}
             <View style={styles.hero}>
               {/* Logo with pulse rings */}
@@ -341,7 +355,7 @@ export default function LoginScreen({ navigation }) {
               {/* ── Error box ── */}
               {error && (
                 <View style={styles.errorBox}>
-                  <Ionicons name="alert-circle" size={16} color="#EF4444" />
+                  <Ionicons name="alert-circle" size={16} color={fg('#EF4444')} />
                   <Text style={styles.errorText}>{error}</Text>
                 </View>
               )}
@@ -418,18 +432,18 @@ export default function LoginScreen({ navigation }) {
                   style={styles.submitGrad}
                 >
                   {loading ? (
-                    <ActivityIndicator color="#fff" />
+                    <ActivityIndicator color={fg('#fff')} />
                   ) : (
                     <>
                       <Ionicons
                         name={role.id === 'caretaker' ? 'shield-checkmark' : 'log-in-outline'}
                         size={18}
-                        color="#fff"
+                        color={fg('#fff')}
                       />
                       <Text style={styles.submitText}>
                         {role.id === 'caretaker' ? 'Access Dashboard' : `Sign In as ${role.label}`}
                       </Text>
-                      <Ionicons name="arrow-forward" size={16} color="#fff" style={{ marginLeft: 'auto' }} />
+                      <Ionicons name="arrow-forward" size={16} color={fg('#fff')} style={{ marginLeft: 'auto' }} />
                     </>
                   )}
                 </LinearGradient>
@@ -451,7 +465,7 @@ export default function LoginScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#030712' },
+  container: { flex: 1, backgroundColor: isDark ? bg('#030712') : COLORS.bgLight },
   scroll: { flexGrow: 1, paddingHorizontal: 20, paddingBottom: 36 },
 
   // Hero
@@ -459,12 +473,12 @@ const styles = StyleSheet.create({
   logoRing: { alignItems: 'center', justifyContent: 'center', width: 90, height: 90, marginBottom: 18 },
   logoInner: {
     width: 76, height: 76, borderRadius: 22, borderWidth: 1.5,
-    backgroundColor: '#0F172A', alignItems: 'center', justifyContent: 'center',
+    backgroundColor: COLORS.surface, alignItems: 'center', justifyContent: 'center',
     overflow: 'hidden', elevation: 20,
     shadowColor: '#000', shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.5, shadowRadius: 20,
   },
   logoImg: { width: 76, height: 76, resizeMode: 'cover' },
-  brand: { fontSize: 28, fontWeight: '900', color: '#F8FAFC', letterSpacing: 4, marginBottom: 6 },
+  brand: { fontSize: 28, fontWeight: '900', color: COLORS.slate800, letterSpacing: 4, marginBottom: 6 },
 
   trustRow: { flexDirection: 'row', gap: 16, marginTop: 4 },
   trustBadge: { flexDirection: 'row', alignItems: 'center', gap: 4 },
@@ -472,7 +486,7 @@ const styles = StyleSheet.create({
 
   // Card — matches RegisterScreen.card in spirit but dark-friendly (white card on dark bg)
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: bg('#FFFFFF'),
     borderRadius: 28,
     padding: 24,
     marginBottom: 20,
@@ -484,23 +498,23 @@ const styles = StyleSheet.create({
     shadowRadius: 30,
   },
   cardAccentLine: { position: 'absolute', top: 0, left: 24, right: 24, height: 3, borderRadius: 2 },
-  cardTitle: { fontSize: 22, fontWeight: '800', color: '#0F172A', marginBottom: 4, marginTop: 8 },
-  cardSub: { fontSize: 13, color: '#94A3B8', marginBottom: 20, fontWeight: '500' },
+  cardTitle: { fontSize: 22, fontWeight: '800', color: fg('#0F172A'), marginBottom: 4, marginTop: 8 },
+  cardSub: { fontSize: 13, color: fg('#94A3B8'), marginBottom: 20, fontWeight: '500' },
 
   // Role tabs (same style as LoginScreen original, adapted)
   roleTabs: { flexDirection: 'row', gap: 8, marginBottom: 16 },
   roleTab: {
     flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 14,
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1, borderColor: '#E2E8F0',
+    backgroundColor: bg('#F8FAFC'),
+    borderWidth: 1, borderColor: bd('#E2E8F0'),
     gap: 5,
   },
   roleIconWrap: {
     width: 30, height: 30, borderRadius: 10,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: bg('#F1F5F9'),
     alignItems: 'center', justifyContent: 'center',
   },
-  roleLabel: { fontSize: 11, fontWeight: '600', color: '#64748B' },
+  roleLabel: { fontSize: 11, fontWeight: '600', color: fg('#64748B') },
 
   roleDesc: { marginBottom: 18 },
   roleDescPill: {
@@ -513,22 +527,22 @@ const styles = StyleSheet.create({
   // Error
   errorBox: {
     flexDirection: 'row', alignItems: 'flex-start', gap: 8,
-    backgroundColor: '#FEF2F2',
-    borderWidth: 1, borderColor: '#FECACA',
+    backgroundColor: bg('#FEF2F2'),
+    borderWidth: 1, borderColor: bd('#FECACA'),
     borderRadius: 12, padding: 12, marginBottom: 14,
   },
-  errorText: { color: '#DC2626', fontSize: 13, flex: 1, fontWeight: '500', lineHeight: 18 },
+  errorText: { color: fg('#DC2626'), fontSize: 13, flex: 1, fontWeight: '500', lineHeight: 18 },
 
   // Inputs — matches RegisterScreen.inputWrap
   inputWrap: {
     flexDirection: 'row', alignItems: 'center',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: bg('#F8FAFC'),
     borderWidth: 1.5,
     borderRadius: 14, marginBottom: 12, overflow: 'hidden',
     height: 54,
   },
   inputIcon: { width: 44, height: '100%', alignItems: 'center', justifyContent: 'center' },
-  textInput: { flex: 1, fontSize: 15, color: '#0F172A', paddingRight: 12, fontWeight: '500' },
+  textInput: { flex: 1, fontSize: 15, color: fg('#0F172A'), paddingRight: 12, fontWeight: '500' },
   eyeBtn: { paddingHorizontal: 14, height: '100%', alignItems: 'center', justifyContent: 'center' },
 
   // Info box
@@ -541,10 +555,10 @@ const styles = StyleSheet.create({
   // Submit
   submitBtn: { borderRadius: 16, marginTop: 4, overflow: 'hidden' },
   submitGrad: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 16, paddingHorizontal: 20 },
-  submitText: { color: '#fff', fontSize: 15, fontWeight: '800', flex: 1 },
+  submitText: { color: fg('#fff'), fontSize: 15, fontWeight: '800', flex: 1 },
 
   // Register link
   registerRow: { flexDirection: 'row', justifyContent: 'center', paddingVertical: 4 },
-  registerText: { color: 'rgba(255,255,255,0.5)', fontSize: 14 },
+  registerText: { color: COLORS.slate500, fontSize: 14 },
   registerLink: { fontSize: 14, fontWeight: '800' },
 });

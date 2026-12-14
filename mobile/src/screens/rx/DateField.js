@@ -1,9 +1,11 @@
 /** Pick a date from a calendar. Value is 'YYYY-MM-DD' or ''. Past dates are disabled. */
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, Modal, Pressable, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, Modal, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Chip, ui } from './RxUI';
 import { COLORS } from '../../theme';
+import { bg, fg } from '../../palette';
+import { Text } from '../../components/Text';
 
 const QUICK = [['3 days', 3], ['1 week', 7], ['2 weeks', 14], ['1 month', 30]];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -79,7 +81,7 @@ export default function DateField({ label, value, onChange }) {
                 return (
                   <TouchableOpacity key={i} style={styles.cell} disabled={!d || past} onPress={() => { onChange(iso(d)); setOpen(false); }}>
                     <View style={[styles.day, selected && styles.selected]}>
-                      <Text style={[styles.dayText, past && { color: COLORS.slate200 }, selected && { color: '#fff' }]}>{d ? d.getDate() : ''}</Text>
+                      <Text style={[styles.dayText, past && { color: COLORS.slate200 }, selected && { color: fg('#fff') }]}>{d ? d.getDate() : ''}</Text>
                     </View>
                   </TouchableOpacity>
                 );
@@ -93,9 +95,9 @@ export default function DateField({ label, value, onChange }) {
 }
 
 const styles = StyleSheet.create({
-  input: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: COLORS.border, borderRadius: 12, padding: 14, backgroundColor: '#fff' },
+  input: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: COLORS.border, borderRadius: 12, padding: 14, backgroundColor: bg('#fff') },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 16 },
-  sheet: { backgroundColor: '#fff', borderRadius: 20, padding: 12 },
+  sheet: { backgroundColor: bg('#fff'), borderRadius: 20, padding: 12 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   arrow: { padding: 10 },
   month: { fontSize: 18, fontWeight: '700', color: COLORS.slate800 },

@@ -11,12 +11,12 @@ export interface BarDatum {
 }
 
 function getBarColor(pct: number, status?: string): string {
-  if (status === 'no_data') return 'bg-[#E6E9F0]';
-  if (pct >= 85 || status === 'excellent') return 'bg-[#5B8C6E]';
-  if (pct >= 65 || status === 'good') return 'bg-[#7889B9]';
-  if (pct >= 40 || status === 'fair') return 'bg-[#C7A77B]';
-  if (pct > 0 || status === 'poor') return 'bg-[#B8656F]';
-  return 'bg-[#E6E9F0]';
+  if (status === 'no_data') return 'bg-slate-200';
+  if (pct >= 85 || status === 'excellent') return 'bg-emerald-600';
+  if (pct >= 65 || status === 'good') return 'bg-teal-500';
+  if (pct >= 40 || status === 'fair') return 'bg-amber-400';
+  if (pct > 0 || status === 'poor') return 'bg-rose-500';
+  return 'bg-slate-200';
 }
 
 export function AdherenceBarChart({
@@ -28,7 +28,7 @@ export function AdherenceBarChart({
 }) {
   if (!data.length) {
     return (
-      <div className="flex h-40 items-center justify-center text-sm text-[#727B8D]">
+      <div className="flex h-40 items-center justify-center text-sm text-slate-500">
         No chart data recorded yet.
       </div>
     );
@@ -51,16 +51,16 @@ export function AdherenceBarChart({
                 d.taken !== undefined ? ` (${d.taken} taken, ${d.missed ?? 0} missed)` : ''
               }`}
             >
-              <span className="text-xs font-medium text-[#727B8D] transition-colors group-hover:text-[#293248]">
+              <span className="text-xs font-medium text-slate-500 transition-colors group-hover:text-slate-800">
                 {d.status === 'no_data' ? '—' : `${pct}%`}
               </span>
-              <div className="flex w-full max-w-[34px] items-end justify-center rounded-lg bg-[#F0F2F8] p-1">
+              <div className="flex w-full max-w-[34px] items-end justify-center rounded-lg bg-slate-100 p-1">
                 <div
                   className={`w-full rounded-md transition-all duration-300 ${getBarColor(pct, d.status)}`}
                   style={{ height: `${barHeight}px` }}
                 />
               </div>
-              <span className="truncate text-xs font-medium text-[#727B8D]">{d.label}</span>
+              <span className="truncate text-xs font-medium text-slate-500">{d.label}</span>
             </div>
           );
         })}
@@ -83,25 +83,25 @@ export function ProgressRow({
   const pct = Math.max(0, Math.min(100, Math.round(percentage || 0)));
   const fill =
     tone === 'lavender'
-      ? 'bg-[#877EC2]'
+      ? 'bg-violet-500'
       : tone === 'blue'
-        ? 'bg-[#7889B9]'
+        ? 'bg-teal-500'
         : tone === 'amber'
-          ? 'bg-[#C49F6E]'
+          ? 'bg-amber-500'
           : tone === 'rose'
-            ? 'bg-[#B8656F]'
-            : 'bg-[#5B8C6E]';
+            ? 'bg-rose-500'
+            : 'bg-emerald-600';
 
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between text-xs">
-        <span className="font-semibold text-[#293248]">{label}</span>
-        <span className="font-medium text-[#727B8D]">
+        <span className="font-semibold text-slate-800">{label}</span>
+        <span className="font-medium text-slate-500">
           {subtitle ? `${subtitle} · ` : ''}
           {pct}%
         </span>
       </div>
-      <div className="h-2 w-full overflow-hidden rounded-full bg-[#F0F2F8]">
+      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
         <div
           className={`h-full rounded-full transition-all duration-300 ${fill}`}
           style={{ width: `${pct}%` }}

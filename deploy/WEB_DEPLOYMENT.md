@@ -67,6 +67,14 @@ Expected: `HTTP/2 200`, then `"status":"ready"`.
 
 ## 4. Test in the browser
 
+A new doctor sees "being verified" until you approve them on the server:
+
+```bash
+sudo docker compose exec api python scripts/verify_doctor.py doctor@example.com
+```
+
+A patient connects to a doctor under **My Doctor** with the Doctor ID (`D-123456`).
+
 Sign in as patient, doctor and caretaker. Check: chat both ways, prescription scan, the voice button (allow the microphone), issuing and printing a prescription.
 
 ## Problems

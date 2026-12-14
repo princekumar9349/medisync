@@ -5,11 +5,16 @@
 
 import React, { useState } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar,
+  View,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  StatusBar,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, FONTS, SPACING, RADIUS, S, SHADOW } from '../../theme';
+import { Text } from '../../components/Text';
 
 function MedicineCard({ med, index }) {
   return (
@@ -197,7 +202,7 @@ const styles = StyleSheet.create({
   safetyDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: COLORS.amber500, marginTop: 6, marginRight: 8 },
   safetyItem:  { fontSize: FONTS.sm, color: COLORS.amber800, lineHeight: 20, flex: 1 },
 
-  medCard: { backgroundColor: COLORS.white, borderRadius: RADIUS.lg, padding: SPACING.lg, marginBottom: SPACING.md, borderWidth: 1, borderColor: COLORS.border },
+  medCard: { backgroundColor: COLORS.surface, borderRadius: RADIUS.lg, padding: SPACING.lg, marginBottom: SPACING.md, borderWidth: 1, borderColor: COLORS.border },
   medIconWrap: { width: 44, height: 44, borderRadius: 22, backgroundColor: COLORS.brand50, alignItems: 'center', justifyContent: 'center' },
   medName:    { fontSize: FONTS.lg, fontWeight: FONTS.bold, color: COLORS.slate800, textTransform: 'capitalize' },
   dosageBadge: { alignSelf: 'flex-start', backgroundColor: COLORS.brand50, borderRadius: RADIUS.full, paddingHorizontal: 10, paddingVertical: 4, marginTop: 6, borderWidth: 1, borderColor: COLORS.brand100 },
@@ -209,7 +214,7 @@ const styles = StyleSheet.create({
   confBadge: { backgroundColor: COLORS.emerald50, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, borderWidth: 1, borderColor: COLORS.emerald200 },
   confText: { fontSize: 9, fontWeight: 'bold', color: COLORS.emerald700 },
 
-  noMeds: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.white, borderRadius: RADIUS.lg, padding: SPACING.xl, marginBottom: SPACING.lg, borderWidth: 1, borderColor: COLORS.border },
+  noMeds: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.surface, borderRadius: RADIUS.lg, padding: SPACING.xl, marginBottom: SPACING.lg, borderWidth: 1, borderColor: COLORS.border },
 
   adviceCard: { backgroundColor: COLORS.brand50, borderWidth: 1, borderColor: COLORS.brand200, borderRadius: RADIUS.xl, padding: SPACING.lg, marginTop: SPACING.md, marginBottom: SPACING.lg },
   adviceTitle: { fontSize: FONTS.base, fontWeight: FONTS.bold, color: COLORS.brand700 },

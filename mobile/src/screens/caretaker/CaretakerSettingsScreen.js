@@ -6,9 +6,17 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  Alert, Switch, ActivityIndicator, Platform, Share,
-  Linking, StatusBar,
+  View,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  Alert,
+  Switch,
+  ActivityIndicator,
+  Platform,
+  Share,
+  Linking,
+  StatusBar,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -20,12 +28,15 @@ import {
   apiToggleCaretakerAccess,
 } from '../../services/api';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../theme';
+import { bd, bg, fg, solid } from '../../palette';
+import { Text } from '../../components/Text';
+import ThemePicker from '../../components/ThemePicker';
 
 // ─── Design tokens ────────────────────────────────────────────────────────────
-const AMBER       = '#D97706';
-const AMBER_DARK  = '#B45309';
-const AMBER_LIGHT = '#FEF3C7';
-const AMBER_BG    = '#FFFBEB';
+const AMBER       = solid('#D97706');
+const AMBER_DARK  = solid('#B45309');
+const AMBER_LIGHT = bg('#FEF3C7');
+const AMBER_BG    = bg('#FFFBEB');
 const PIN_HIDE_MS = 8000;
 
 const RELATIONSHIPS = ['Father', 'Mother', 'Son', 'Daughter', 'Sibling', 'Spouse', 'Nurse', 'Relative', 'Other'];
@@ -234,21 +245,23 @@ export default function CaretakerSettingsScreen() {
       <SafeAreaView edges={['top']} style={{ backgroundColor: AMBER }}>
         <View style={s.header}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={s.backBtn} activeOpacity={0.8}>
-            <Ionicons name="arrow-back" size={22} color="#fff" />
+            <Ionicons name="arrow-back" size={22} color={fg('#fff')} />
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
             <Text style={s.headerTitle}>Caretaker Access</Text>
             <Text style={s.headerSub}>PIN Management &amp; Sharing</Text>
           </View>
-          <View style={[s.statusDot, { backgroundColor: accessEnabled && hasPin ? '#34D399' : '#9CA3AF' }]} />
+          <View style={[s.statusDot, { backgroundColor: accessEnabled && hasPin ? bg('#34D399') : bg('#9CA3AF') }]} />
         </View>
       </SafeAreaView>
 
       <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
 
+        <ThemePicker style={{ marginBottom: 12 }} />
+
         {/* ── Status Card ── */}
-        <View style={[s.card, { borderLeftWidth: 4, borderLeftColor: accessEnabled && hasPin ? '#34D399' : '#9CA3AF' }]}>
-          <SectionHeader icon="shield-checkmark" title="Access Status" color={accessEnabled && hasPin ? '#059669' : COLORS.slate400} />
+        <View style={[s.card, { borderLeftWidth: 4, borderLeftColor: accessEnabled && hasPin ? bd('#34D399') : bd('#9CA3AF') }]}>
+          <SectionHeader icon="shield-checkmark" title="Access Status" color={accessEnabled && hasPin ? fg('#059669') : COLORS.slate400} />
           <InfoRow label="Patient ID" value={patientId} mono />
           {hasPin && <>
             <Divider />
@@ -277,8 +290,8 @@ export default function CaretakerSettingsScreen() {
               value={accessEnabled}
               onValueChange={handleToggle}
               disabled={saving || !hasPin}
-              trackColor={{ false: COLORS.slate200, true: '#6EE7B7' }}
-              thumbColor={accessEnabled ? '#059669' : COLORS.white}
+              trackColor={{ false: COLORS.slate200, true: bg('#6EE7B7') }}
+              thumbColor={accessEnabled ? bg('#059669') : COLORS.white}
             />
           </View>
         </View>
@@ -309,7 +322,7 @@ export default function CaretakerSettingsScreen() {
                 <Text style={s.pinAutoHide}>Auto-hides in 8 seconds</Text>
               )}
               <View style={s.pinHint}>
-                <Ionicons name="warning-outline" size={14} color='#DC2626' />
+                <Ionicons name="warning-outline" size={14} color={fg('#DC2626')} />
                 <Text style={s.pinHintText}>This PIN is shown only once and cannot be retrieved again.</Text>
               </View>
             </View>
@@ -330,8 +343,8 @@ export default function CaretakerSettingsScreen() {
             activeOpacity={0.85}
           >
             {saving
-              ? <ActivityIndicator size="small" color="#fff" />
-              : <Ionicons name={hasPin ? 'refresh-circle' : 'add-circle'} size={20} color="#fff" />}
+              ? <ActivityIndicator size="small" color={fg('#fff')} />
+              : <Ionicons name={hasPin ? 'refresh-circle' : 'add-circle'} size={20} color={fg('#fff')} />}
             <Text style={s.amberBtnText}>
               {hasPin ? 'Regenerate PIN' : 'Generate New PIN'}
             </Text>
@@ -355,19 +368,19 @@ export default function CaretakerSettingsScreen() {
           </Text>
 
           <View style={s.shareGrid}>
-            <TouchableOpacity style={[s.shareBtn, { backgroundColor: '#F3F4F6' }]} onPress={handleCopy} activeOpacity={0.8}>
+            <TouchableOpacity style={[s.shareBtn, { backgroundColor: bg('#F3F4F6') }]} onPress={handleCopy} activeOpacity={0.8}>
               <Ionicons name="copy-outline" size={22} color={COLORS.slate700} />
               <Text style={[s.shareBtnText, { color: COLORS.slate700 }]}>Copy</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={[s.shareBtn, { backgroundColor: '#DCF8C6' }]} onPress={handleWhatsApp} activeOpacity={0.8}>
-              <Ionicons name="logo-whatsapp" size={22} color="#128C7E" />
-              <Text style={[s.shareBtnText, { color: '#128C7E' }]}>WhatsApp</Text>
+            <TouchableOpacity style={[s.shareBtn, { backgroundColor: bg('#DCF8C6') }]} onPress={handleWhatsApp} activeOpacity={0.8}>
+              <Ionicons name="logo-whatsapp" size={22} color={fg('#128C7E')} />
+              <Text style={[s.shareBtnText, { color: fg('#128C7E') }]}>WhatsApp</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={[s.shareBtn, { backgroundColor: '#EFF6FF' }]} onPress={handleSMS} activeOpacity={0.8}>
-              <Ionicons name="chatbubble-outline" size={22} color="#2563EB" />
-              <Text style={[s.shareBtnText, { color: '#2563EB' }]}>SMS</Text>
+            <TouchableOpacity style={[s.shareBtn, { backgroundColor: bg('#EFF6FF') }]} onPress={handleSMS} activeOpacity={0.8}>
+              <Ionicons name="chatbubble-outline" size={22} color={fg('#2563EB')} />
+              <Text style={[s.shareBtnText, { color: fg('#2563EB') }]}>SMS</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -384,7 +397,7 @@ export default function CaretakerSettingsScreen() {
           ) : (
             <>
               <View style={s.activityRow}>
-                <View style={[s.activityDot, { backgroundColor: '#34D399' }]} />
+                <View style={[s.activityDot, { backgroundColor: bg('#34D399') }]} />
                 <View style={{ flex: 1 }}>
                   <Text style={s.activityTitle}>Last Active Session</Text>
                   <Text style={s.activitySub}>{lastLogin || 'Unknown'}</Text>
@@ -404,8 +417,8 @@ export default function CaretakerSettingsScreen() {
         </View>
 
         {/* ── Permission Reference ── */}
-        <View style={[s.card, { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' }]}>
-          <SectionHeader icon="checkmark-shield" title="Caretaker Permissions" color='#059669' />
+        <View style={[s.card, { backgroundColor: bg('#F0FDF4'), borderColor: bd('#BBF7D0') }]}>
+          <SectionHeader icon="checkmark-shield" title="Caretaker Permissions" color={fg('#059669')} />
           {[
             { icon: 'eye-outline',        text: 'View today\'s medicine schedule',          ok: true  },
             { icon: 'stats-chart-outline',text: 'Monitor adherence trends',                 ok: true  },
@@ -419,9 +432,9 @@ export default function CaretakerSettingsScreen() {
               <Ionicons
                 name={item.ok ? 'checkmark-circle' : 'close-circle'}
                 size={18}
-                color={item.ok ? '#059669' : '#DC2626'}
+                color={item.ok ? fg('#059669') : fg('#DC2626')}
               />
-              <Text style={[s.permText, { color: item.ok ? '#065F46' : COLORS.slate600 }]}>
+              <Text style={[s.permText, { color: item.ok ? fg('#065F46') : COLORS.slate600 }]}>
                 {item.text}
               </Text>
             </View>
@@ -429,8 +442,8 @@ export default function CaretakerSettingsScreen() {
         </View>
 
         {/* ── Security Notes ── */}
-        <View style={[s.card, { backgroundColor: '#FFF7ED', borderColor: '#FED7AA' }]}>
-          <SectionHeader icon="lock-closed" title="Security Notice" color='#C2410C' />
+        <View style={[s.card, { backgroundColor: bg('#FFF7ED'), borderColor: bd('#FED7AA') }]}>
+          <SectionHeader icon="lock-closed" title="Security Notice" color={fg('#C2410C')} />
           {[
             'PIN is never stored in plain text — only a secure hash.',
             'After 5 failed login attempts, access is locked for 5 minutes.',
@@ -439,7 +452,7 @@ export default function CaretakerSettingsScreen() {
             'Caretaker sessions expire after 1 hour automatically.',
           ].map((note, i) => (
             <View key={i} style={s.secRow}>
-              <Ionicons name="shield-outline" size={14} color='#C2410C' />
+              <Ionicons name="shield-outline" size={14} color={fg('#C2410C')} />
               <Text style={s.secText}>{note}</Text>
             </View>
           ))}
@@ -458,14 +471,14 @@ const s = StyleSheet.create({
 
   header:     { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14, gap: 12 },
   backBtn:    { width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(0,0,0,0.18)', alignItems: 'center', justifyContent: 'center' },
-  headerTitle:{ fontSize: 18, fontWeight: '800', color: '#fff' },
+  headerTitle:{ fontSize: 18, fontWeight: '800', color: fg('#fff') },
   headerSub:  { fontSize: 11, color: 'rgba(255,255,255,0.8)', fontWeight: '600' },
-  statusDot:  { width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: '#fff' },
+  statusDot:  { width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: bd('#fff') },
 
   scroll: { padding: 14, paddingBottom: 48 },
 
   card: {
-    backgroundColor: '#fff',
+    backgroundColor: bg('#fff'),
     borderRadius: RADIUS.lg,
     padding: 16,
     marginBottom: 14,
@@ -492,11 +505,11 @@ const s = StyleSheet.create({
   pinText:        { fontSize: 32, fontWeight: '900', color: AMBER_DARK, letterSpacing: 10 },
   eyeBtn:         { width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(180,83,9,0.12)', alignItems: 'center', justifyContent: 'center' },
   pinAutoHide:    { fontSize: 11, color: AMBER_DARK, textAlign: 'center', fontWeight: '600', marginBottom: 8 },
-  pinHint:        { flexDirection: 'row', alignItems: 'flex-start', gap: 6, backgroundColor: '#FEE2E2', borderRadius: 8, padding: 10 },
-  pinHintText:    { fontSize: 11, color: '#991B1B', flex: 1, lineHeight: 16 },
+  pinHint:        { flexDirection: 'row', alignItems: 'flex-start', gap: 6, backgroundColor: bg('#FEE2E2'), borderRadius: 8, padding: 10 },
+  pinHintText:    { fontSize: 11, color: fg('#991B1B'), flex: 1, lineHeight: 16 },
 
   amberBtn:      { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: AMBER, borderRadius: RADIUS.full, paddingVertical: 14, gap: 8, marginTop: 10 },
-  amberBtnText:  { color: '#fff', fontSize: 15, fontWeight: '800' },
+  amberBtnText:  { color: fg('#fff'), fontSize: 15, fontWeight: '800' },
   revokeBtn:     { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.red50, borderRadius: RADIUS.full, paddingVertical: 13, gap: 8, marginTop: 10, borderWidth: 1, borderColor: COLORS.red200 },
   revokeBtnText: { color: COLORS.red600, fontSize: 14, fontWeight: '700' },
 
@@ -520,7 +533,7 @@ const s = StyleSheet.create({
   permText: { fontSize: 13, flex: 1 },
 
   secRow:   { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 4 },
-  secText:  { fontSize: 12, color: '#7C2D12', flex: 1, lineHeight: 18 },
+  secText:  { fontSize: 12, color: fg('#7C2D12'), flex: 1, lineHeight: 18 },
 });
 
 const sh = StyleSheet.create({

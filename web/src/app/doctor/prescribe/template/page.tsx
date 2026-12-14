@@ -292,8 +292,8 @@ export default function RxTemplatePage() {
                             onClick={() => setForm({ ...form, paper_size: sz })}
                             className={`rounded-xl px-4 py-1.5 text-xs font-bold ${
                               form.paper_size === sz
-                                ? 'bg-sky-700 text-white'
-                                : 'bg-white text-slate-600'
+                                ? 'bg-sky-600 text-white'
+                                : 'bg-card text-slate-600'
                             }`}
                           >
                             {sz} Paper
@@ -328,7 +328,7 @@ export default function RxTemplatePage() {
               </div>
 
               {signature ? (
-                <div className="space-y-3 rounded-2xl border border-violet-200 bg-white p-4 text-center">
+                <div className="space-y-3 rounded-2xl border border-violet-200 bg-card p-4 text-center">
                   <p className="text-xs font-semibold text-slate-500">Current Saved Signature</p>
                   <img
                     src={signature}

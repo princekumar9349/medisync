@@ -31,6 +31,7 @@ import {
   apiGetPatientProfile,
 } from '@/lib/api';
 import { useLiveThread } from '@/context/RealtimeContext';
+import { chatTime } from '@/lib/chatTime';
 import { useToast } from '@/context/ToastContext';
 import type { ChatMessage, DoctorPatientDetail, PrescriptionMedicine } from '@/types';
 import { RequireRole } from '@/components/layout/RequireRole';
@@ -115,12 +116,10 @@ export default function DoctorPatientDetailPage() {
       setProfile(prof);
       const pid = prof.patient_id || params.id;
 
-      const [threadRes, notesRes, auditRes] = await Promise.allSettled([
-        apiDoctorGetPatientThread(pid),
+      const [notesRes, auditRes] = await Promise.allSettled([
         apiGetClinicalNotes(pid),
         apiGetAuditTrail(pid),
       ]);
-      if (threadRes.status === 'fulfilled') setMessages(threadRes.value.messages || []);
       if (notesRes.status === 'fulfilled') setNotes(notesRes.value.notes || []);
       if (auditRes.status === 'fulfilled') setAuditLogs(auditRes.value.logs || []);
     } catch (err) {
@@ -133,6 +132,11 @@ export default function DoctorPatientDetailPage() {
   useEffect(() => {
     void Promise.resolve().then(() => loadAll());
   }, [loadAll]);
+
+  // Loading the thread marks it as read, so only do it when the doctor opens the chat
+  useEffect(() => {
+    if (tab === 'chat') void Promise.resolve().then(() => loadThread());
+  }, [tab, loadThread]);
 
   useLiveThread(tab === 'chat' ? actualPatientId : null, loadThread);
 
@@ -328,8 +332,8 @@ export default function DoctorPatientDetailPage() {
                 onClick={() => setTab(t.id)}
                 className={`rounded-2xl px-4 py-2 text-xs font-bold transition ${
                   tab === t.id
-                    ? 'bg-sky-700 text-white shadow-xs'
-                    : 'glass-surface-subtle text-slate-600 hover:bg-white'
+                    ? 'bg-sky-600 text-white shadow-xs'
+                    : 'glass-surface-subtle text-slate-600 hover:bg-card'
                 }`}
               >
                 {t.label}
@@ -699,13 +703,22 @@ export default function DoctorPatientDetailPage() {
                       <div
                         className={`max-w-[80%] rounded-3xl px-4 py-2.5 text-sm ${
                           m.sender === 'doctor'
-                            ? 'rounded-tr-sm bg-sky-700 text-white'
+                            ? 'rounded-tr-sm bg-sky-600 text-white'
                             : m.sender === 'system'
                               ? 'border border-amber-200 bg-amber-50 text-xs text-amber-900'
                               : 'glass-surface-subtle rounded-tl-sm text-slate-800'
                         }`}
                       >
-                        {m.message}
+                        <p className="whitespace-pre-wrap break-words">{m.message}</p>
+                        <p className="mt-1 text-[10px] opacity-70">{chatTime(m.timestamp)}</p>
+                        {m.prescription_id && (
+                          <Link
+                            href={`/doctor/prescriptions/${encodeURIComponent(m.prescription_id)}`}
+                            className="mt-1 inline-block text-xs font-semibold underline"
+                          >
+                            View Prescription
+                          </Link>
+                        )}
                       </div>
                     </div>
                   ))
@@ -716,14 +729,15 @@ export default function DoctorPatientDetailPage() {
                   e.preventDefault();
                   handleSendChat();
                 }}
-                className="flex items-center gap-2 border-t border-slate-200/70 bg-white/80 p-3.5"
+                className="flex items-center gap-2 border-t border-slate-200/70 bg-card/80 p-3.5"
               >
                 <input
                   type="text"
+                  maxLength={2000}
                   value={chatInput}
                   onChange={(e) => setChatInput(e.target.value)}
                   placeholder={`Message ${profile.name}…`}
-                  className="h-11 flex-1 rounded-2xl border border-slate-200 bg-white px-4 text-sm focus:border-sky-600 focus:outline-none"
+                  className="h-11 flex-1 rounded-2xl border border-slate-200 bg-card px-4 text-sm focus:border-sky-600 focus:outline-none"
                 />
                 <Button type="submit" variant="blue" loading={sendingChat} icon={<Send className="h-4 w-4" />}>
                   Send

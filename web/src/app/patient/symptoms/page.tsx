@@ -91,7 +91,7 @@ export default function SymptomReportPage() {
                             ? severe
                               ? 'border-rose-600 bg-rose-600 text-white shadow-sm'
                               : 'border-amber-500 bg-amber-500 text-white shadow-sm'
-                            : 'border-slate-200/80 bg-white/80 text-slate-700 hover:bg-white'
+                            : 'border-slate-200/80 bg-card/80 text-slate-700 hover:bg-card'
                         }`}
                       >
                         <span>{lvl}</span>
@@ -119,7 +119,7 @@ export default function SymptomReportPage() {
                         className={`rounded-full border px-4 py-2 text-xs font-semibold transition ${
                           active
                             ? 'border-teal-600 bg-teal-600 text-white'
-                            : 'border-slate-200/80 bg-white/80 text-slate-600 hover:bg-white'
+                            : 'border-slate-200/80 bg-card/80 text-slate-600 hover:bg-card'
                         }`}
                       >
                         {ctx}

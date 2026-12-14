@@ -12,6 +12,7 @@ import type {
   DoctorPatientDetail,
   DoctorPatientItem,
   EmergencyRecord,
+  LinkedDoctor,
   InsightsResponse,
   NotificationPreferences,
   PillboxResponse,
@@ -552,6 +553,8 @@ export const apiSearchAllPatients = (q = '', limit = 20) =>
 export const apiAssignPatient = (patient_user_id: string) =>
   apiPost<{ message: string }>('/doctor/assign-patient', { patient_user_id });
 
+export const apiGetMyDoctors = () =>
+  apiGet<{ doctors: LinkedDoctor[] }>('/doctor/my-doctors');
 export const apiRegisterDoctor = (doctor_patient_id: string) =>
   apiPost<{ message: string; doctor_name: string; doctor_id: string }>('/doctor/register-doctor', {
     doctor_patient_id,

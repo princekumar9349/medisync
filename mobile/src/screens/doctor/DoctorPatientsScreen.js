@@ -3,19 +3,28 @@
  */
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
-  View, Text, StyleSheet, FlatList, TouchableOpacity,
-  TextInput, ActivityIndicator, StatusBar, Animated,
-  RefreshControl, Platform, Alert,
+  View,
+  StyleSheet,
+  FlatList,
+  TouchableOpacity,
+  ActivityIndicator,
+  StatusBar,
+  Animated,
+  RefreshControl,
+  Platform,
+  Alert,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { apiGetDoctorPatients } from '../../services/api';
+import { bd, bg, fg, solid } from '../../palette';
+import { Text, TextInput } from '../../components/Text';
 
 const C = {
-  bg: '#F0F4F8', surface: '#FFF', primary: '#0A4A6E', accent: '#0EA5E9',
-  emerald: '#10B981', amber: '#F59E0B', red: '#EF4444',
-  slate: '#64748B', dark: '#0F172A', border: '#E2E8F0',
+  bg: bg('#F0F4F8'), surface: bg('#FFF'), primary: solid('#0A4A6E'), accent: solid('#0EA5E9'),
+  emerald: solid('#10B981'), amber: solid('#F59E0B'), red: solid('#EF4444'),
+  slate: fg('#64748B'), dark: fg('#0F172A'), border: bd('#E2E8F0'),
 };
 
 const FILTERS = [
@@ -26,9 +35,9 @@ const FILTERS = [
 ];
 
 const RISK_CFG = {
-  critical: { color: C.red, bg: '#FEF2F2', border: '#FECACA', label: 'Critical' },
-  active:   { color: C.amber, bg: '#FFFBEB', border: '#FDE68A', label: 'Active' },
-  stable:   { color: C.emerald, bg: '#ECFDF5', border: '#A7F3D0', label: 'Stable' },
+  critical: { color: C.red, bg: bg('#FEF2F2'), border: bd('#FECACA'), label: 'Critical' },
+  active:   { color: C.amber, bg: bg('#FFFBEB'), border: bd('#FDE68A'), label: 'Active' },
+  stable:   { color: C.emerald, bg: bg('#ECFDF5'), border: bd('#A7F3D0'), label: 'Stable' },
 };
 
 function AdherenceMini({ pct }) {
@@ -120,10 +129,10 @@ function SkeletonCard() {
   return (
     <Animated.View style={[styles.patientCard, { opacity: anim }]}>
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: '#E2E8F0' }} />
+        <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: bg('#E2E8F0') }} />
         <View style={{ flex: 1, gap: 8 }}>
-          <View style={{ height: 14, backgroundColor: '#E2E8F0', borderRadius: 6, width: '60%' }} />
-          <View style={{ height: 11, backgroundColor: '#F1F5F9', borderRadius: 6, width: '40%' }} />
+          <View style={{ height: 14, backgroundColor: bg('#E2E8F0'), borderRadius: 6, width: '60%' }} />
+          <View style={{ height: 11, backgroundColor: bg('#F1F5F9'), borderRadius: 6, width: '40%' }} />
         </View>
       </View>
     </Animated.View>
@@ -190,7 +199,7 @@ export default function DoctorPatientsScreen() {
             <TouchableOpacity style={styles.iconBtn} onPress={() => navigation.navigate('SearchPatients')}>
               <Ionicons name="person-add-outline" size={20} color={C.primary} />
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.iconBtn, { borderColor: '#FECACA' }]} onPress={handleLogout}>
+            <TouchableOpacity style={[styles.iconBtn, { borderColor: bd('#FECACA') }]} onPress={handleLogout}>
               <Ionicons name="log-out-outline" size={20} color={C.red} />
             </TouchableOpacity>
           </View>
@@ -249,12 +258,12 @@ export default function DoctorPatientsScreen() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchPatients(true); }} tintColor={C.primary} />}
           ListEmptyComponent={
             <View style={styles.empty}>
-              <Ionicons name="people-outline" size={56} color="#CBD5E1" />
+              <Ionicons name="people-outline" size={56} color={fg('#CBD5E1')} />
               <Text style={styles.emptyTitle}>{searchQ ? 'No results' : 'No patients yet'}</Text>
               <Text style={styles.emptySubtitle}>{searchQ ? 'Try a different search term' : 'Add patients using the + button'}</Text>
               {!searchQ && (
                 <TouchableOpacity style={styles.addBtn} onPress={() => navigation.navigate('SearchPatients')}>
-                  <Ionicons name="person-add" size={16} color="#FFF" />
+                  <Ionicons name="person-add" size={16} color={fg('#FFF')} />
                   <Text style={styles.addBtnText}>Add Patient</Text>
                 </TouchableOpacity>
               )}
@@ -273,17 +282,17 @@ const styles = StyleSheet.create({
   pageTitle: { fontSize: 28, fontWeight: '900', color: C.dark, letterSpacing: -0.5 },
   pageSubtitle: { fontSize: 13, color: C.slate, marginTop: 2, fontWeight: '500' },
   headerBtns: { flexDirection: 'row', gap: 10, marginTop: 4 },
-  iconBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' },
-  searchBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: C.border, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 11, marginBottom: 12 },
+  iconBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: bg('#F8FAFC'), borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' },
+  searchBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: bg('#F8FAFC'), borderWidth: 1, borderColor: C.border, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 11, marginBottom: 12 },
   searchInput: { flex: 1, fontSize: 15, color: C.dark },
   filterRow: { flexDirection: 'row', gap: 8, paddingBottom: 4 },
-  chip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, backgroundColor: '#F1F5F9', borderWidth: 1, borderColor: C.border },
+  chip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, backgroundColor: bg('#F1F5F9'), borderWidth: 1, borderColor: C.border },
   chipActive: { backgroundColor: C.primary, borderColor: C.primary },
   chipText: { fontSize: 13, fontWeight: '700', color: C.slate },
-  chipTextActive: { color: '#FFF' },
+  chipTextActive: { color: fg('#FFF') },
   listContent: { padding: 16, paddingBottom: 100, gap: 12 },
   patientCard: { backgroundColor: C.surface, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: C.border, shadowColor: '#0A4A6E', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 8, elevation: 3, overflow: 'hidden' },
-  criticalCard: { borderColor: '#FECACA', borderWidth: 1.5 },
+  criticalCard: { borderColor: bd('#FECACA'), borderWidth: 1.5 },
   criticalStripe: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: C.red },
   cardTop: { flexDirection: 'row', alignItems: 'center', marginBottom: 14 },
   avatar: { width: 48, height: 48, borderRadius: 24, borderWidth: 2, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
@@ -294,17 +303,17 @@ const styles = StyleSheet.create({
   patientSub: { fontSize: 12, color: C.slate, marginTop: 3, fontWeight: '500' },
   statusBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, borderWidth: 1 },
   statusText: { fontSize: 11, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5 },
-  cardBottom: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F8FAFC', borderRadius: 12, padding: 10, gap: 4 },
+  cardBottom: { flexDirection: 'row', alignItems: 'center', backgroundColor: bg('#F8FAFC'), borderRadius: 12, padding: 10, gap: 4 },
   metricBox: { flex: 1, alignItems: 'center', gap: 3 },
   metricLabel: { fontSize: 10, color: C.slate, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.3 },
   metricVal: { fontSize: 15, fontWeight: '800', color: C.dark },
   metricSep: { width: 1, height: 30, backgroundColor: C.border },
-  miniTrack: { height: 5, backgroundColor: '#E2E8F0', borderRadius: 3, width: 48, overflow: 'hidden' },
+  miniTrack: { height: 5, backgroundColor: bg('#E2E8F0'), borderRadius: 3, width: 48, overflow: 'hidden' },
   miniFill: { height: '100%', borderRadius: 3 },
   miniPct: { fontSize: 11, fontWeight: '800', textAlign: 'center', marginTop: 2 },
   empty: { alignItems: 'center', paddingVertical: 60, gap: 12 },
   emptyTitle: { fontSize: 20, fontWeight: '800', color: C.dark },
   emptySubtitle: { fontSize: 14, color: C.slate, textAlign: 'center' },
   addBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.primary, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 24, marginTop: 8 },
-  addBtnText: { color: '#FFF', fontWeight: '800', fontSize: 14 },
+  addBtnText: { color: fg('#FFF'), fontWeight: '800', fontSize: 14 },
 });

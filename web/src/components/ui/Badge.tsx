@@ -11,14 +11,14 @@ export type BadgeTone =
   | 'slate';
 
 const TONE_MAP: Record<BadgeTone, string> = {
-  mint: 'bg-[#E7F1EA] text-[#2F513D] border-[#CEE0D3]',
-  emerald: 'bg-[#E7F1EA] text-[#2B4E39] border-[#C5DBC9]',
-  lavender: 'bg-[#EAE7F8] text-[#453D70] border-[#D7D1EE]',
-  blue: 'bg-[#E5EDF8] text-[#35466B] border-[#CFDCEF]',
-  peach: 'bg-[#F7F2E9] text-[#664C2C] border-[#E5D9C4]',
-  amber: 'bg-[#F7F2E9] text-[#664C2C] border-[#E5D9C4]',
-  rose: 'bg-[#F8ECEE] text-[#7D323C] border-[#E8C9CE]',
-  slate: 'bg-[#F0F2F8] text-[#4B556B] border-[#E6E9F0]',
+  mint: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+  emerald: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+  lavender: 'bg-violet-100 text-violet-800 border-violet-200',
+  blue: 'bg-teal-100 text-sky-800 border-sky-200',
+  peach: 'bg-amber-100 text-amber-800 border-amber-200',
+  amber: 'bg-amber-100 text-amber-800 border-amber-200',
+  rose: 'bg-amber-100 text-rose-700 border-rose-200',
+  slate: 'bg-slate-100 text-teal-800 border-slate-200',
 };
 
 export function Badge({

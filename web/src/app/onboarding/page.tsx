@@ -59,12 +59,12 @@ export default function OnboardingPage() {
         <div className="w-full max-w-lg">
           <GlassCard variant="strong" padding="lg">
             <div className="mb-6 flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#E7F1EA] text-[#2F513D]">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800">
                 <HeartPulse className="h-6 w-6" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold text-[#293248]">Welcome to MediSync!</h1>
-                <p className="text-sm text-[#727B8D]">
+                <h1 className="text-2xl font-bold text-slate-800">Welcome to MediSync!</h1>
+                <p className="text-sm text-slate-500">
                   Complete your health profile to personalize dose timing and AI insights.
                 </p>
               </div>
@@ -82,7 +82,7 @@ export default function OnboardingPage() {
               />
 
               <div>
-                <span className="mb-1.5 block text-xs font-semibold text-[#293248]">Gender *</span>
+                <span className="mb-1.5 block text-xs font-semibold text-slate-800">Gender *</span>
                 <div className="grid grid-cols-3 gap-2.5">
                   {GENDERS.map((g) => {
                     const active = gender.toLowerCase() === g.toLowerCase();
@@ -93,8 +93,8 @@ export default function OnboardingPage() {
                         onClick={() => setGender(g.toLowerCase())}
                         className={`min-h-[44px] rounded-xl border text-sm font-semibold transition ${
                           active
-                            ? 'border-[#7889B9] bg-[#7889B9] text-white shadow-xs'
-                            : 'border-[#E6E9F0] bg-[#FCFDFF] text-[#293248] hover:bg-[#F0F2F8]'
+                            ? 'border-teal-500 bg-teal-500 text-white shadow-xs'
+                            : 'border-slate-200 bg-card text-slate-800 hover:bg-slate-100'
                         }`}
                       >
                         {g}

@@ -15,6 +15,7 @@ import {
 import { apiDoctorGetInbox, apiDoctorGetPatientThread, apiDoctorSendReply } from '@/lib/api';
 import { useLiveThread, useRealtime } from '@/context/RealtimeContext';
 import { useToast } from '@/context/ToastContext';
+import { chatTime } from '@/lib/chatTime';
 import type { ChatMessage, DoctorInboxThread } from '@/types';
 import { RequireRole } from '@/components/layout/RequireRole';
 import { AppShell } from '@/components/layout/AppShell';
@@ -46,8 +47,15 @@ function DoctorInboxInner() {
   const [search, setSearch] = useState('');
 
   const [selectedId, setSelectedId] = useState<string | null>(paramPatientId);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [loadingThread, setLoadingThread] = useState(false);
+  // Messages are stored with their patient, so one patient's chat never shows under another
+  const [thread, setThread] = useState<{ id: string; messages: ChatMessage[]; failed?: boolean } | null>(null);
+  const messages = useMemo(() => (thread && thread.id === selectedId ? thread.messages : []), [thread, selectedId]);
+  const loadingThread = Boolean(selectedId) && thread?.id !== selectedId;
+  const selectedRef = useRef(selectedId);
+
+  useEffect(() => {
+    selectedRef.current = selectedId;
+  }, [selectedId]);
   const [replyInput, setReplyInput] = useState('');
   const [sending, setSending] = useState(false);
 
@@ -71,16 +79,15 @@ function DoctorInboxInner() {
 
   const loadThread = useCallback(async () => {
     if (!selectedId) return;
-    setLoadingThread(true);
     try {
       const res = await apiDoctorGetPatientThread(selectedId);
-      setMessages(res.messages || []);
+      if (selectedRef.current !== selectedId) return; // the doctor has moved on
+      setThread({ id: selectedId, messages: res.messages || [] });
+      loadInbox(true); // opening a chat marks it read
     } catch {
-      // ignore
-    } finally {
-      setLoadingThread(false);
+      setThread((prev) => (prev?.id === selectedId ? prev : { id: selectedId, messages: [], failed: true }));
     }
-  }, [selectedId]);
+  }, [selectedId, loadInbox]);
 
   useEffect(() => {
     void Promise.resolve().then(() => loadInbox());
@@ -139,10 +146,10 @@ function DoctorInboxInner() {
     setSending(true);
     try {
       const res = await apiDoctorSendReply(selectedId, text);
-      setMessages(res.messages || []);
+      if (selectedRef.current === selectedId) setThread({ id: selectedId, messages: res.messages || [] });
       loadInbox(true);
     } catch (err) {
-      setReplyInput(text);
+      if (selectedRef.current === selectedId) setReplyInput(text);
       showToast(err instanceof Error ? err.message : 'Could not send reply.', 'error');
     } finally {
       setSending(false);
@@ -191,7 +198,7 @@ function DoctorInboxInner() {
                     category === tab.id
                       ? tab.id === 'emergencies'
                         ? 'bg-rose-600 text-white'
-                        : 'bg-sky-700 text-white'
+                        : 'bg-sky-600 text-white'
                       : 'text-slate-600'
                   }`}
                 >
@@ -229,11 +236,14 @@ function DoctorInboxInner() {
                     <button
                       key={t.patient_id}
                       type="button"
-                      onClick={() => setSelectedId(t.patient_id)}
+                      onClick={() => {
+                      if (t.patient_id !== selectedId) setReplyInput(''); // never carry a draft to another patient
+                      setSelectedId(t.patient_id);
+                    }}
                       className={`w-full rounded-2xl border p-3.5 text-left transition ${
                         selected
                           ? 'border-sky-500 bg-sky-50/90 shadow-xs'
-                          : 'border-slate-200/70 bg-white/70 hover:bg-white'
+                          : 'border-slate-200/70 bg-card/70 hover:bg-card'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -241,10 +251,7 @@ function DoctorInboxInner() {
                         <div className="flex items-center gap-1.5">
                           {t.unread_count > 0 && <Badge tone="rose">{t.unread_count}</Badge>}
                           <span className="text-xs text-slate-400">
-                            {new Date(t.timestamp).toLocaleTimeString([], {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
+                            {chatTime(t.timestamp)}
                           </span>
                         </div>
                       </div>
@@ -281,6 +288,10 @@ function DoctorInboxInner() {
                 <div className="flex-1 space-y-3 overflow-y-auto p-5">
                   {loadingThread ? (
                     <p className="py-10 text-center text-sm text-slate-400">Loading thread…</p>
+                  ) : thread?.failed ? (
+                    <p className="py-10 text-center text-sm text-rose-600">
+                      Could not load this chat. Select the patient again or refresh the page.
+                    </p>
                   ) : messages.length === 0 ? (
                     <p className="py-10 text-center text-sm text-slate-400">
                       Start the conversation below.
@@ -311,7 +322,7 @@ function DoctorInboxInner() {
                               isUrgent && !isDoc
                                 ? 'border border-rose-200 bg-rose-50 text-rose-900'
                                 : isDoc
-                                  ? 'rounded-tr-sm bg-sky-700 text-white'
+                                  ? 'rounded-tr-sm bg-sky-600 text-white'
                                   : 'glass-surface-subtle rounded-tl-sm text-slate-800'
                             }`}
                           >
@@ -321,11 +332,12 @@ function DoctorInboxInner() {
                                 Urgent
                               </div>
                             )}
-                            <p className="whitespace-pre-line">{m.message}</p>
+                            <p className="whitespace-pre-line break-words">{m.message}</p>
+                            <p className="mt-1 text-[10px] opacity-70">{chatTime(m.timestamp)}</p>
                             {m.prescription_id && (
                               <Link
                                 href={`/doctor/prescriptions/${encodeURIComponent(m.prescription_id)}`}
-                                className="mt-2 inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-semibold text-teal-800"
+                                className="mt-2 inline-flex items-center gap-1 rounded-full bg-card/90 px-2.5 py-0.5 text-xs font-semibold text-teal-800"
                               >
                                 <FileText className="h-3 w-3" />
                                 View Prescription
@@ -341,15 +353,15 @@ function DoctorInboxInner() {
 
                 <form
                   onSubmit={handleReply}
-                  className="flex items-center gap-2 border-t border-slate-200/70 bg-white/80 p-3.5"
+                  className="flex items-center gap-2 border-t border-slate-200/70 bg-card/80 p-3.5"
                 >
                   <input
                     type="text"
-                    maxLength={1000}
+                    maxLength={2000}
                     value={replyInput}
                     onChange={(e) => setReplyInput(e.target.value)}
                     placeholder="Write a clinical reply…"
-                    className="h-11 flex-1 rounded-2xl border border-slate-200 bg-white px-4 text-sm focus:border-sky-600 focus:outline-none"
+                    className="h-11 flex-1 rounded-2xl border border-slate-200 bg-card px-4 text-sm focus:border-sky-600 focus:outline-none"
                   />
                   <Button
                     type="submit"

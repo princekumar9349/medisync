@@ -6,8 +6,18 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import {
-  View, Text, StyleSheet, ScrollView, FlatList, TouchableOpacity,
-  ActivityIndicator, StatusBar, RefreshControl, Alert, Animated, TextInput, DeviceEventEmitter, Platform
+  View,
+  StyleSheet,
+  ScrollView,
+  FlatList,
+  TouchableOpacity,
+  ActivityIndicator,
+  StatusBar,
+  RefreshControl,
+  Alert,
+  Animated,
+  DeviceEventEmitter,
+  Platform,
 } from 'react-native';
 import * as Speech from 'expo-speech';
 import { Ionicons } from '@expo/vector-icons';
@@ -20,6 +30,8 @@ import NotificationService from '../../services/NotificationService';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../components/Toast';
 import { COLORS, FONTS, SPACING, RADIUS, S, SHADOW, TOUCH } from '../../theme';
+import { bd, bg, fg } from '../../palette';
+import { Text, TextInput } from '../../components/Text';
 
 
 // ─── Dose State Configuration ─────────────────────────────────────────────────
@@ -34,7 +46,7 @@ const STATE_CFG = {
 };
 
 const SLOT_CFG = {
-  morning:   { icon: 'sunny',        label: 'Morning',   time: '7:00 – 11:00 AM',  border: '#F3D5A0', headerBg: '#FFFBEB' },
+  morning:   { icon: 'sunny',        label: 'Morning',   time: '7:00 – 11:00 AM',  border: bd('#F3D5A0'), headerBg: bg('#FFFBEB') },
   afternoon: { icon: 'partly-sunny', label: 'Afternoon', time: '12:00 – 4:00 PM',  border: COLORS.brand200, headerBg: COLORS.brand50 },
   night:     { icon: 'moon',         label: 'Night',     time: '8:00 – 11:30 PM',  border: COLORS.slate300, headerBg: COLORS.slate100 },
 };
@@ -209,7 +221,7 @@ function FilterBar({ active, counts, onSelect }) {
             onPress={() => onSelect(t.key)}
             activeOpacity={0.75}
           >
-            <Text style={[styles.filterChipText, isActive && (isDanger ? { color: '#fff' } : styles.filterChipTextActive)]}>
+            <Text style={[styles.filterChipText, isActive && (isDanger ? { color: fg('#fff') } : styles.filterChipTextActive)]}>
               {t.label}{cnt > 0 ? ` (${cnt})` : ''}
             </Text>
           </TouchableOpacity>
@@ -339,7 +351,7 @@ function IoTStatusBadge({ status, lastSync }) {
   }, [status]);
 
   const isConnected = status === 'connected';
-  const dotColor = isConnected ? '#10B981' : status === 'syncing' ? '#F59E0B' : '#94A3B8';
+  const dotColor = isConnected ? fg('#10B981') : status === 'syncing' ? fg('#F59E0B') : fg('#94A3B8');
 
   return (
     <View style={iotS.badge}>
@@ -347,8 +359,8 @@ function IoTStatusBadge({ status, lastSync }) {
         <Animated.View style={[iotS.pulseRing, { borderColor: dotColor, transform: [{ scale: pulse }] }]} />
         <View style={[iotS.dot, { backgroundColor: dotColor }]} />
       </View>
-      <Ionicons name="hardware-chip-outline" size={13} color={isConnected ? '#10B981' : '#94A3B8'} />
-      <Text style={[iotS.label, { color: isConnected ? '#065F46' : '#64748B' }]}>
+      <Ionicons name="hardware-chip-outline" size={13} color={isConnected ? fg('#10B981') : fg('#94A3B8')} />
+      <Text style={[iotS.label, { color: isConnected ? fg('#065F46') : fg('#64748B') }]}>
         {status === 'connected' ? 'IoT Online' : status === 'syncing' ? 'Syncing…' : 'IoT Offline'}
       </Text>
       {lastSync && isConnected && (
@@ -359,11 +371,11 @@ function IoTStatusBadge({ status, lastSync }) {
 }
 
 const iotS = StyleSheet.create({
-  badge:     { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#A7F3D0', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5 },
+  badge:     { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: bg('#F0FDF4'), borderWidth: 1, borderColor: bd('#A7F3D0'), borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5 },
   pulseRing: { position: 'absolute', width: 14, height: 14, borderRadius: 7, borderWidth: 1.5 },
   dot:       { width: 7, height: 7, borderRadius: 4 },
   label:     { fontSize: 11, fontWeight: '700' },
-  time:      { fontSize: 10, color: '#6EE7B7', fontWeight: '600' },
+  time:      { fontSize: 10, color: fg('#6EE7B7'), fontWeight: '600' },
 });
 
 // ─── Main Screen ──────────────────────────────────────────────────────────────
@@ -552,15 +564,15 @@ export default function PillboxScreen({ route, navigation }) {
 
       {notifWarning && (
         <TouchableOpacity 
-          style={{ backgroundColor: '#FFFBEB', padding: 12, borderBottomWidth: 1, borderBottomColor: '#FEF3C7', flexDirection: 'row', alignItems: 'center' }}
+          style={{ backgroundColor: bg('#FFFBEB'), padding: 12, borderBottomWidth: 1, borderBottomColor: bd('#FEF3C7'), flexDirection: 'row', alignItems: 'center' }}
           onPress={() => navigation.navigate('Profile', { screen: 'NotificationDiagnostics' })}
           activeOpacity={0.8}
         >
-          <Ionicons name="information-circle" size={20} color="#D97706" style={{ marginRight: 8 }} />
-          <Text style={{ flex: 1, fontSize: 13, color: '#B45309', fontWeight: '500' }}>
+          <Ionicons name="information-circle" size={20} color={fg('#D97706')} style={{ marginRight: 8 }} />
+          <Text style={{ flex: 1, fontSize: 13, color: fg('#B45309'), fontWeight: '500' }}>
             Some reminder optimizations may be affecting notifications. Tap to fix.
           </Text>
-          <Ionicons name="chevron-forward" size={16} color="#D97706" />
+          <Ionicons name="chevron-forward" size={16} color={fg('#D97706')} />
         </TouchableOpacity>
       )}
 
@@ -689,11 +701,11 @@ const styles = StyleSheet.create({
   summaryValue:   { fontSize: FONTS.xl, fontWeight: FONTS.bold },
   summaryLabel:   { fontSize: 10, color: COLORS.slate500, fontWeight: FONTS.semibold, marginTop: 2 },
 
-  slotCard:       { backgroundColor: COLORS.white, borderRadius: RADIUS.lg, borderWidth: 1, marginBottom: SPACING.md, overflow: 'hidden', elevation: 1, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.04, shadowRadius: 3 },
+  slotCard:       { backgroundColor: COLORS.surface, borderRadius: RADIUS.lg, borderWidth: 1, marginBottom: SPACING.md, overflow: 'hidden', elevation: 1, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.04, shadowRadius: 3 },
   slotHeader:     { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: SPACING.lg, paddingVertical: SPACING.md },
   slotLabel:      { fontSize: FONTS.base, fontWeight: FONTS.bold, color: COLORS.slate800 },
   slotTime:       { fontSize: FONTS.xs, color: COLORS.slate500, marginTop: 1 },
-  slotProgress:   { backgroundColor: COLORS.white, borderRadius: RADIUS.full, paddingHorizontal: 10, paddingVertical: 4, borderWidth: 1, borderColor: COLORS.border },
+  slotProgress:   { backgroundColor: COLORS.surface, borderRadius: RADIUS.full, paddingHorizontal: 10, paddingVertical: 4, borderWidth: 1, borderColor: COLORS.border },
   slotCount:      { fontSize: FONTS.xs, fontWeight: FONTS.bold, color: COLORS.slate600 },
 
   progressBar:    { height: 3, backgroundColor: COLORS.slate100, marginBottom: SPACING.sm },
@@ -702,7 +714,7 @@ const styles = StyleSheet.create({
   emptySlot:      { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: SPACING.md },
   emptySlotText:  { fontSize: FONTS.sm, color: COLORS.slate400 },
 
-  medRow:         { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.white, borderRadius: RADIUS.sm, paddingVertical: 10, paddingHorizontal: 4, marginTop: 6, borderWidth: 1, borderColor: COLORS.border },
+  medRow:         { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.surface, borderRadius: RADIUS.sm, paddingVertical: 10, paddingHorizontal: 4, marginTop: 6, borderWidth: 1, borderColor: COLORS.border },
   medRowDone:     { opacity: 0.75, borderColor: COLORS.emerald100 },
   medRowMissed:   { borderColor: COLORS.red100, backgroundColor: COLORS.red50 + '55' },
   medIcon:        { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', marginLeft: 4 },
@@ -719,7 +731,7 @@ const styles = StyleSheet.create({
 
   actionRow:      { flexDirection: 'row', gap: 5 },
   takeBtn:        { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: COLORS.brand600, borderRadius: RADIUS.full, paddingHorizontal: 12, paddingVertical: 9, minHeight: TOUCH.min },
-  skipBtn:        { backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.slate300, borderRadius: RADIUS.full, paddingHorizontal: 10, paddingVertical: 9, minHeight: TOUCH.min },
+  skipBtn:        { backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.slate300, borderRadius: RADIUS.full, paddingHorizontal: 10, paddingVertical: 9, minHeight: TOUCH.min },
   takeBtnText:    { color: COLORS.white, fontSize: FONTS.xs, fontWeight: FONTS.bold },
   skipBtnText:    { color: COLORS.slate600, fontSize: FONTS.xs, fontWeight: FONTS.bold },
 

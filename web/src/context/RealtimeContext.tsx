@@ -201,8 +201,8 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
             role="alert"
             className={`flex items-start gap-3 rounded-2xl border p-4 shadow-lg backdrop-blur-[10px] ${
               banner.urgent
-                ? 'border-[#E7C9CE] bg-[#F8ECEE]/95 text-[#4D2128]'
-                : 'glass-surface-strong text-[#293248]'
+                ? 'border-rose-200 bg-amber-100/95 text-rose-900'
+                : 'glass-surface-strong text-slate-800'
             }`}
           >
             <button
@@ -211,19 +211,19 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
               className="flex flex-1 items-start gap-3 text-left"
             >
               {banner.urgent ? (
-                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#8C3F4A]" />
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-rose-700" />
               ) : (
-                <MessageCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#6374A6]" />
+                <MessageCircle className="mt-0.5 h-5 w-5 shrink-0 text-teal-600" />
               )}
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{banner.title || 'New Message'}</p>
-                <p className="mt-0.5 line-clamp-2 text-xs text-[#727B8D]">{banner.preview}</p>
+                <p className="mt-0.5 line-clamp-2 text-xs text-slate-500">{banner.preview}</p>
               </div>
             </button>
             <button
               type="button"
               onClick={() => setBanner(null)}
-              className="rounded-lg p-1 text-[#727B8D] hover:bg-[#F0F2F8] hover:text-[#293248]"
+              className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
               aria-label="Close message alert"
             >
               <X className="h-4 w-4" />
@@ -238,7 +238,7 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
 export const useRealtime = () => useContext(RealtimeContext);
 
 export function useLiveThread(threadId: string | null, reload: () => void) {
-  const { subscribe, setOpenThread, refreshUnread } = useRealtime();
+  const { subscribe, setOpenThread, refreshUnread, connected } = useRealtime();
   const reloadRef = useRef(reload);
 
   useEffect(() => {
@@ -260,4 +260,13 @@ export function useLiveThread(threadId: string | null, reload: () => void) {
       setOpenThread(null);
     };
   }, [threadId, subscribe, setOpenThread, refreshUnread]);
+
+  // Without the live connection, check for new messages on a timer
+  useEffect(() => {
+    if (!threadId || connected) return undefined;
+    const poll = setInterval(() => {
+      if (document.visibilityState === 'visible') reloadRef.current();
+    }, 8000);
+    return () => clearInterval(poll);
+  }, [threadId, connected]);
 }

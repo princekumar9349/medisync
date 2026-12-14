@@ -12,6 +12,7 @@ import {
   saveUiRole,
   setGlobalLogoutHandler,
   setStoredUser,
+  ApiError,
 } from '@/lib/api';
 import type { CaretakerContext, UserProfile, UserRole } from '@/types';
 
@@ -27,6 +28,10 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 const CARETAKER_INACTIVITY_MS = 5 * 60 * 1000;
+
+function isAuthError(err: unknown): boolean {
+  return err instanceof ApiError && (err.status === 401 || err.status === 403);
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUserState] = useState<UserProfile | null>(null);
@@ -69,18 +74,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUserState(merged);
         setCaretakerCtxState(ctx);
         return merged;
-      } catch {
-        return getStoredUser();
+      } catch (err) {
+        if (isAuthError(err)) throw err;
+        const cached = getStoredUser();
+        setUserState(cached);
+        setCaretakerCtxState(ctx);
+        return cached;
       }
     }
 
     const profile = await apiGetMe();
-    const effectiveRole: UserRole =
-      storedRole === 'caretaker'
-        ? 'caretaker'
-        : profile.role === 'doctor' || storedRole === 'doctor'
-          ? 'doctor'
-          : 'patient';
+    // The account's own role decides the portal, never what was picked on the sign-in screen.
+    const effectiveRole: UserRole = profile.role === 'doctor' ? 'doctor' : 'patient';
+    saveUiRole(effectiveRole);
 
     let merged: UserProfile = { ...profile, role: effectiveRole };
     if (effectiveRole === 'doctor') {
@@ -107,8 +113,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return;
         }
         await refreshUser();
-      } catch {
-        doLogout();
+      } catch (err) {
+        if (isAuthError(err)) {
+          doLogout();
+        } else {
+          // Offline or server busy: keep the saved session instead of signing the user out.
+          setUserState(getStoredUser());
+          setCaretakerCtxState(getCaretakerCtx());
+        }
       } finally {
         setLoading(false);
       }

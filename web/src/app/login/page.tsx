@@ -15,6 +15,8 @@ import {
   User,
 } from 'lucide-react';
 import { apiCaretakerLogin, apiGetDoctorProfile, apiGetMe, apiLogin } from '@/lib/api';
+import { ThemeSwitch } from '@/components/ui/ThemeSwitch';
+import { useToast } from '@/context/ToastContext';
 import { useAuth } from '@/context/AuthContext';
 import { getHomePathForRole } from '@/components/layout/RequireRole';
 import type { UserProfile, UserRole } from '@/types';
@@ -35,21 +37,21 @@ const ROLES: Array<{
     label: 'Patient',
     desc: 'Track doses, scan prescriptions & chat with doctors',
     icon: <User className="h-4 w-4" />,
-    activeClass: 'border-[#7889B9] bg-[#EAE7F8] text-[#293248] shadow-xs',
+    activeClass: 'border-teal-500 bg-violet-100 text-slate-800 shadow-xs',
   },
   {
     id: 'doctor',
     label: 'Doctor',
     desc: 'Monitor patients, issue digital Rx & handle emergencies',
     icon: <Stethoscope className="h-4 w-4" />,
-    activeClass: 'border-[#7889B9] bg-[#E5EDF8] text-[#293248] shadow-xs',
+    activeClass: 'border-teal-500 bg-teal-100 text-slate-800 shadow-xs',
   },
   {
     id: 'caretaker',
     label: 'Caretaker',
     desc: 'Read-only monitoring via Patient ID & 6-digit PIN',
     icon: <HeartHandshake className="h-4 w-4" />,
-    activeClass: 'border-[#C7B49A] bg-[#F7F2E9] text-[#5B472D] shadow-xs',
+    activeClass: 'border-amber-400 bg-amber-100 text-amber-800 shadow-xs',
   },
 ];
 
@@ -58,6 +60,7 @@ export default function LoginPage() {
   const router = useRouter();
 
   const [role, setRole] = useState<UserRole>('patient');
+  const { showToast } = useToast();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
@@ -127,8 +130,12 @@ export default function LoginPage() {
     try {
       await apiLogin(email.trim().toLowerCase(), password);
       const profile = await apiGetMe();
-      let merged: UserProfile = { ...profile, role };
-      if (role === 'doctor') {
+      const accountRole: UserRole = profile.role === 'doctor' ? 'doctor' : 'patient';
+      if (accountRole !== role) {
+        showToast(`This is a ${accountRole} account, so we opened the ${accountRole} portal.`, 'info');
+      }
+      let merged: UserProfile = { ...profile, role: accountRole };
+      if (accountRole === 'doctor') {
         try {
           const docProfile = await apiGetDoctorProfile();
           merged = { ...merged, ...docProfile, role: 'doctor' };
@@ -136,7 +143,7 @@ export default function LoginPage() {
           // still allow login if /me worked
         }
       }
-      login(merged, role);
+      login(merged, accountRole);
       router.replace(getHomePathForRole(merged));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign in failed.');
@@ -149,21 +156,22 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center px-4 py-10 sm:px-6">
+      <ThemeSwitch className="fixed right-4 top-4 z-30" />
       <div className="grid w-full max-w-5xl grid-cols-1 items-center gap-8 lg:grid-cols-12">
         {/* Left Hero */}
         <div className="space-y-6 lg:col-span-6">
-          <div className="inline-flex items-center gap-3 rounded-2xl border border-[#E6E9F0] bg-[#FCFDFF]/90 px-4 py-2.5 shadow-xs backdrop-blur-[8px]">
+          <div className="inline-flex items-center gap-3 rounded-2xl border border-slate-200 bg-card/90 px-4 py-2.5 shadow-xs backdrop-blur-[8px]">
             <img src="/logo.png" alt="MediSync" className="h-10 w-10 rounded-xl object-cover" />
             <div>
-              <p className="text-lg font-semibold tracking-tight text-[#293248]">MEDISYNC</p>
-              <p className="text-xs font-medium text-[#727B8D]">Smart Medication Adherence</p>
+              <p className="text-lg font-semibold tracking-tight text-slate-800">MEDISYNC</p>
+              <p className="text-xs font-medium text-slate-500">Smart Medication Adherence</p>
             </div>
           </div>
 
-          <h1 className="text-3xl font-bold tracking-tight text-[#293248] sm:text-4xl">
+          <h1 className="text-3xl font-bold tracking-tight text-slate-800 sm:text-4xl">
             Calm, connected care for every dose and every visit.
           </h1>
-          <p className="max-w-lg text-base leading-relaxed text-[#525B6E]">
+          <p className="max-w-lg text-base leading-relaxed text-slate-600">
             Manage daily schedules, scan handwritten prescriptions with AI, consult your doctor in
             real time, and keep family caregivers effortlessly informed.
           </p>
@@ -182,16 +190,16 @@ export default function LoginPage() {
 
           <div className="hidden grid-cols-3 gap-3 pt-2 sm:grid">
             <GlassCard variant="mint" padding="sm">
-              <p className="text-xs font-semibold text-[#2F5940]">Pillbox Sync</p>
-              <p className="mt-1 text-xs text-[#525B6E]">6-state IST dose windows & offline queue</p>
+              <p className="text-xs font-semibold text-emerald-800">Pillbox Sync</p>
+              <p className="mt-1 text-xs text-slate-600">6-state IST dose windows & offline queue</p>
             </GlassCard>
             <GlassCard variant="lavender" padding="sm">
-              <p className="text-xs font-semibold text-[#4E457A]">AI Rx Scan</p>
-              <p className="mt-1 text-xs text-[#525B6E]">Gemini OCR & drug safety checks</p>
+              <p className="text-xs font-semibold text-violet-800">AI Rx Scan</p>
+              <p className="mt-1 text-xs text-slate-600">Gemini OCR & drug safety checks</p>
             </GlassCard>
             <GlassCard variant="blue" padding="sm">
-              <p className="text-xs font-semibold text-[#3A547A]">Digital Rx</p>
-              <p className="mt-1 text-xs text-[#525B6E]">Signed letterhead & instant PDF print</p>
+              <p className="text-xs font-semibold text-sky-800">Digital Rx</p>
+              <p className="mt-1 text-xs text-slate-600">Signed letterhead & instant PDF print</p>
             </GlassCard>
           </div>
         </div>
@@ -199,8 +207,8 @@ export default function LoginPage() {
         {/* Right Login Card */}
         <div className="lg:col-span-6">
           <GlassCard variant="strong" padding="lg" className="mx-auto w-full max-w-md">
-            <h2 className="text-2xl font-bold text-[#293248]">Welcome Back</h2>
-            <p className="mt-1 text-sm text-[#727B8D]">Choose your portal and sign in</p>
+            <h2 className="text-2xl font-bold text-slate-800">Welcome Back</h2>
+            <p className="mt-1 text-sm text-slate-500">Choose your portal and sign in</p>
 
             {/* 3-Role Selector */}
             <div className="mt-5 grid grid-cols-3 gap-2">
@@ -212,7 +220,7 @@ export default function LoginPage() {
                   className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border px-2 py-3 text-xs font-semibold transition ${
                     role === item.id
                       ? item.activeClass
-                      : 'border-[#E6E9F0] bg-[#FCFDFF] text-[#525B6E] hover:bg-[#F7F8FC]'
+                      : 'border-slate-200 bg-card text-slate-600 hover:bg-slate-50'
                   }`}
                 >
                   {item.icon}
@@ -221,14 +229,14 @@ export default function LoginPage() {
               ))}
             </div>
 
-            <p className="mt-3 rounded-xl bg-[#F0F2F8] px-3.5 py-2 text-center text-xs font-medium text-[#525B6E]">
+            <p className="mt-3 rounded-xl bg-slate-100 px-3.5 py-2 text-center text-xs font-medium text-slate-600">
               {activeRoleObj.desc}
             </p>
 
             {error && (
               <div
                 role="alert"
-                className="mt-4 rounded-xl border border-[#E2C2C6] bg-[#F8EAEC] px-4 py-3 text-xs font-medium text-[#8A3B46]"
+                className="mt-4 rounded-xl border border-rose-200 bg-rose-100 px-4 py-3 text-xs font-medium text-rose-700"
               >
                 {error}
               </div>
@@ -290,7 +298,7 @@ export default function LoginPage() {
                         <button
                           type="button"
                           onClick={() => setShowPw((s) => !s)}
-                          className="p-1 text-[#727B8D] hover:text-[#293248]"
+                          className="p-1 text-slate-500 hover:text-slate-800"
                           aria-label={showPw ? 'Hide password' : 'Show password'}
                         >
                           {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -300,7 +308,7 @@ export default function LoginPage() {
                     <div className="mt-1.5 flex justify-end">
                       <Link
                         href="/forgot-password"
-                        className="text-xs font-semibold text-[#506091] hover:underline"
+                        className="text-xs font-semibold text-teal-700 hover:underline"
                       >
                         Forgot password?
                       </Link>
@@ -323,9 +331,9 @@ export default function LoginPage() {
               </Button>
             </form>
 
-            <div className="mt-6 border-t border-[#E6E9F0] pt-4 text-center text-sm text-[#525B6E]">
+            <div className="mt-6 border-t border-slate-200 pt-4 text-center text-sm text-slate-600">
               New to MediSync?{' '}
-              <Link href="/register" className="font-semibold text-[#506091] hover:underline">
+              <Link href="/register" className="font-semibold text-teal-700 hover:underline">
                 Create Account →
               </Link>
             </div>

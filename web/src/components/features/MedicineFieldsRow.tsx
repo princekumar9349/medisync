@@ -53,7 +53,7 @@ export function MedicineFieldsRow({
   return (
     <div className="glass-surface-subtle space-y-4 rounded-2xl p-4">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold text-[#506091]">
+        <span className="text-xs font-semibold text-teal-700">
           Medicine {index + 1}
         </span>
         {canRemove && onRemove && (
@@ -114,8 +114,8 @@ export function MedicineFieldsRow({
                 onClick={() => onChange({ ...value, [slot.key]: !active })}
                 className={`rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition ${
                   active
-                    ? 'border-[#7889B9] bg-[#7889B9] text-white shadow-xs'
-                    : 'border-[#E6E9F0] bg-[#FCFDFF] text-[#525B6E] hover:bg-[#F0F2F8]'
+                    ? 'border-teal-500 bg-teal-500 text-white shadow-xs'
+                    : 'border-slate-200 bg-card text-slate-600 hover:bg-slate-100'
                 }`}
               >
                 {slot.label}

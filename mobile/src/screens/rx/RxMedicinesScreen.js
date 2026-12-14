@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Text, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import { TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { rxGetMedicines, rxSaveMedicines } from '../../services/rxApi';
 import { Screen, Card, Button, ui } from './RxUI';
 import MedicineFields, { toForm, toPayload, medicineProblem } from './MedicineFields';
 import { COLORS } from '../../theme';
+import { Text } from '../../components/Text';
 
 export default function RxMedicinesScreen() {
   const navigation = useNavigation();

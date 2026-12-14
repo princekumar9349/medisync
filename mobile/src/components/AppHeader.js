@@ -8,10 +8,15 @@
 
 import React from 'react';
 import {
-  View, Text, StyleSheet, Image, Platform, TouchableOpacity,
+  View,
+  StyleSheet,
+  Image,
+  Platform,
+  TouchableOpacity,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, FONTS, SPACING, RADIUS } from '../theme';
+import { Text } from './Text';
 
 // Logo — require once at module level so bundler resolves it at build time
 const LOGO = require('../../assets/logo.png');
@@ -84,7 +89,7 @@ export function AppHeaderBtn({ icon, onPress, badge = 0 }) {
 
 const styles = StyleSheet.create({
   header: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     paddingTop: Platform.OS === 'ios' ? 56 : 44,
     paddingBottom: SPACING.md,
     paddingHorizontal: SPACING.lg,
@@ -160,7 +165,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
-    borderColor: COLORS.white,
+    borderColor: COLORS.surface,
   },
   badgeText: {
     color: COLORS.white,

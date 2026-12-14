@@ -12,6 +12,7 @@
 import React, { createContext, useContext } from 'react';
 import { useColorScheme } from 'react-native';
 import { useUIStore } from '../store/uiStore';
+import { bg, fg, bd, solid } from '../palette';
 
 // ─── High Contrast Color Override ─────────────────────────────────────────────
 const HIGH_CONTRAST_COLORS = {
@@ -30,18 +31,18 @@ const HIGH_CONTRAST_COLORS = {
 };
 
 const NORMAL_COLORS = {
-  background:  '#F8FAFC',
-  surface:     '#FFFFFF',
-  card:        '#FFFFFF',
-  border:      '#E2E8F0',
-  text:        '#1E293B',
-  textSub:     '#475569',
-  textMuted:   '#94A3B8',
-  brand:       '#0D9488',
-  brandLight:  '#F0FDFA',
-  danger:      '#EF4444',
-  success:     '#10B981',
-  warning:     '#F59E0B',
+  background:  bg('#F8FAFC'),
+  surface:     bg('#FFFFFF'),
+  card:        bg('#FFFFFF'),
+  border:      bd('#E2E8F0'),
+  text:        fg('#1E293B'),
+  textSub:     fg('#475569'),
+  textMuted:   fg('#94A3B8'),
+  brand:       solid('#0D9488'),
+  brandLight:  bg('#F0FDFA'),
+  danger:      solid('#EF4444'),
+  success:     solid('#10B981'),
+  warning:     solid('#F59E0B'),
 };
 
 // ─── Font Scale ────────────────────────────────────────────────────────────────

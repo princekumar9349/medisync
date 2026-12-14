@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, Alert, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Alert, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { apiReportSymptom } from '../../services/api';
 import { COLORS, FONTS, SPACING, RADIUS, S } from '../../theme';
 import { showFlashMessage } from '../../utils/notifications';
+import { Text, TextInput } from '../../components/Text';
 
 export default function SymptomReportScreen() {
   const navigation = useNavigation();
@@ -98,12 +99,12 @@ export default function SymptomReportScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.bgLight },
-  header: { paddingHorizontal: SPACING.lg, paddingVertical: 14, backgroundColor: COLORS.white, borderBottomWidth: 1, borderColor: COLORS.slate100 },
+  header: { paddingHorizontal: SPACING.lg, paddingVertical: 14, backgroundColor: COLORS.surface, borderBottomWidth: 1, borderColor: COLORS.slate100 },
   headerTitle: { fontSize: FONTS.lg, fontWeight: FONTS.bold, color: COLORS.slate800 },
   
   container: { padding: SPACING.lg },
   
-  card: { backgroundColor: COLORS.white, borderRadius: RADIUS.xl, padding: SPACING.lg, borderWidth: 1, borderColor: COLORS.slate100, marginBottom: 20 },
+  card: { backgroundColor: COLORS.surface, borderRadius: RADIUS.xl, padding: SPACING.lg, borderWidth: 1, borderColor: COLORS.slate100, marginBottom: 20 },
   label: { fontSize: 14, fontWeight: FONTS.bold, color: COLORS.slate700, marginBottom: 12 },
   
   inputArea: {

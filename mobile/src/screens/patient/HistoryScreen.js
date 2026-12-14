@@ -5,8 +5,15 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  ActivityIndicator, StatusBar, RefreshControl, Alert, Animated,
+  View,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  ActivityIndicator,
+  StatusBar,
+  RefreshControl,
+  Alert,
+  Animated,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Svg, { Circle } from 'react-native-svg';
@@ -22,6 +29,8 @@ import {
   apiTriggerEmergency, apiGetEmergencyStatus,
 } from '../../services/api';
 import { COLORS, FONTS, SPACING, RADIUS, S, SHADOW, TOUCH } from '../../theme';
+import { bd, solid } from '../../palette';
+import { Text } from '../../components/Text';
 
 
 const EMERGENCY_KEY = 'medisync_active_emergency';
@@ -392,7 +401,7 @@ export default function HistoryScreen() {
               <Text style={{ fontSize: FONTS.base, fontWeight: FONTS.bold, color: COLORS.slate800 }}>Adherence Overview</Text>
               <View style={[styles.riskBadge, { marginLeft: 'auto',
                 backgroundColor: insights.risk_level === 'low' ? COLORS.emerald50 : insights.risk_level === 'high' ? COLORS.red50 : COLORS.amber50,
-                borderColor: insights.risk_level === 'low' ? COLORS.emerald200 : insights.risk_level === 'high' ? COLORS.red200 : '#FDE68A',
+                borderColor: insights.risk_level === 'low' ? COLORS.emerald200 : insights.risk_level === 'high' ? COLORS.red200 : solid('#FDE68A'),
               }]}>
                 <Text style={{ fontSize: FONTS.xs, fontWeight: FONTS.bold, color: insights.risk_level === 'low' ? COLORS.emerald700 : insights.risk_level === 'high' ? COLORS.red700 : COLORS.amber700 }}>
                   {insights.risk_level === 'low' ? 'Low Risk' : insights.risk_level === 'high' ? 'High Risk' : 'Medium Risk'}
@@ -488,22 +497,22 @@ export default function HistoryScreen() {
 }
 
 const styles = StyleSheet.create({
-  card:         { backgroundColor: COLORS.white, borderRadius: RADIUS.lg, padding: SPACING.lg, marginBottom: SPACING.md, borderWidth: 1, borderColor: COLORS.border },
+  card:         { backgroundColor: COLORS.surface, borderRadius: RADIUS.lg, padding: SPACING.lg, marginBottom: SPACING.md, borderWidth: 1, borderColor: COLORS.border },
   refreshIcon:  { width: 40, height: 40, borderRadius: 20, backgroundColor: COLORS.brand50, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: COLORS.brand200 },
   sosBtn:       { width: 40, height: 40, borderRadius: 20, backgroundColor: COLORS.red500, alignItems: 'center', justifyContent: 'center' },
   riskBadge:    { borderWidth: 1, borderRadius: RADIUS.full, paddingHorizontal: 10, paddingVertical: 4 },
-  streakRow:    { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.amber50, borderRadius: RADIUS.md, padding: 12, marginTop: 14, borderWidth: 1, borderColor: '#FDE68A' },
+  streakRow:    { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.amber50, borderRadius: RADIUS.md, padding: 12, marginTop: 14, borderWidth: 1, borderColor: bd('#FDE68A') },
   quickActions: { flexDirection: 'row', gap: 10, marginBottom: SPACING.md },
-  qaBtn:        { flex: 1, alignItems: 'center', backgroundColor: COLORS.white, borderRadius: RADIUS.lg, padding: SPACING.md, borderWidth: 1, borderColor: COLORS.border },
+  qaBtn:        { flex: 1, alignItems: 'center', backgroundColor: COLORS.surface, borderRadius: RADIUS.lg, padding: SPACING.md, borderWidth: 1, borderColor: COLORS.border },
   qaIcon:       { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
   qaLabel:      { fontSize: FONTS.xs, fontWeight: FONTS.bold, color: COLORS.slate700, textAlign: 'center' },
-  rxCard:       { backgroundColor: COLORS.white, borderRadius: RADIUS.lg, padding: SPACING.lg, marginBottom: SPACING.sm, borderWidth: 1, borderColor: COLORS.border },
+  rxCard:       { backgroundColor: COLORS.surface, borderRadius: RADIUS.lg, padding: SPACING.lg, marginBottom: SPACING.sm, borderWidth: 1, borderColor: COLORS.border },
   rxIcon:       { width: 44, height: 44, borderRadius: 22, backgroundColor: COLORS.brand50, alignItems: 'center', justifyContent: 'center' },
   rxTitle:      { fontSize: FONTS.base, fontWeight: FONTS.bold, color: COLORS.slate800 },
   rxMeta:       { fontSize: FONTS.xs, color: COLORS.slate500, marginTop: 2 },
   rxExpand:     { marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: COLORS.border, gap: 10 },
   dosagePill:   { backgroundColor: COLORS.brand50, borderRadius: RADIUS.full, paddingHorizontal: 8, paddingVertical: 3 },
-  emptyBox:     { alignItems: 'center', padding: SPACING.xl, backgroundColor: COLORS.white, borderRadius: RADIUS.lg, borderWidth: 1, borderColor: COLORS.border, marginBottom: SPACING.md },
+  emptyBox:     { alignItems: 'center', padding: SPACING.xl, backgroundColor: COLORS.surface, borderRadius: RADIUS.lg, borderWidth: 1, borderColor: COLORS.border, marginBottom: SPACING.md },
   emergencyBanner: { backgroundColor: COLORS.red600, borderRadius: RADIUS.lg, padding: SPACING.lg, marginBottom: SPACING.md },
   emergencyIcon:   { width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
   emergencyTitle:  { fontSize: FONTS.base, fontWeight: FONTS.bold, color: COLORS.white },

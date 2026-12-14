@@ -139,7 +139,7 @@ export default function DoctorDashboardPage() {
                   {emergencies.map((em) => (
                     <div
                       key={em.id}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-white/85 p-3.5"
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-card/85 p-3.5"
                     >
                       <div>
                         <div className="flex items-center gap-2">
@@ -287,7 +287,7 @@ export default function DoctorDashboardPage() {
                 <div className="mt-4 grid grid-cols-2 gap-3">
                   <Link
                     href="/doctor/patients?add=1"
-                    className="glass-surface-subtle flex flex-col gap-2 rounded-2xl p-3.5 transition hover:bg-white/90"
+                    className="glass-surface-subtle flex flex-col gap-2 rounded-2xl p-3.5 transition hover:bg-card/90"
                   >
                     <UserPlus className="h-5 w-5 text-sky-700" />
                     <span className="text-sm font-bold text-slate-800">Add Patient</span>
@@ -295,7 +295,7 @@ export default function DoctorDashboardPage() {
                   </Link>
                   <Link
                     href="/doctor/inbox"
-                    className="glass-surface-subtle flex flex-col gap-2 rounded-2xl p-3.5 transition hover:bg-white/90"
+                    className="glass-surface-subtle flex flex-col gap-2 rounded-2xl p-3.5 transition hover:bg-card/90"
                   >
                     <MessageSquare className="h-5 w-5 text-violet-600" />
                     <span className="text-sm font-bold text-slate-800">Messages</span>
@@ -303,7 +303,7 @@ export default function DoctorDashboardPage() {
                   </Link>
                   <Link
                     href="/doctor/alerts"
-                    className="glass-surface-subtle flex flex-col gap-2 rounded-2xl p-3.5 transition hover:bg-white/90"
+                    className="glass-surface-subtle flex flex-col gap-2 rounded-2xl p-3.5 transition hover:bg-card/90"
                   >
                     <Bell className="h-5 w-5 text-amber-600" />
                     <span className="text-sm font-bold text-slate-800">Send Alert</span>
@@ -311,7 +311,7 @@ export default function DoctorDashboardPage() {
                   </Link>
                   <Link
                     href="/doctor/prescribe"
-                    className="glass-surface-subtle flex flex-col gap-2 rounded-2xl p-3.5 transition hover:bg-white/90"
+                    className="glass-surface-subtle flex flex-col gap-2 rounded-2xl p-3.5 transition hover:bg-card/90"
                   >
                     <Users className="h-5 w-5 text-teal-600" />
                     <span className="text-sm font-bold text-slate-800">Prescribe Rx</span>
@@ -340,7 +340,7 @@ export default function DoctorDashboardPage() {
                         <Link
                           key={f.id}
                           href={`/doctor/patients/${encodeURIComponent(f.patient_id)}`}
-                          className="glass-surface-subtle block rounded-2xl p-3 transition hover:bg-white"
+                          className="glass-surface-subtle block rounded-2xl p-3 transition hover:bg-card"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-sm font-bold text-slate-800">{f.patient_name}</span>
@@ -369,7 +369,7 @@ export default function DoctorDashboardPage() {
                       <Link
                         key={i}
                         href={`/doctor/patients/${encodeURIComponent(a.patient_id)}`}
-                        className="glass-surface-subtle block rounded-2xl p-3 transition hover:bg-white"
+                        className="glass-surface-subtle block rounded-2xl p-3 transition hover:bg-card"
                       >
                         <div className="flex items-center justify-between">
                           <span className="text-sm font-bold text-slate-800">{a.patient_name}</span>
@@ -395,7 +395,7 @@ export default function DoctorDashboardPage() {
                       <Link
                         key={i}
                         href={`/doctor/patients/${encodeURIComponent(act.patient_id)}`}
-                        className="glass-surface-subtle block rounded-2xl p-3 transition hover:bg-white"
+                        className="glass-surface-subtle block rounded-2xl p-3 transition hover:bg-card"
                       >
                         <div className="flex items-center justify-between">
                           <span className="text-sm font-bold text-slate-800">{act.patient_name}</span>

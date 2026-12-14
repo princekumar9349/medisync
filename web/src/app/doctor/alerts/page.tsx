@@ -159,7 +159,7 @@ export default function DoctorAlertsPage() {
               {emergencies.map((em) => (
                 <div
                   key={em.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/85 p-3.5"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card/85 p-3.5"
                 >
                   <div>
                     <p className="text-sm font-bold text-slate-800">{em.patient_name}</p>
@@ -185,7 +185,7 @@ export default function DoctorAlertsPage() {
               type="button"
               onClick={() => setTab('inbox')}
               className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${
-                tab === 'inbox' ? 'bg-sky-700 text-white' : 'text-slate-600'
+                tab === 'inbox' ? 'bg-sky-600 text-white' : 'text-slate-600'
               }`}
             >
               <Bell className="h-4 w-4" />
@@ -195,7 +195,7 @@ export default function DoctorAlertsPage() {
               type="button"
               onClick={() => setTab('broadcast')}
               className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${
-                tab === 'broadcast' ? 'bg-sky-700 text-white' : 'text-slate-600'
+                tab === 'broadcast' ? 'bg-sky-600 text-white' : 'text-slate-600'
               }`}
             >
               <Megaphone className="h-4 w-4" />
@@ -250,7 +250,7 @@ export default function DoctorAlertsPage() {
                     <div className="grid grid-cols-3 gap-2">
                       {(
                         [
-                          { id: 'info', label: 'INFO', tone: 'bg-sky-700' },
+                          { id: 'info', label: 'INFO', tone: 'bg-sky-600' },
                           { id: 'warning', label: 'WARNING', tone: 'bg-amber-600' },
                           { id: 'urgent', label: 'URGENT', tone: 'bg-rose-600' },
                         ] as const
@@ -262,7 +262,7 @@ export default function DoctorAlertsPage() {
                           className={`rounded-2xl py-2.5 text-xs font-bold transition ${
                             severity === s.id
                               ? `${s.tone} text-white shadow-xs`
-                              : 'bg-white/80 text-slate-600 hover:bg-white'
+                              : 'bg-card/80 text-slate-600 hover:bg-card'
                           }`}
                         >
                           {s.label}

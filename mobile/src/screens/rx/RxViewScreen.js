@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Text, View, Alert, ActivityIndicator } from 'react-native';
+import { View, Alert, ActivityIndicator } from 'react-native';
 import { useRoute } from '@react-navigation/native';
 import { useAuth } from '../../context/AuthContext';
 import { rxGet, rxShareToChat, rxCancel, rxStopMedicine } from '../../services/rxApi';
@@ -8,6 +8,7 @@ import { readableDate } from './DateField';
 import { printRx, shareRx, downloadRx } from '../../utils/rxExport';
 import { Screen, Card, Button, Field, ui } from './RxUI';
 import { COLORS } from '../../theme';
+import { Text } from '../../components/Text';
 
 export default function RxViewScreen() {
   const { rxId } = useRoute().params || {};

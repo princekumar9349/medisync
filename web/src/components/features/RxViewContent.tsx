@@ -13,7 +13,7 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { rxCancel, rxGet, rxHtml, rxShareToChat, rxStopMedicine } from '@/lib/rxApi';
-import { downloadRxHtml, printRxDocument } from '@/lib/rxExport';
+import { downloadRxPdf, printRxDocument } from '@/lib/rxExport';
 import type { DigitalRx, UserRole } from '@/types';
 import { useToast } from '@/context/ToastContext';
 import { GlassCard } from '@/components/ui/GlassCard';
@@ -103,8 +103,8 @@ export function RxViewContent({
     if (!rx) return;
     setBusyAction('download');
     try {
-      await downloadRxHtml(rx);
-      showToast('Prescription file downloaded.', 'success');
+      await downloadRxPdf(rx);
+      showToast('Prescription PDF downloaded.', 'success');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Could not download prescription.', 'error');
     } finally {
@@ -230,7 +230,7 @@ export function RxViewContent({
             loading={busyAction === 'print'}
             icon={<Printer className="h-4 w-4" />}
           >
-            Print / Save PDF
+            Print
           </Button>
           <Button
             variant="secondary"
@@ -239,7 +239,7 @@ export function RxViewContent({
             loading={busyAction === 'download'}
             icon={<Download className="h-4 w-4" />}
           >
-            Download
+            Download PDF
           </Button>
           {!isCaretaker && (
             <Button
@@ -287,19 +287,19 @@ export function RxViewContent({
                 Prescriber & Clinic
               </p>
               <h3 className="mt-1.5 text-lg font-bold text-slate-800">
-                {rx.doctor?.clinic_name || `Dr. ${rx.doctor?.name}`}
+                {rx.template?.clinic_name || `Dr. ${rx.doctor?.name}`}
               </h3>
               <p className="text-sm font-medium text-slate-600">Dr. {rx.doctor?.name}</p>
-              {rx.doctor?.qualification && (
-                <p className="text-xs text-slate-500">{rx.doctor.qualification}</p>
+              {rx.template?.qualification && (
+                <p className="text-xs text-slate-500">{rx.template.qualification}</p>
               )}
-              {rx.doctor?.registration_number && (
+              {rx.template?.registration_number && (
                 <p className="mt-2 font-mono text-xs text-slate-600">
-                  Reg. No: {rx.doctor.registration_number}
+                  Reg. No: {rx.template.registration_number}
                 </p>
               )}
-              {rx.doctor?.clinic_address && (
-                <p className="mt-2 text-xs text-slate-500">{rx.doctor.clinic_address}</p>
+              {rx.template?.clinic_address && (
+                <p className="mt-2 text-xs text-slate-500">{rx.template.clinic_address}</p>
               )}
             </GlassCard>
 
@@ -401,7 +401,7 @@ export function RxViewContent({
                       className={`rounded-2xl border p-4 transition ${
                         isStopped
                           ? 'border-rose-200 bg-rose-50/70'
-                          : 'border-slate-200/70 bg-white/75'
+                          : 'border-slate-200/70 bg-card/75'
                       }`}
                     >
                       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -475,7 +475,7 @@ export function RxViewContent({
                 className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
                   stopReason === r
                     ? 'border-rose-500 bg-rose-50 text-rose-800'
-                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    : 'border-slate-200 bg-card text-slate-600 hover:bg-slate-50'
                 }`}
               >
                 {r}

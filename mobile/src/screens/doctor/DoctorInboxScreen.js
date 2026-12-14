@@ -1,13 +1,15 @@
 import { useRealtime } from '../../context/RealtimeContext';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, StatusBar, RefreshControl, Platform, Animated } from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, StatusBar, RefreshControl, Platform, Animated } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { Swipeable } from 'react-native-gesture-handler';
 import { apiDoctorGetInbox } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { bd, bg, fg, solid } from '../../palette';
+import { Text, TextInput } from '../../components/Text';
 
-const C = { bg:'#F0F4F8', surface:'#FFF', primary:'#0A4A6E', accent:'#0EA5E9', emerald:'#10B981', amber:'#F59E0B', red:'#EF4444', slate:'#64748B', dark:'#0F172A', border:'#E2E8F0' };
+const C = { bg:bg('#F0F4F8'), surface:bg('#FFF'), primary:solid('#0A4A6E'), accent:solid('#0EA5E9'), emerald:solid('#10B981'), amber:solid('#F59E0B'), red:solid('#EF4444'), slate:fg('#64748B'), dark:fg('#0F172A'), border:bd('#E2E8F0') };
 
 const TABS = [
   { id:'chats',       label:'Chats',       icon:'chatbubbles'   },
@@ -46,7 +48,7 @@ function ThreadCard({ thread, onPress, category }) {
         activeOpacity={0.9}
       >
         {isEmergency && <View style={s.emergencyStripe} />}
-        <View style={[s.threadAvatar, { backgroundColor: isEmergency?'#FEE2E2':isAlert?'#FEF9C3':'#EFF6FF' }]}>
+        <View style={[s.threadAvatar, { backgroundColor: isEmergency?bg('#FEE2E2'):isAlert?bg('#FEF9C3'):bg('#EFF6FF') }]}>
           <Text style={[s.threadAvatarText, { color: isEmergency?C.red:isAlert?C.amber:C.primary }]}>{initial}</Text>
           {isEmergency && <View style={s.pulseDot} />}
         </View>
@@ -136,8 +138,8 @@ export default function DoctorInboxScreen() {
             const isEmer = t.id === 'emergencies';
             return (
               <TouchableOpacity key={t.id} style={[s.tabBtn, active && (isEmer?s.tabBtnEmergency:s.tabBtnActive)]} onPress={() => setActiveTab(t.id)}>
-                <Ionicons name={t.icon} size={15} color={active?(isEmer?'#FFF':C.primary):C.slate} />
-                <Text style={[s.tabLabel, active&&(isEmer?{color:'#FFF'}:{color:C.primary})]}>{t.label}</Text>
+                <Ionicons name={t.icon} size={15} color={active?(isEmer?fg('#FFF'):C.primary):C.slate} />
+                <Text style={[s.tabLabel, active&&(isEmer?{color:fg('#FFF')}:{color:C.primary})]}>{t.label}</Text>
                 {cnt > 0 && <View style={[s.tabBadge, {backgroundColor:isEmer?C.red:C.primary}]}><Text style={s.tabBadgeText}>{cnt}</Text></View>}
               </TouchableOpacity>
             );
@@ -157,13 +159,13 @@ export default function DoctorInboxScreen() {
         >
           {activeTab === 'emergencies' && (
             <View style={s.emergencyBanner}>
-              <Ionicons name="shield-checkmark" size={18} color="#FFF" />
+              <Ionicons name="shield-checkmark" size={18} color={fg('#FFF')} />
               <Text style={s.emergencyBannerText}>Emergency channel — respond immediately</Text>
             </View>
           )}
           {categorized.length === 0 ? (
             <View style={s.empty}>
-              <Ionicons name={activeTab==='emergencies'?'shield-checkmark':activeTab==='alerts'?'checkmark-circle':'chatbubbles-outline'} size={52} color="#CBD5E1" />
+              <Ionicons name={activeTab==='emergencies'?'shield-checkmark':activeTab==='alerts'?'checkmark-circle':'chatbubbles-outline'} size={52} color={fg('#CBD5E1')} />
               <Text style={s.emptyTitle}>{activeTab==='emergencies'?'No emergencies':'All clear'}</Text>
               <Text style={s.emptySub}>Nothing in {activeTab} right now</Text>
             </View>
@@ -193,38 +195,38 @@ const s = StyleSheet.create({
   pageTitle:{ fontSize:28, fontWeight:'900', color:C.dark, letterSpacing:-0.5 },
   pageSub:{ fontSize:11, color:C.emerald, fontWeight:'700', marginTop:2 },
   avatarBtn:{ width:42, height:42, borderRadius:21, backgroundColor:C.primary, alignItems:'center', justifyContent:'center' },
-  avatarTxt:{ color:'#FFF', fontSize:16, fontWeight:'800' },
-  searchBar:{ flexDirection:'row', alignItems:'center', backgroundColor:'#F8FAFC', borderWidth:1, borderColor:C.border, borderRadius:14, paddingHorizontal:14, paddingVertical:10, marginBottom:12 },
+  avatarTxt:{ color:fg('#FFF'), fontSize:16, fontWeight:'800' },
+  searchBar:{ flexDirection:'row', alignItems:'center', backgroundColor:bg('#F8FAFC'), borderWidth:1, borderColor:C.border, borderRadius:14, paddingHorizontal:14, paddingVertical:10, marginBottom:12 },
   searchInput:{ flex:1, fontSize:14, color:C.dark },
   tabRow:{ flexDirection:'row', gap:8, paddingBottom:4 },
-  tabBtn:{ flex:1, flexDirection:'row', alignItems:'center', justifyContent:'center', gap:5, paddingVertical:9, borderRadius:20, backgroundColor:'#F1F5F9', borderWidth:1, borderColor:C.border },
-  tabBtnActive:{ backgroundColor:'#EFF6FF', borderColor:'#BFDBFE' },
+  tabBtn:{ flex:1, flexDirection:'row', alignItems:'center', justifyContent:'center', gap:5, paddingVertical:9, borderRadius:20, backgroundColor:bg('#F1F5F9'), borderWidth:1, borderColor:C.border },
+  tabBtnActive:{ backgroundColor:bg('#EFF6FF'), borderColor:bd('#BFDBFE') },
   tabBtnEmergency:{ backgroundColor:C.red, borderColor:C.red },
   tabLabel:{ fontSize:12, fontWeight:'700', color:C.slate },
   tabBadge:{ borderRadius:10, paddingHorizontal:6, paddingVertical:1, minWidth:18, alignItems:'center' },
-  tabBadgeText:{ color:'#FFF', fontSize:10, fontWeight:'900' },
+  tabBadgeText:{ color:fg('#FFF'), fontSize:10, fontWeight:'900' },
   list:{ padding:16, paddingBottom:100, gap:10 },
   emergencyBanner:{ flexDirection:'row', alignItems:'center', gap:8, backgroundColor:C.red, borderRadius:14, padding:12, marginBottom:8 },
-  emergencyBannerText:{ color:'#FFF', fontWeight:'800', fontSize:13 },
+  emergencyBannerText:{ color:fg('#FFF'), fontWeight:'800', fontSize:13 },
   threadCard:{ backgroundColor:C.surface, borderRadius:18, padding:14, flexDirection:'row', alignItems:'center', gap:12, borderWidth:1, borderColor:C.border, shadowColor:'#0A4A6E', shadowOffset:{width:0,height:2}, shadowOpacity:0.06, shadowRadius:8, elevation:2 },
-  emergencyCard:{ borderColor:C.red, borderWidth:2, backgroundColor:'#FFF5F5', overflow:'hidden' },
+  emergencyCard:{ borderColor:C.red, borderWidth:2, backgroundColor:bg('#FFF5F5'), overflow:'hidden' },
   alertCard:{ borderColor:C.amber, borderWidth:1.5 },
   unreadCard:{ borderLeftWidth:4, borderLeftColor:C.accent },
   emergencyStripe:{ position:'absolute', left:0, top:0, bottom:0, width:4, backgroundColor:C.red },
   threadAvatar:{ width:50, height:50, borderRadius:25, alignItems:'center', justifyContent:'center', position:'relative' },
   threadAvatarText:{ fontSize:20, fontWeight:'900' },
-  pulseDot:{ position:'absolute', top:2, right:2, width:12, height:12, borderRadius:6, backgroundColor:C.red, borderWidth:2, borderColor:'#FFF' },
+  pulseDot:{ position:'absolute', top:2, right:2, width:12, height:12, borderRadius:6, backgroundColor:C.red, borderWidth:2, borderColor:bd('#FFF') },
   threadContent:{ flex:1 },
   threadHeader:{ flexDirection:'row', justifyContent:'space-between', alignItems:'center', marginBottom:4 },
   threadName:{ fontSize:15, fontWeight:'700', color:C.dark },
   threadTime:{ fontSize:11, color:C.slate },
-  emergencyPill:{ backgroundColor:'#FEE2E2', borderRadius:8, paddingHorizontal:8, paddingVertical:2, alignSelf:'flex-start', marginBottom:4 },
+  emergencyPill:{ backgroundColor:bg('#FEE2E2'), borderRadius:8, paddingHorizontal:8, paddingVertical:2, alignSelf:'flex-start', marginBottom:4 },
   emergencyPillText:{ fontSize:10, fontWeight:'900', color:C.red, letterSpacing:0.5 },
-  alertPill:{ backgroundColor:'#FEF3C7', borderRadius:8, paddingHorizontal:8, paddingVertical:2, alignSelf:'flex-start', marginBottom:4 },
+  alertPill:{ backgroundColor:bg('#FEF3C7'), borderRadius:8, paddingHorizontal:8, paddingVertical:2, alignSelf:'flex-start', marginBottom:4 },
   alertPillText:{ fontSize:10, fontWeight:'900', color:C.amber, letterSpacing:0.5 },
   threadMsg:{ fontSize:13, color:C.slate, lineHeight:18 },
   unreadBadge:{ minWidth:22, height:22, borderRadius:11, alignItems:'center', justifyContent:'center', paddingHorizontal:5 },
-  unreadCount:{ color:'#FFF', fontSize:11, fontWeight:'900' },
+  unreadCount:{ color:fg('#FFF'), fontSize:11, fontWeight:'900' },
   empty:{ alignItems:'center', paddingVertical:60, gap:12 },
   emptyTitle:{ fontSize:20, fontWeight:'800', color:C.dark },
   emptySub:{ fontSize:14, color:C.slate },

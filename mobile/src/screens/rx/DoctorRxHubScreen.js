@@ -1,6 +1,6 @@
 /** The doctor's prescription section: format, medicine list, write, and history. */
 import React, { useCallback, useState } from 'react';
-import { Text, TouchableOpacity, View, ActivityIndicator, ScrollView, StyleSheet } from 'react-native';
+import { TouchableOpacity, View, ActivityIndicator, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { apiGetDoctorPatients, apiGet } from '../../services/api';
@@ -8,6 +8,8 @@ import { rxGetTemplate, rxList, rxGetMedicines } from '../../services/rxApi';
 import RxEntry from '../../components/RxEntry';
 import { Card, Field, ui } from './RxUI';
 import { COLORS } from '../../theme';
+import { bg } from '../../palette';
+import { Text } from '../../components/Text';
 
 export default function DoctorRxHubScreen() {
   const navigation = useNavigation();
@@ -84,6 +86,6 @@ export default function DoctorRxHubScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { padding: 16, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: COLORS.border, flexDirection: 'row' },
+  header: { padding: 16, backgroundColor: bg('#fff'), borderBottomWidth: 1, borderBottomColor: COLORS.border, flexDirection: 'row' },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: COLORS.border },
 });

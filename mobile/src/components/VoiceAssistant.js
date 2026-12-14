@@ -4,8 +4,15 @@
  */
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import {
-  View, Text, TouchableOpacity, StyleSheet, Animated,
-  Platform, Pressable, Alert, Modal, Switch,
+  View,
+  TouchableOpacity,
+  StyleSheet,
+  Animated,
+  Platform,
+  Pressable,
+  Alert,
+  Modal,
+  Switch,
 } from 'react-native';
 import {
   AudioModule, RecordingPresets,
@@ -22,6 +29,8 @@ import { useKeyboardTop } from '../utils/useKeyboardVisible';
 import { useWakeWord, wakeWordAvailable } from '../utils/useWakeWord';
 import { useAuth } from '../context/AuthContext';
 import { COLORS, FONTS, RADIUS } from '../theme';
+import { bd, bg, fg } from '../palette';
+import { Text } from './Text';
 
 const SCREEN_MAP = {
   home: 'History', history: 'History', pillbox: 'Pillbox',
@@ -40,10 +49,10 @@ const MAX_COMMAND_MS = 8000;     // never record a command longer than this
 
 const STATUS_CFG = {
   idle:       { label: 'Tap the mic and talk to me', color: COLORS.brand600 },
-  ready:      { label: 'Tap the mic and speak',      color: '#8B5CF6' },
-  recording:  { label: 'I am listening',             color: '#EF4444' },
-  processing: { label: 'Let me check...',            color: '#F59E0B' },
-  speaking:   { label: 'Asha is speaking',           color: '#10B981' },
+  ready:      { label: 'Tap the mic and speak',      color: fg('#8B5CF6') },
+  recording:  { label: 'I am listening',             color: fg('#EF4444') },
+  processing: { label: 'Let me check...',            color: fg('#F59E0B') },
+  speaking:   { label: 'Asha is speaking',           color: fg('#10B981') },
   error:      { label: 'Please try again',           color: COLORS.slate500 },
 };
 
@@ -509,7 +518,7 @@ export default function VoiceAssistant({ navigationRef }) {
         >
           <Ionicons
             name={primeMode ? 'radio' : (isRecording ? 'mic' : 'mic-outline')}
-            size={26} color="#fff"
+            size={26} color={fg('#fff')}
           />
         </Pressable>
       </View>
@@ -525,7 +534,7 @@ export default function VoiceAssistant({ navigationRef }) {
 
             {/* Header */}
             <View style={sty.row}>
-              <View style={[sty.coreDot, primeMode && { backgroundColor: '#8B5CF6' }]} />
+              <View style={[sty.coreDot, primeMode && { backgroundColor: bg('#8B5CF6') }]} />
               <Text style={sty.panelTitle}>
                 Nurse Asha {primeMode ? '· hands-free' : ''}
               </Text>
@@ -556,7 +565,7 @@ export default function VoiceAssistant({ navigationRef }) {
                 return (
                   <Animated.View key={i} style={[sty.waveBar, {
                     transform: [{ scaleY: anim }],
-                    backgroundColor: isRecording ? '#EF4444BB' : (primeMode ? '#8B5CF6AA' : statusInfo.color + '88'),
+                    backgroundColor: isRecording ? bg('#EF4444BB') : (primeMode ? bg('#8B5CF6AA') : statusInfo.color + '88'),
                   }]} />
                 );
               })}
@@ -581,7 +590,7 @@ export default function VoiceAssistant({ navigationRef }) {
             <View style={sty.row}>
               <View style={{ flex: 1 }}>
                 <Text style={sty.hint}>Say "Medi" to talk</Text>
-                <Text style={[sty.hintSub, { textAlign: 'left' }, wake.problem ? { color: '#B91C1C' } : null]}>
+                <Text style={[sty.hintSub, { textAlign: 'left' }, wake.problem ? { color: fg('#B91C1C') } : null]}>
                   {!wakeWordAvailable
                     ? 'Needs the installed MediSync app, not Expo Go'
                     : wake.problem
@@ -609,7 +618,7 @@ export default function VoiceAssistant({ navigationRef }) {
                     onPress={handleTap}
                   >
                     <Animated.View style={{ transform: [{ scale: pulseAnim }] }}>
-                      <Ionicons name={isRecording ? 'mic' : 'radio'} size={40} color="#fff" />
+                      <Ionicons name={isRecording ? 'mic' : 'radio'} size={40} color={fg('#fff')} />
                     </Animated.View>
                   </Pressable>
                   <Text style={sty.hintSub}>She listens again after each answer</Text>
@@ -622,7 +631,7 @@ export default function VoiceAssistant({ navigationRef }) {
                     onPress={handleTap}
                   >
                     <Animated.View style={{ transform: [{ scale: pulseAnim }] }}>
-                      <Ionicons name={isRecording ? 'mic' : 'mic-outline'} size={40} color="#fff" />
+                      <Ionicons name={isRecording ? 'mic' : 'mic-outline'} size={40} color={fg('#fff')} />
                     </Animated.View>
                   </Pressable>
                   <Text style={sty.hintSub}>Hold the floating mic for hands-free chat</Text>
@@ -661,18 +670,18 @@ const sty = StyleSheet.create({
   },
   pulseOuter: {
     position: 'absolute', width: 76, height: 76, borderRadius: 38,
-    backgroundColor: '#EF444415', borderWidth: 1.5, borderColor: '#EF444435',
+    backgroundColor: bg('#EF444415'), borderWidth: 1.5, borderColor: bd('#EF444435'),
   },
   pulseInner: {
     position: 'absolute', width: 66, height: 66, borderRadius: 33,
-    backgroundColor: '#EF444425',
+    backgroundColor: bg('#EF444425'),
   },
   primeBadge: {
     position: 'absolute', top: -10,
-    backgroundColor: '#8B5CF6', borderRadius: 8,
+    backgroundColor: bg('#8B5CF6'), borderRadius: 8,
     paddingHorizontal: 5, paddingVertical: 2,
   },
-  primeBadgeTxt: { fontSize: 8, color: '#fff', fontWeight: 'bold' },
+  primeBadgeTxt: { fontSize: 8, color: fg('#fff'), fontWeight: 'bold' },
   micBtn: {
     width: 56, height: 56, borderRadius: 28,
     backgroundColor: COLORS.brand600,
@@ -682,36 +691,36 @@ const sty = StyleSheet.create({
       ios: { shadowColor: '#1e40af', shadowOpacity: 0.4, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
     }),
   },
-  wakeDot: { position: 'absolute', top: 2, right: 2, width: 14, height: 14, borderRadius: 7, backgroundColor: '#22C55E', borderWidth: 2, borderColor: '#fff', zIndex: 2, elevation: 10 },
-  micBtnRec:   { backgroundColor: '#EF4444' },
-  micBtnPrime: { backgroundColor: '#8B5CF6' },
+  wakeDot: { position: 'absolute', top: 2, right: 2, width: 14, height: 14, borderRadius: 7, backgroundColor: bg('#22C55E'), borderWidth: 2, borderColor: bd('#fff'), zIndex: 2, elevation: 10 },
+  micBtnRec:   { backgroundColor: bg('#EF4444') },
+  micBtnPrime: { backgroundColor: bg('#8B5CF6') },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   panel: {
-    backgroundColor: '#fff',
+    backgroundColor: bg('#fff'),
     borderTopLeftRadius: 28, borderTopRightRadius: 28,
     paddingHorizontal: 22, paddingTop: 18, paddingBottom: 38, gap: 12,
   },
   row:       { flexDirection: 'row', alignItems: 'center', gap: 10 },
   coreDot:   { width: 10, height: 10, borderRadius: 5, backgroundColor: COLORS.brand600 },
   panelTitle:{ flex: 1, fontSize: 18, fontWeight: FONTS.bold, color: COLORS.slate800, letterSpacing: 0.2 },
-  exitBtn:   { backgroundColor: '#EF4444', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },
-  exitTxt:   { fontSize: FONTS.xs, color: '#fff', fontWeight: FONTS.bold },
+  exitBtn:   { backgroundColor: bg('#EF4444'), borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },
+  exitTxt:   { fontSize: FONTS.xs, color: fg('#fff'), fontWeight: FONTS.bold },
   badge:    { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', paddingHorizontal: 14, paddingVertical: 7, borderRadius: 99, borderWidth: 1 },
   badgeDot: { width: 8, height: 8, borderRadius: 4 },
   badgeTxt: { fontSize: 15, fontWeight: FONTS.semibold },
   waveRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, height: 38 },
   waveBar: { width: 5, height: 28, borderRadius: 3 },
-  historyBox: { backgroundColor: '#F5F3FF', borderRadius: 12, padding: 10, gap: 6, maxHeight: 100 },
+  historyBox: { backgroundColor: bg('#F5F3FF'), borderRadius: 12, padding: 10, gap: 6, maxHeight: 100 },
   historyItem:{ gap: 2 },
   historyUser:{ fontSize: 11, color: COLORS.slate500, fontStyle: 'italic' },
-  historyAI:  { fontSize: 11, color: '#7C3AED', fontStyle: 'italic' },
-  transcriptBox: { backgroundColor: '#F8FAFC', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: COLORS.border },
+  historyAI:  { fontSize: 11, color: fg('#7C3AED'), fontStyle: 'italic' },
+  transcriptBox: { backgroundColor: bg('#F8FAFC'), borderRadius: 12, padding: 12, borderWidth: 1, borderColor: COLORS.border },
   transcriptLbl: { fontSize: FONTS.xs, color: COLORS.slate400, fontWeight: FONTS.semibold, marginBottom: 2 },
   transcriptTxt: { fontSize: 16, color: COLORS.slate700, fontStyle: 'italic' },
   responseBox: { backgroundColor: COLORS.brand50, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: COLORS.brand200 },
   responseLbl: { fontSize: FONTS.xs, fontWeight: FONTS.bold, color: COLORS.brand600, flex: 1 },
   chip:        { backgroundColor: COLORS.brand600, borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2 },
-  chipTxt:     { fontSize: 10, color: '#fff', fontWeight: FONTS.bold },
+  chipTxt:     { fontSize: 10, color: fg('#fff'), fontWeight: FONTS.bold },
   responseTxt: { fontSize: 19, color: COLORS.slate800, lineHeight: 28, marginTop: 4 },
   micArea: { alignItems: 'center', gap: 8, paddingVertical: 4 },
   hint:    { fontSize: 16, color: COLORS.slate500, fontWeight: FONTS.medium },
@@ -724,8 +733,8 @@ const sty = StyleSheet.create({
       ios: { shadowColor: '#1e40af', shadowOpacity: 0.4, shadowRadius: 12, shadowOffset: { width: 0, height: 5 } },
     }),
   },
-  bigMicRec:   { backgroundColor: '#EF4444' },
-  bigMicPrime: { backgroundColor: '#8B5CF6' },
+  bigMicRec:   { backgroundColor: bg('#EF4444') },
+  bigMicPrime: { backgroundColor: bg('#8B5CF6') },
   quickRow:  { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
   quickChip: { backgroundColor: COLORS.brand50, borderWidth: 1, borderColor: COLORS.brand200, borderRadius: 99, paddingHorizontal: 16, paddingVertical: 11 },
   quickTxt:  { fontSize: 15, color: COLORS.brand700, fontWeight: '600' },

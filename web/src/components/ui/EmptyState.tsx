@@ -24,11 +24,11 @@ export function EmptyState({
         compact ? 'px-5 py-8' : 'px-6 py-12'
       }`}
     >
-      <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#E5EDF8] text-[#6374A6]">
+      <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-teal-100 text-teal-600">
         {icon}
       </div>
-      <h3 className="text-base font-semibold text-[#293248]">{title}</h3>
-      <p className="mt-1.5 max-w-md text-sm leading-relaxed text-[#727B8D]">{description}</p>
+      <h3 className="text-base font-semibold text-slate-800">{title}</h3>
+      <p className="mt-1.5 max-w-md text-sm leading-relaxed text-slate-500">{description}</p>
       {actionLabel && onAction && (
         <div className="mt-5">
           <Button size="sm" onClick={onAction}>

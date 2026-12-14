@@ -87,7 +87,7 @@ export default function DoctorProfilePage() {
           {/* Left Identity & Status */}
           <GlassCard variant="blue" className="space-y-5 lg:col-span-5">
             <div className="flex items-center gap-4">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-700 text-xl font-bold text-white">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-600 text-xl font-bold text-white">
                 <Stethoscope className="h-6 w-6" />
               </div>
               <div>
@@ -128,8 +128,8 @@ export default function DoctorProfilePage() {
                     onClick={() => setForm({ ...form, availability_status: opt.id })}
                     className={`rounded-2xl border px-3 py-2.5 text-xs font-bold transition ${
                       form.availability_status === opt.id
-                        ? 'border-sky-600 bg-sky-700 text-white shadow-xs'
-                        : 'border-slate-200 bg-white/80 text-slate-600 hover:bg-white'
+                        ? 'border-sky-600 bg-sky-600 text-white shadow-xs'
+                        : 'border-slate-200 bg-card/80 text-slate-600 hover:bg-card'
                     }`}
                   >
                     {opt.label}

@@ -1,9 +1,10 @@
 /** Upload a photo of the doctor's signature; it is printed on new prescriptions. */
 import React, { useEffect, useState } from 'react';
-import { Text, Image, Alert } from 'react-native';
+import { Image, Alert } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { rxGetSignature, rxSaveSignature, rxDeleteSignature } from '../../services/rxApi';
 import { Card, Button, ui } from './RxUI';
+import { Text } from '../../components/Text';
 
 export default function SignatureCard() {
   const [image, setImage] = useState(null);
@@ -42,7 +43,7 @@ export default function SignatureCard() {
   return (
     <Card title="Digital signature">
       {image
-        ? <Image source={{ uri: image }} style={{ height: 90, marginBottom: 10 }} resizeMode="contain" />
+        ? <Image source={{ uri: image }} style={{ height: 90, marginBottom: 10, borderRadius: 12, backgroundColor: '#FFFFFF' }} resizeMode="contain" />
         : <Text style={[ui.muted, { marginBottom: 10 }]}>Sign on white paper with a dark pen, take a photo and crop closely around it.</Text>}
       <Button title={image ? 'Replace from gallery' : 'Upload from gallery'} icon="image" busy={busy === 'library'} onPress={() => pick('library')} />
       <Button title="Take a photo" icon="camera" outline busy={busy === 'camera'} onPress={() => pick('camera')} />

@@ -1,8 +1,10 @@
 /** One medicine on an issued prescription; the doctor can stop it with a reason. */
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, Alert } from 'react-native';
+import { View, TouchableOpacity, Alert } from 'react-native';
 import { Button, Chip, Field, ui } from './RxUI';
 import { COLORS } from '../../theme';
+import { bg } from '../../palette';
+import { Text } from '../../components/Text';
 
 const REASONS = ['Side effect', 'Allergy', 'Recovered', 'Not working', 'Changing medicine'];
 
@@ -38,7 +40,7 @@ export default function MedicineRow({ number, medicine: m, canStop, onStop }) {
       <Text style={ui.muted}>{timing(m)}</Text>
       <Text style={ui.muted}>{m.duration_days} days{m.instructions ? ` · ${m.instructions}` : ''}</Text>
       {stopped ? (
-        <View style={{ marginTop: 6, padding: 10, borderRadius: 10, backgroundColor: '#FEF2F2' }}>
+        <View style={{ marginTop: 6, padding: 10, borderRadius: 10, backgroundColor: bg('#FEF2F2') }}>
           <Text style={{ color: COLORS.red600, fontWeight: '700' }}>⛔ Stopped on {m.stopped_on}</Text>
           <Text style={ui.text}>{m.stop_reason}</Text>
         </View>

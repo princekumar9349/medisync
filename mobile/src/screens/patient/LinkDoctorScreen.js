@@ -1,9 +1,10 @@
 /** A patient connects to a doctor; this is what enables chat and prescriptions. */
 import React, { useState } from 'react';
-import { Text, Alert } from 'react-native';
+import { Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { apiRegisterDoctor } from '../../services/api';
 import { Screen, Card, Button, Field, ui } from '../rx/RxUI';
+import { Text } from '../../components/Text';
 
 export default function LinkDoctorScreen() {
   const navigation = useNavigation();

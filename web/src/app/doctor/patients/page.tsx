@@ -182,8 +182,8 @@ function DoctorPatientsInner() {
                     onClick={() => setFilter(chip.id)}
                     className={`rounded-full px-4 py-1.5 text-xs font-bold transition ${
                       filter === chip.id
-                        ? 'bg-sky-700 text-white shadow-xs'
-                        : 'bg-white/80 text-slate-600 hover:bg-white'
+                        ? 'bg-sky-600 text-white shadow-xs'
+                        : 'bg-card/80 text-slate-600 hover:bg-card'
                     }`}
                   >
                     {chip.label}
@@ -258,9 +258,32 @@ function DoctorPatientsInner() {
         <Modal
           open={searchOpen}
           onClose={() => setSearchOpen(false)}
-          title="Find & Link Patient"
-          subtitle={`Enter numeric digits after P- (or share your Doctor ID ${user?.patient_id || ''})`}
+          title={user?.self_assign_enabled === false ? 'Add a Patient' : 'Find & Link Patient'}
+          subtitle={
+            user?.self_assign_enabled === false
+              ? 'Patients connect to you with your Doctor ID'
+              : `Enter numeric digits after P- (or share your Doctor ID ${user?.patient_id || ''})`
+          }
         >
+          {user?.self_assign_enabled === false ? (
+            <div className="space-y-4 text-center">
+              <p className="text-sm text-slate-600">
+                Give this ID to your patient. They enter it under <b>My Doctor</b> in the MediSync app
+                or website, and then appear in your patient list.
+              </p>
+              <p className="select-all font-mono text-3xl font-extrabold text-slate-900">
+                {user?.patient_id}
+              </p>
+              <Button
+                onClick={() => {
+                  navigator.clipboard?.writeText(user?.patient_id || '');
+                  showToast('Doctor ID copied.', 'success');
+                }}
+              >
+                Copy Doctor ID
+              </Button>
+            </div>
+          ) : (
           <div className="space-y-4">
             <div className="flex items-center gap-2">
               <span className="flex h-11 items-center rounded-2xl border border-slate-200 bg-slate-100 px-3.5 font-mono text-sm font-bold text-slate-700">
@@ -324,6 +347,7 @@ function DoctorPatientsInner() {
               )}
             </div>
           </div>
+          )}
         </Modal>
       </AppShell>
     </RequireRole>

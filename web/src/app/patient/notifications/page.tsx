@@ -45,6 +45,9 @@ const ROUTE_MAP: Record<string, string> = {
   Pillbox: '/patient/pillbox',
   Profile: '/patient/profile',
   CaretakerDashboard: '/caretaker',
+  Emergency: '/patient/emergency',
+  DoctorPatientChat: '/doctor/inbox',
+  Alerts: '/doctor/alerts',
 };
 
 export default function NotificationsPage() {
@@ -228,7 +231,7 @@ export default function NotificationsPage() {
                       className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition ${
                         filterType === t.id
                           ? 'bg-teal-600 text-white shadow-xs'
-                          : 'glass-surface-subtle text-slate-600 hover:bg-white'
+                          : 'glass-surface-subtle text-slate-600 hover:bg-card'
                       }`}
                     >
                       <span>{t.label}</span>
@@ -324,12 +327,13 @@ export default function NotificationsPage() {
                     {(
                       [
                         ['medicine_reminders', 'Medicine Reminders'],
-                        ['missed_dose_alerts', 'Missed Dose Alerts'],
                         ['doctor_messages', 'Doctor Messages'],
-                        ['ai_insights', 'AI Insights & Warnings'],
+                        ['ai_warnings', 'AI Insights & Warnings'],
                         ['emergency_alerts', 'Emergency Alerts'],
-                        ['caretaker_updates', 'Caretaker Updates'],
-                        ['silent_hours_enabled', 'Quiet / Silent Hours'],
+                        ['caretaker_alerts', 'Caretaker Updates'],
+                        ['daily_summary', 'Daily Summary'],
+                        ['critical_only_mode', 'Critical Medicines Only'],
+                        ['vibration', 'Vibration'],
                       ] as const
                     ).map(([key, label]) => (
                       <label
@@ -346,8 +350,7 @@ export default function NotificationsPage() {
                       </label>
                     ))}
 
-                    {prefs.silent_hours_enabled && (
-                      <div className="grid grid-cols-2 gap-3 pt-1">
+                    <div className="grid grid-cols-2 gap-3 pt-1">
                         <Input
                           label="Quiet Start"
                           type="time"
@@ -364,8 +367,7 @@ export default function NotificationsPage() {
                             setPrefs({ ...prefs, silent_hours_end: e.target.value })
                           }
                         />
-                      </div>
-                    )}
+                    </div>
 
                     <Button onClick={handleSavePrefs} loading={savingPrefs} className="w-full">
                       Save Preferences

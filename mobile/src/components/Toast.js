@@ -9,10 +9,11 @@
  * Auto-dismisses after 3 seconds. Healthcare-calm styling.
  */
 import React, { createContext, useContext, useState, useCallback, useRef } from 'react';
-import { Animated, View, Text, StyleSheet, StatusBar, Platform } from 'react-native';
+import { Animated, View, StyleSheet, StatusBar, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSlideInTop } from '../utils/animations';
 import { COLORS, FONTS, SPACING, RADIUS, SEMANTIC } from '../theme';
+import { Text } from './Text';
 
 // ─── Context ──────────────────────────────────────────────────────────────────
 const ToastContext = createContext(null);

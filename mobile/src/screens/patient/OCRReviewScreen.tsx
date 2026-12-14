@@ -20,8 +20,15 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  View, Text, ScrollView, TouchableOpacity, Image,
-  Alert, ActivityIndicator, Animated, StyleSheet, Platform,
+  View,
+  ScrollView,
+  TouchableOpacity,
+  Image,
+  Alert,
+  ActivityIndicator,
+  Animated,
+  StyleSheet,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -31,6 +38,8 @@ import { apiGet, apiPost } from '../../services/api';
 import { normalizeError } from '../../services/scanService';
 import { useToast } from '../../components/Toast';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../theme';
+import { bd, bg, fg } from '../../palette';
+import { Text } from '../../components/Text';
 
 // ─── Animated fade-in card ────────────────────────────────────────────────────
 function FadeCard({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) {
@@ -272,7 +281,7 @@ export default function OCRReviewScreen() {
           style={sty.retryBtn}
           onPress={() => { clearJob(); navigation.goBack(); }}
         >
-          <Ionicons name="camera-outline" size={18} color="#fff" />
+          <Ionicons name="camera-outline" size={18} color={fg('#fff')} />
           <Text style={sty.retryBtnText}>Try Again</Text>
         </TouchableOpacity>
       </SafeAreaView>
@@ -283,7 +292,7 @@ export default function OCRReviewScreen() {
   // RENDER: COMPLETED — Review & Save
   // ══════════════════════════════════════════════════════════════════════════
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#F7F9FC' }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: bg('#F7F9FC') }}>
       {/* ── Header ───────────────────────────────────────────────────────── */}
       <View style={sty.header}>
         <TouchableOpacity
@@ -318,12 +327,12 @@ export default function OCRReviewScreen() {
 
       {/* ── Original image view ───────────────────────────────────────────── */}
       {showOriginal ? (
-        <View style={{ flex: 1, backgroundColor: '#000' }}>
+        <View style={{ flex: 1, backgroundColor: bg('#000') }}>
           {imageUris[0] ? (
             <Image source={{ uri: imageUris[0] }} style={{ flex: 1 }} resizeMode="contain" />
           ) : (
             <View style={sty.centeredScreen}>
-              <Text style={{ color: '#fff' }}>No image available</Text>
+              <Text style={{ color: fg('#fff') }}>No image available</Text>
             </View>
           )}
           <View style={sty.backToListWrap}>
@@ -353,7 +362,7 @@ export default function OCRReviewScreen() {
             {overallConfidence > 0 && overallConfidence < 0.65 && (
               <FadeCard delay={50}>
                 <View style={sty.globalWarnBanner}>
-                  <Ionicons name="warning" size={20} color="#F59E0B" style={{ marginRight: 10, marginTop: 1 }} />
+                  <Ionicons name="warning" size={20} color={fg('#F59E0B')} style={{ marginRight: 10, marginTop: 1 }} />
                   <View style={{ flex: 1 }}>
                     <Text style={sty.globalWarnTitle}>Low Confidence Scan</Text>
                     <Text style={sty.globalWarnDesc}>
@@ -427,12 +436,12 @@ export default function OCRReviewScreen() {
               >
                 {isSaving ? (
                   <>
-                    <ActivityIndicator size="small" color="#fff" />
+                    <ActivityIndicator size="small" color={fg('#fff')} />
                     <Text style={sty.saveBtnText}>Saving to Pillbox…</Text>
                   </>
                 ) : (
                   <>
-                    <Ionicons name="save-outline" size={20} color="#fff" />
+                    <Ionicons name="save-outline" size={20} color={fg('#fff')} />
                     <Text style={sty.saveBtnText}>Save to Pillbox</Text>
                   </>
                 )}
@@ -456,23 +465,23 @@ export default function OCRReviewScreen() {
 // ─── Styles ───────────────────────────────────────────────────────────────────
 const sty = StyleSheet.create({
   // ── Screen states
-  centeredScreen: { flex: 1, backgroundColor: '#FAFAFA', alignItems: 'center', justifyContent: 'center', padding: 28 },
+  centeredScreen: { flex: 1, backgroundColor: bg('#FAFAFA'), alignItems: 'center', justifyContent: 'center', padding: 28 },
   loadingCircle:  { width: 88, height: 88, borderRadius: 44, backgroundColor: COLORS.brand50, alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
   loadingTitle:   { fontSize: 20, fontWeight: '700', color: COLORS.slate800, textAlign: 'center' },
   loadingDesc:    { marginTop: 8, fontSize: FONTS.sm, color: COLORS.slate500, textAlign: 'center', lineHeight: 22 },
   failTitle:      { marginTop: 16, fontSize: 20, fontWeight: '700', color: COLORS.slate800, textAlign: 'center' },
   failDesc:       { marginTop: 8, fontSize: FONTS.sm, color: COLORS.slate600, textAlign: 'center', lineHeight: 22, maxWidth: 280 },
   retryBtn:       { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 28, backgroundColor: COLORS.brand600, paddingHorizontal: 28, paddingVertical: 14, borderRadius: 14 },
-  retryBtnText:   { color: '#fff', fontWeight: '700', fontSize: 15 },
+  retryBtnText:   { color: fg('#fff'), fontWeight: '700', fontSize: 15 },
 
   // ── Header
-  header:         { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#E5E7EB' },
+  header:         { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, backgroundColor: bg('#fff'), borderBottomWidth: 1, borderBottomColor: bd('#E5E7EB') },
   headerBtn:      { padding: 8 },
   headerTitle:    { fontSize: 17, fontWeight: '700', color: COLORS.slate800 },
   headerSubtitle: { fontSize: 11, color: COLORS.slate400, marginTop: 1 },
 
   // ── Confidence bar
-  confBar:        { backgroundColor: '#fff', borderRadius: RADIUS.lg, padding: SPACING.lg, marginBottom: SPACING.md, borderWidth: 1, borderColor: COLORS.border },
+  confBar:        { backgroundColor: bg('#fff'), borderRadius: RADIUS.lg, padding: SPACING.lg, marginBottom: SPACING.md, borderWidth: 1, borderColor: COLORS.border },
   confBarLabel:   { fontSize: FONTS.sm, fontWeight: FONTS.bold, color: COLORS.slate600 },
   confBarPct:     { fontSize: FONTS.sm, fontWeight: FONTS.bold },
   confBarTrack:   { height: 8, backgroundColor: COLORS.slate100, borderRadius: 4, overflow: 'hidden' },
@@ -480,13 +489,13 @@ const sty = StyleSheet.create({
   confBarHint:    { fontSize: FONTS.xs, marginTop: 6 },
 
   // ── Banners
-  globalWarnBanner: { backgroundColor: '#FFFBEB', borderWidth: 1, borderColor: '#FDE68A', padding: 14, borderRadius: RADIUS.lg, marginBottom: SPACING.md, flexDirection: 'row', alignItems: 'flex-start' },
-  globalWarnTitle:  { fontWeight: '700', color: '#92400E', fontSize: FONTS.sm },
-  globalWarnDesc:   { color: '#B45309', fontSize: FONTS.xs, marginTop: 3, lineHeight: 19 },
+  globalWarnBanner: { backgroundColor: bg('#FFFBEB'), borderWidth: 1, borderColor: bd('#FDE68A'), padding: 14, borderRadius: RADIUS.lg, marginBottom: SPACING.md, flexDirection: 'row', alignItems: 'flex-start' },
+  globalWarnTitle:  { fontWeight: '700', color: fg('#92400E'), fontSize: FONTS.sm },
+  globalWarnDesc:   { color: fg('#B45309'), fontSize: FONTS.xs, marginTop: 3, lineHeight: 19 },
 
   // ── Medicine list
   sectionHeading: { fontSize: FONTS.base, fontWeight: FONTS.bold, color: COLORS.slate700, marginBottom: 10 },
-  medCard:        { backgroundColor: '#fff', borderRadius: RADIUS.lg, padding: SPACING.lg, marginBottom: 10, borderWidth: 1, borderColor: COLORS.border },
+  medCard:        { backgroundColor: bg('#fff'), borderRadius: RADIUS.lg, padding: SPACING.lg, marginBottom: 10, borderWidth: 1, borderColor: COLORS.border },
   medIcon:        { width: 42, height: 42, borderRadius: 21, backgroundColor: COLORS.brand50, alignItems: 'center', justifyContent: 'center' },
   medName:        { fontSize: FONTS.base, fontWeight: FONTS.bold, color: COLORS.slate800, textTransform: 'capitalize' },
   medMeta:        { fontSize: FONTS.xs, color: COLORS.slate400, marginTop: 2 },
@@ -497,11 +506,11 @@ const sty = StyleSheet.create({
   confBadge:      { borderRadius: RADIUS.full, paddingHorizontal: 8, paddingVertical: 3 },
   confText:       { fontSize: 10, fontWeight: FONTS.bold },
   removeBtn:      { width: 30, height: 30, borderRadius: 15, backgroundColor: COLORS.red50, alignItems: 'center', justifyContent: 'center' },
-  warnRow:        { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, backgroundColor: COLORS.amber50, borderRadius: RADIUS.sm, padding: 8, borderWidth: 1, borderColor: '#FDE68A' },
+  warnRow:        { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, backgroundColor: COLORS.amber50, borderRadius: RADIUS.sm, padding: 8, borderWidth: 1, borderColor: bd('#FDE68A') },
   warnText:       { fontSize: FONTS.xs, color: COLORS.amber700, flex: 1, lineHeight: 17 },
 
   // ── Empty state
-  emptyState:      { alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: RADIUS.xl, padding: SPACING.xl, borderWidth: 1, borderColor: COLORS.border },
+  emptyState:      { alignItems: 'center', gap: 10, backgroundColor: bg('#fff'), borderRadius: RADIUS.xl, padding: SPACING.xl, borderWidth: 1, borderColor: COLORS.border },
   emptyStateTitle: { fontSize: FONTS.lg, fontWeight: FONTS.bold, color: COLORS.slate700 },
   emptyStateDesc:  { fontSize: FONTS.sm, color: COLORS.slate500, textAlign: 'center', lineHeight: 20 },
   rescanBtn:       { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: COLORS.brand50, borderRadius: RADIUS.full, borderWidth: 1, borderColor: COLORS.brand200 },
@@ -513,15 +522,15 @@ const sty = StyleSheet.create({
 
   // ── Original image overlay
   backToListWrap: { position: 'absolute', bottom: 28, width: '100%', alignItems: 'center' },
-  backToListBtn:  { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(255,255,255,0.92)', paddingHorizontal: 24, paddingVertical: 12, borderRadius: RADIUS.full },
+  backToListBtn:  { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: bg('#FFFFFF'), paddingHorizontal: 24, paddingVertical: 12, borderRadius: RADIUS.full },
   backToListText: { fontWeight: '700', color: COLORS.slate800, fontSize: FONTS.sm },
 
   // ── Footer
-  footer:        { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#E5E7EB', paddingHorizontal: 20, paddingTop: 14, paddingBottom: Platform.OS === 'ios' ? 36 : 24 },
+  footer:        { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: bg('#fff'), borderTopWidth: 1, borderTopColor: bd('#E5E7EB'), paddingHorizontal: 20, paddingTop: 14, paddingBottom: Platform.OS === 'ios' ? 36 : 24 },
   footerMeta:    { flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 10 },
   footerMetaText:{ fontSize: FONTS.xs, color: COLORS.slate500 },
   saveBtn:       { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: COLORS.brand600, borderRadius: 16, paddingVertical: 16 },
-  saveBtnText:   { color: '#fff', fontWeight: '700', fontSize: 16 },
+  saveBtnText:   { color: fg('#fff'), fontWeight: '700', fontSize: 16 },
   discardLink:   { alignItems: 'center', paddingVertical: 10 },
   discardLinkText:{ fontSize: FONTS.xs, color: COLORS.slate400 },
 });

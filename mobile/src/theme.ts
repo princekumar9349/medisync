@@ -6,75 +6,42 @@
  */
 
 import { StyleSheet, Platform } from 'react-native';
+import { scale, isDark, SURFACE } from './palette';
 
 // ─── Color Palette ─────────────────────────────────────────────────────────────
+// The website's palette; see palette.ts for the dark version.
+const brand = scale('brand');
+const emerald = scale('emerald');
+const amber = scale('amber');
+const rose = scale('rose');
+const slate = scale('slate');
+
+const named = (prefix: string, values: Record<number, string>, shades: number[]) =>
+  Object.fromEntries(shades.map((s) => [`${prefix}${s}`, values[s]]));
+
+const ALL = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900];
+
 export const COLORS = {
-  // Teal (Primary Brand)
-  brand50:  '#F0FDFA',
-  brand100: '#CCFBF1',
-  brand200: '#99F6E4',
-  brand300: '#5EEAD4',
-  brand400: '#2DD4BF',
-  brand500: '#14B8A6',
-  brand600: '#0D9488', // Main Theme Color
-  brand700: '#0F766E',
-  brand800: '#115E59',
-  brand900: '#134E4A',
-
-  // Emerald (Success / Adherence)
-  emerald50:  '#ecfdf5',
-  emerald100: '#d1fae5',
-  emerald200: '#a7f3d0',
-  emerald500: '#10b981',
-  emerald600: '#059669',
-  emerald700: '#047857',
-  emerald800: '#065f46',
-
-  // Amber (Warning)
-  amber50:  '#fffbeb',
-  amber100: '#fef3c7',
-  amber200: '#fde68a',
-  amber400: '#fbbf24',
-  amber500: '#f59e0b',
-  amber600: '#d97706',
-  amber700: '#b45309',
-  amber800: '#92400e',
-
-  // Red (Error / Danger)
-  red50:  '#fef2f2',
-  red100: '#fee2e2',
-  red200: '#fecaca',
-  red400: '#f87171',
-  red500: '#ef4444',
-  red600: '#dc2626',
-  red700: '#b91c1c',
-  red800: '#991b1b',
-
-  // Neutral (Gray scale — warm tint)
-  slate50:  '#FAFAFA',
-  slate100: '#F5F5F5',
-  slate200: '#E5E5E5',
-  slate300: '#D4D4D4',
-  slate400: '#A3A3A3',
-  slate500: '#737373',
-  slate600: '#525252',
-  slate700: '#404040',
-  slate800: '#262626',
-  slate900: '#171717',
+  ...named('brand', brand, ALL),
+  ...named('emerald', emerald, ALL),
+  ...named('amber', amber, ALL),
+  ...named('red', rose, ALL),
+  ...named('slate', slate, ALL),
 
   // Utility
-  white:       '#FFFFFF',
+  white:       '#FFFFFF', // text and icons on colored fills; use `surface` for backgrounds
   black:       '#000000',
   transparent: 'transparent',
+  surface:     SURFACE,
 
   // Backgrounds
-  bgLight:   '#F7F9FC',
-  bgDoctor:  '#FAFAFA',
+  bgLight:   isDark ? '#121621' : '#f7f8fc',
+  bgDoctor:  isDark ? '#121621' : '#f7f8fc',
 
   // Borders
-  border:      '#E5E7EB',
-  borderLight: '#F3F4F6',
-};
+  border:      isDark ? '#2c354a' : '#e6e9f0',
+  borderLight: isDark ? '#222a3b' : '#f0f2f8',
+} as Record<string, string>;
 
 
 // ─── Typography ────────────────────────────────────────────────────────────────
@@ -144,24 +111,24 @@ export const ANIMATION = {
 // Use these in components instead of raw COLORS.brand600 etc.
 // This makes intent clear and future re-theming trivial.
 export const SEMANTIC = {
-  success:     '#059669',  // COLORS.emerald600
-  successBg:   '#ecfdf5',  // COLORS.emerald50
-  successBorder:'#a7f3d0', // COLORS.emerald200
-  warning:     '#d97706',  // COLORS.amber600
-  warningBg:   '#fffbeb',  // COLORS.amber50
-  warningBorder:'#fde68a', // COLORS.amber200
-  danger:      '#dc2626',  // COLORS.red600
-  dangerBg:    '#fef2f2',  // COLORS.red50
-  dangerBorder:'#fecaca',  // COLORS.red200
-  info:        '#0D9488',  // COLORS.brand600 (teal)
-  infoBg:      '#F0FDFA',  // COLORS.brand50
-  infoBorder:  '#99F6E4',  // COLORS.brand200
-  surface:     '#FFFFFF',
-  surfaceAlt:  '#F7F9FC',  // COLORS.bgLight
-  textPrimary: '#262626',  // COLORS.slate800
-  textSecondary:'#737373', // COLORS.slate500
-  textMuted:   '#A3A3A3',  // COLORS.slate400
-  border:      '#E5E7EB',
+  success:       COLORS.emerald600,
+  successBg:     COLORS.emerald50,
+  successBorder: COLORS.emerald200,
+  warning:       COLORS.amber600,
+  warningBg:     COLORS.amber50,
+  warningBorder: COLORS.amber200,
+  danger:        COLORS.red600,
+  dangerBg:      COLORS.red50,
+  dangerBorder:  COLORS.red200,
+  info:          COLORS.brand600,
+  infoBg:        COLORS.brand50,
+  infoBorder:    COLORS.brand200,
+  surface:       COLORS.surface,
+  surfaceAlt:    COLORS.bgLight,
+  textPrimary:   COLORS.slate800,
+  textSecondary: COLORS.slate500,
+  textMuted:     COLORS.slate400,
+  border:        COLORS.border,
 };
 
 // ─── Touch Target Sizes ────────────────────────────────────────────────────────
@@ -184,7 +151,7 @@ export const LINE_HEIGHT = {
 export const S = StyleSheet.create({
   // Cards — clean bordered style
   card: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderRadius: RADIUS.lg,
     borderWidth: 1,
     borderColor: COLORS.border,
@@ -192,7 +159,7 @@ export const S = StyleSheet.create({
     marginBottom: SPACING.md,
   },
   cardElevated: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderRadius: RADIUS.lg,
     padding: SPACING.lg,
     marginBottom: SPACING.md,
@@ -201,7 +168,7 @@ export const S = StyleSheet.create({
   cardBordered: {
     borderWidth: 1,
     borderColor: COLORS.border,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderRadius: RADIUS.lg,
     padding: SPACING.lg,
   },
@@ -223,7 +190,7 @@ export const S = StyleSheet.create({
     fontWeight: FONTS.bold,
   },
   btnSecondary: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.brand200,
     borderRadius: RADIUS.full,
@@ -253,12 +220,12 @@ export const S = StyleSheet.create({
   },
   inputFocused: {
     borderColor: COLORS.brand500,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
   },
 
   // Clean Header Bar (replaces blue header)
   headerBar: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     paddingTop: Platform.OS === 'ios' ? 56 : 48,
     paddingBottom: SPACING.lg,
     paddingHorizontal: SPACING.xl,

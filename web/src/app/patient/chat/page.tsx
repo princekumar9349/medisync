@@ -19,10 +19,12 @@ import {
   apiChat,
   apiChatAudio,
   apiGetDoctorMessages,
+  apiGetMyDoctors,
   apiGetPrescriptions,
   apiSendDoctorMessage,
 } from '@/lib/api';
 import { parseAIResponse } from '@/lib/parseAIResponse';
+import { chatTime } from '@/lib/chatTime';
 import { useLiveThread } from '@/context/RealtimeContext';
 import { useToast } from '@/context/ToastContext';
 import type { ChatMessage, PrescriptionMedicine } from '@/types';
@@ -92,6 +94,7 @@ function ChatPageInner() {
   const [docError, setDocError] = useState<string | null>(null);
   const [docInput, setDocInput] = useState(prefill);
   const [docSending, setDocSending] = useState(false);
+  const [hasDoctor, setHasDoctor] = useState(true);
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<BlobPart[]>([]);
@@ -125,11 +128,16 @@ function ChatPageInner() {
     }
   }, []);
 
+  // Loading the thread marks it as read, so only do it while the doctor tab is open
   useEffect(() => {
+    if (tab !== 'doctor') return undefined;
     void Promise.resolve().then(() => fetchDoctorMsgs());
+    apiGetMyDoctors()
+      .then((res) => setHasDoctor(res.doctors.length > 0))
+      .catch(() => {});
     const timer = setInterval(() => void fetchDoctorMsgs(), 60000);
     return () => clearInterval(timer);
-  }, [fetchDoctorMsgs]);
+  }, [tab, fetchDoctorMsgs]);
 
   useLiveThread(tab === 'doctor' ? 'me' : null, fetchDoctorMsgs);
 
@@ -275,7 +283,7 @@ function ChatPageInner() {
                 onClick={() => setTab('doctor')}
                 className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${
                   tab === 'doctor'
-                    ? 'bg-sky-700 text-white shadow-xs'
+                    ? 'bg-sky-600 text-white shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -285,7 +293,7 @@ function ChatPageInner() {
             </div>
 
             {tab === 'ai' ? (
-              <div className="flex items-center gap-1.5 rounded-2xl bg-white/75 p-1">
+              <div className="flex items-center gap-1.5 rounded-2xl bg-card/75 p-1">
                 {(['en', 'hi'] as const).map((l) => (
                   <button
                     key={l}
@@ -331,7 +339,7 @@ function ChatPageInner() {
                             <button
                               type="button"
                               onClick={() => speakText(m.text)}
-                              className="inline-flex items-center gap-1 rounded-full bg-white/80 px-2.5 py-0.5 text-xs font-semibold text-slate-600 hover:text-teal-700"
+                              className="inline-flex items-center gap-1 rounded-full bg-card/80 px-2.5 py-0.5 text-xs font-semibold text-slate-600 hover:text-teal-700"
                             >
                               <Volume2 className="h-3 w-3" />
                               Listen
@@ -383,7 +391,7 @@ function ChatPageInner() {
                 </div>
               ) : docMsgs.length === 0 ? (
                 <p className="py-10 text-center text-sm text-slate-500">
-                  No messages with your doctor yet. Link a doctor in Prescriptions or send your first message below.
+                  No messages with your doctor yet. Send your first message below.
                 </p>
               ) : (
                 docMsgs.map((m, idx) => {
@@ -411,7 +419,7 @@ function ChatPageInner() {
                           isAlert
                             ? 'border border-rose-200 bg-rose-50/95 text-rose-900'
                             : isUser
-                              ? 'rounded-tr-sm bg-sky-700 text-white'
+                              ? 'rounded-tr-sm bg-sky-600 text-white'
                               : 'glass-surface-subtle rounded-tl-sm text-slate-800'
                         }`}
                       >
@@ -421,19 +429,19 @@ function ChatPageInner() {
                             <span>Medical Alert</span>
                           </div>
                         )}
-                        <p className="whitespace-pre-line">{m.message}</p>
+                        <p className="whitespace-pre-line break-words">{m.message}</p>
                         <div className="mt-1.5 flex items-center justify-between gap-3">
                           <span
                             className={`text-xs ${
                               isUser ? 'text-sky-100' : 'text-slate-400'
                             }`}
                           >
-                            {m.timestamp ? new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+                            {chatTime(m.timestamp)}
                           </span>
                           {m.prescription_id && (
                             <Link
                               href={`/patient/prescriptions/${encodeURIComponent(m.prescription_id)}`}
-                              className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-semibold text-teal-800"
+                              className="inline-flex items-center gap-1 rounded-full bg-card/90 px-2.5 py-0.5 text-xs font-semibold text-teal-800"
                             >
                               <FileText className="h-3 w-3" />
                               View Rx
@@ -455,7 +463,7 @@ function ChatPageInner() {
                   e.preventDefault();
                   sendAI(aiInput);
                 }}
-                className="flex items-center gap-2 border-t border-slate-200/70 bg-white/75 p-3.5"
+                className="flex items-center gap-2 border-t border-slate-200/70 bg-card/75 p-3.5"
               >
                 <button
                   type="button"
@@ -474,16 +482,25 @@ function ChatPageInner() {
                   value={aiInput}
                   onChange={(e) => setAiInput(e.target.value)}
                   placeholder={aiLang === 'hi' ? 'अपनी दवाई के बारे में पूछें…' : 'Ask about your medicines, timings, or precautions…'}
-                  className="h-11 flex-1 rounded-2xl border border-slate-200/80 bg-white px-4 text-sm text-slate-800 focus:border-teal-500 focus:outline-none"
+                  className="h-11 flex-1 rounded-2xl border border-slate-200/80 bg-card px-4 text-sm text-slate-800 focus:border-teal-500 focus:outline-none"
                 />
                 <Button type="submit" disabled={!aiInput.trim() || aiBusy} icon={<Send className="h-4 w-4" />}>
                   Send
                 </Button>
               </form>
             ) : (
+              <>
+              {!hasDoctor && (
+                <p className="border-t border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
+                  You have no connected doctor yet, so nobody will receive a message.{' '}
+                  <Link href="/patient/doctor" className="font-semibold underline">
+                    Connect your doctor
+                  </Link>
+                </p>
+              )}
               <form
                 onSubmit={sendDoctor}
-                className="flex items-center gap-2 border-t border-slate-200/70 bg-white/75 p-3.5"
+                className="flex items-center gap-2 border-t border-slate-200/70 bg-card/75 p-3.5"
               >
                 <input
                   type="text"
@@ -491,18 +508,19 @@ function ChatPageInner() {
                   onChange={(e) => setDocInput(e.target.value)}
                   placeholder="Write a message to your doctor…"
                   maxLength={2000}
-                  className="h-11 flex-1 rounded-2xl border border-slate-200/80 bg-white px-4 text-sm text-slate-800 focus:border-sky-600 focus:outline-none"
+                  className="h-11 flex-1 rounded-2xl border border-slate-200/80 bg-card px-4 text-sm text-slate-800 focus:border-sky-600 focus:outline-none"
                 />
                 <Button
                   type="submit"
                   variant="blue"
                   loading={docSending}
-                  disabled={!docInput.trim()}
+                  disabled={!docInput.trim() || !hasDoctor}
                   icon={<Send className="h-4 w-4" />}
                 >
                   Send
                 </Button>
               </form>
+              </>
             )}
           </GlassCard>
         </div>

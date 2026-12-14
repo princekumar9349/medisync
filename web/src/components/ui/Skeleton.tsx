@@ -3,7 +3,7 @@ import React from 'react';
 export function ShimmerBlock({ className = '' }: { className?: string }) {
   return (
     <div
-      className={`rounded-xl bg-[#F0F2F8] ${className}`}
+      className={`rounded-xl bg-slate-100 ${className}`}
     />
   );
 }

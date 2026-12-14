@@ -8,17 +8,17 @@ export type ButtonSize = 'sm' | 'md' | 'lg';
 
 const VARIANT_MAP: Record<ButtonVariant, string> = {
   primary:
-    'bg-[#7889B9] text-white hover:bg-[#6475A6] shadow-xs border border-[#6C7EAE]',
+    'bg-teal-500 text-white hover:bg-teal-600 shadow-xs border border-teal-600',
   secondary:
-    'bg-[#FCFDFF] text-[#293248] hover:bg-[#F0F2F8] border border-[#E6E9F0] shadow-2xs',
+    'bg-card text-slate-800 hover:bg-slate-100 border border-slate-200 shadow-2xs',
   lavender:
-    'bg-[#EAE7F8] text-[#3D3666] hover:bg-[#DFDAF3] border border-[#D4CEE9]',
+    'bg-violet-100 text-violet-800 hover:bg-violet-200 border border-violet-200',
   blue:
-    'bg-[#7889B9] text-white hover:bg-[#6475A6] shadow-xs border border-[#6C7EAE]',
+    'bg-teal-500 text-white hover:bg-teal-600 shadow-xs border border-teal-600',
   danger:
-    'bg-[#A84D58] text-white hover:bg-[#913F49] shadow-xs border border-[#9C444F]',
+    'bg-rose-600 text-white hover:bg-rose-600 shadow-xs border border-rose-600',
   ghost:
-    'bg-transparent text-[#5A6477] hover:bg-[#F0F2F8] hover:text-[#293248] border border-transparent',
+    'bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-800 border border-transparent',
 };
 
 const SIZE_MAP: Record<ButtonSize, string> = {
@@ -49,7 +49,7 @@ export function Button({
     <button
       type={type}
       disabled={disabled || loading}
-      className={`inline-flex items-center justify-center gap-2 font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7889B9]/60 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-55 ${VARIANT_MAP[variant]} ${SIZE_MAP[size]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/60 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-55 ${VARIANT_MAP[variant]} ${SIZE_MAP[size]} ${className}`}
       {...props}
     >
       {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : icon}

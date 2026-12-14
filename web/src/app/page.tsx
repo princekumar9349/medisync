@@ -24,8 +24,8 @@ export default function HomePage() {
       <div className="glass-surface-strong flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl p-2">
         <img src="/logo.png" alt="MediSync" className="h-full w-full rounded-xl object-cover" />
       </div>
-      <div className="flex items-center gap-2 text-sm font-medium text-[#727B8D]">
-        <Loader2 className="h-4 w-4 animate-spin text-[#7889B9]" />
+      <div className="flex items-center gap-2 text-sm font-medium text-slate-500">
+        <Loader2 className="h-4 w-4 animate-spin text-teal-500" />
         <span>Loading MediSync…</span>
       </div>
     </div>

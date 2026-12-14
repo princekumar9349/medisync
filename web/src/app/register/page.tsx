@@ -16,9 +16,10 @@ import {
   User,
 } from 'lucide-react';
 import { apiGetDoctorProfile, apiGetMe, apiLogin, apiRegister } from '@/lib/api';
+import { ThemeSwitch } from '@/components/ui/ThemeSwitch';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
-import type { UserProfile } from '@/types';
+import type { UserProfile, UserRole } from '@/types';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -81,8 +82,9 @@ export default function RegisterPage() {
 
       await apiLogin(email.trim().toLowerCase(), password);
       const profile = await apiGetMe();
-      let merged: UserProfile = { ...profile, role };
-      if (role === 'doctor') {
+      const accountRole: UserRole = profile.role === 'doctor' ? 'doctor' : 'patient';
+      let merged: UserProfile = { ...profile, role: accountRole };
+      if (accountRole === 'doctor') {
         try {
           const docProfile = await apiGetDoctorProfile();
           merged = { ...merged, ...docProfile, role: 'doctor' };
@@ -95,7 +97,7 @@ export default function RegisterPage() {
         patientId: reg.user?.patient_id || profile.patient_id || '',
         phone: phone.trim(),
         profile: merged,
-        role,
+        role: accountRole,
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Registration failed.');
@@ -122,24 +124,25 @@ export default function RegisterPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center px-4 py-10">
+      <ThemeSwitch className="fixed right-4 top-4 z-30" />
       <div className="w-full max-w-lg">
         <div className="mb-6 flex items-center justify-center gap-3">
           <img src="/logo.png" alt="MediSync" className="h-11 w-11 rounded-xl object-cover shadow-xs" />
           <div>
-            <h1 className="text-xl font-semibold tracking-tight text-[#293248]">MEDISYNC</h1>
-            <p className="text-xs text-[#727B8D]">Create your healthcare account</p>
+            <h1 className="text-xl font-semibold tracking-tight text-slate-800">MEDISYNC</h1>
+            <p className="text-xs text-slate-500">Create your healthcare account</p>
           </div>
         </div>
 
         <GlassCard variant="strong" padding="lg">
           {createdInfo ? (
             <div className="space-y-5 text-center">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#E7F1EA] text-[#2F513D]">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-800">
                 <CheckCircle2 className="h-8 w-8" />
               </div>
               <div>
-                <h2 className="text-2xl font-bold text-[#293248]">Account Created!</h2>
-                <p className="mt-1 text-sm text-[#727B8D]">
+                <h2 className="text-2xl font-bold text-slate-800">Account Created!</h2>
+                <p className="mt-1 text-sm text-slate-500">
                   Save your unique MediSync ID to connect with your care network.
                 </p>
               </div>
@@ -147,10 +150,10 @@ export default function RegisterPage() {
               {createdInfo.patientId && (
                 <div className="glass-surface-subtle flex items-center justify-between rounded-2xl px-4 py-3">
                   <div className="text-left">
-                    <p className="text-xs font-medium text-[#727B8D]">
+                    <p className="text-xs font-medium text-slate-500">
                       Your {createdInfo.role === 'doctor' ? 'Doctor' : 'Patient'} ID
                     </p>
-                    <p className="font-mono text-lg font-bold text-[#506091]">
+                    <p className="font-mono text-lg font-bold text-teal-700">
                       {createdInfo.patientId}
                     </p>
                   </div>
@@ -183,14 +186,14 @@ export default function RegisterPage() {
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#F0F2F8] p-1.5">
+              <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1.5">
                 <button
                   type="button"
                   onClick={() => setRole('patient')}
                   className={`flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-semibold transition ${
                     role === 'patient'
-                      ? 'bg-[#7889B9] text-white shadow-xs'
-                      : 'text-[#525B6E] hover:text-[#293248]'
+                      ? 'bg-teal-500 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-800'
                   }`}
                 >
                   <User className="h-4 w-4" />
@@ -201,8 +204,8 @@ export default function RegisterPage() {
                   onClick={() => setRole('doctor')}
                   className={`flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-semibold transition ${
                     role === 'doctor'
-                      ? 'bg-[#7889B9] text-white shadow-xs'
-                      : 'text-[#525B6E] hover:text-[#293248]'
+                      ? 'bg-teal-500 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-800'
                   }`}
                 >
                   <Stethoscope className="h-4 w-4" />
@@ -210,7 +213,7 @@ export default function RegisterPage() {
                 </button>
               </div>
 
-              <p className="mt-3 text-center text-xs font-medium text-[#727B8D]">
+              <p className="mt-3 text-center text-xs font-medium text-slate-500">
                 {role === 'doctor'
                   ? 'Prescribe digitally, monitor adherence, and respond to patient alerts.'
                   : 'Track your doses, scan prescriptions, and connect with your doctor.'}
@@ -219,7 +222,7 @@ export default function RegisterPage() {
               {error && (
                 <div
                   role="alert"
-                  className="mt-4 rounded-xl border border-[#E2C2C6] bg-[#F8EAEC] px-4 py-3 text-xs font-medium text-[#8A3B46]"
+                  className="mt-4 rounded-xl border border-rose-200 bg-rose-100 px-4 py-3 text-xs font-medium text-rose-700"
                 >
                   {error}
                 </div>
@@ -253,7 +256,7 @@ export default function RegisterPage() {
                       <button
                         type="button"
                         onClick={() => setShowPw((s) => !s)}
-                        className="p-1 text-[#727B8D] hover:text-[#293248]"
+                        className="p-1 text-slate-500 hover:text-slate-800"
                       >
                         {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
@@ -267,11 +270,11 @@ export default function RegisterPage() {
                         className={`h-1.5 rounded-full transition ${
                           strengthCount >= seg
                             ? strengthCount <= 2
-                              ? 'bg-[#C7A77B]'
+                              ? 'bg-amber-400'
                               : strengthCount === 3
-                                ? 'bg-[#7889B9]'
-                                : 'bg-[#5B8C6E]'
-                            : 'bg-[#E6E9F0]'
+                                ? 'bg-teal-500'
+                                : 'bg-emerald-600'
+                            : 'bg-slate-200'
                         }`}
                       />
                     ))}
@@ -281,7 +284,7 @@ export default function RegisterPage() {
                       <div
                         key={c.label}
                         className={`flex items-center gap-1.5 text-xs font-medium ${
-                          c.pass ? 'text-[#2F513D]' : 'text-[#727B8D]'
+                          c.pass ? 'text-emerald-800' : 'text-slate-500'
                         }`}
                       >
                         <Check className={`h-3 w-3 ${c.pass ? 'opacity-100' : 'opacity-30'}`} />
@@ -322,9 +325,9 @@ export default function RegisterPage() {
                 </Button>
               </form>
 
-              <div className="mt-5 border-t border-[#E6E9F0] pt-4 text-center text-sm text-[#525B6E]">
+              <div className="mt-5 border-t border-slate-200 pt-4 text-center text-sm text-slate-600">
                 Already have an account?{' '}
-                <Link href="/login" className="font-semibold text-[#506091] hover:underline">
+                <Link href="/login" className="font-semibold text-teal-700 hover:underline">
                   Sign In
                 </Link>
               </div>

@@ -24,6 +24,7 @@ import {
   DISMISSED_EMERGENCY_KEY,
   apiGetEmergencyStatus,
   apiGetInsights,
+  apiGetMyDoctors,
   apiGetPrescriptions,
   apiGetWeeklyAdherence,
   apiPatientDeleteMedicine,
@@ -57,6 +58,7 @@ export default function PatientDashboardPage() {
   const [emergency, setEmergency] = useState<EmergencyRecord | null>(null);
   const [expandedRx, setExpandedRx] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
+  const [hasDoctor, setHasDoctor] = useState(true);
   const [sosBusy, setSosBusy] = useState(false);
 
   const fetchDashboard = useCallback(async () => {
@@ -96,6 +98,12 @@ export default function PatientDashboardPage() {
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  useEffect(() => {
+    apiGetMyDoctors()
+      .then((res) => setHasDoctor(res.doctors.length > 0))
+      .catch(() => {});
   }, []);
 
   const load = useCallback(async () => {
@@ -274,6 +282,20 @@ export default function PatientDashboardPage() {
             {/* Milestone Celebration */}
             <CelebrationBanner streak={streak} />
 
+            {!hasDoctor && (
+              <GlassCard variant="blue" className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-bold text-slate-800">Connect your doctor</p>
+                  <p className="text-xs text-slate-600">
+                    Add your Doctor ID so your doctor can follow your medicines and chat with you.
+                  </p>
+                </div>
+                <Link href="/patient/doctor">
+                  <Button variant="blue" size="sm">Add doctor</Button>
+                </Link>
+              </GlassCard>
+            )}
+
             {/* Top Grid: Adherence Overview + Quick Actions */}
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
               <GlassCard variant="mint" className="lg:col-span-7">
@@ -334,7 +356,7 @@ export default function PatientDashboardPage() {
                 <div className="mt-4 grid grid-cols-2 gap-3">
                   <Link
                     href="/patient/pillbox"
-                    className="glass-surface-subtle flex flex-col gap-2 rounded-2xl p-3.5 transition hover:bg-white/90"
+                    className="glass-surface-subtle flex flex-col gap-2 rounded-2xl p-3.5 transition hover:bg-card/90"
                   >
                     <Pill className="h-5 w-5 text-teal-600" />
                     <span className="text-sm font-bold text-slate-800">Today&apos;s Pillbox</span>
@@ -342,7 +364,7 @@ export default function PatientDashboardPage() {
                   </Link>
                   <Link
                     href="/patient/scan"
-                    className="glass-surface-subtle flex flex-col gap-2 rounded-2xl p-3.5 transition hover:bg-white/90"
+                    className="glass-surface-subtle flex flex-col gap-2 rounded-2xl p-3.5 transition hover:bg-card/90"
                   >
                     <Camera className="h-5 w-5 text-violet-600" />
                     <span className="text-sm font-bold text-slate-800">Scan Rx</span>
@@ -350,7 +372,7 @@ export default function PatientDashboardPage() {
                   </Link>
                   <Link
                     href="/patient/symptoms"
-                    className="glass-surface-subtle flex flex-col gap-2 rounded-2xl p-3.5 transition hover:bg-white/90"
+                    className="glass-surface-subtle flex flex-col gap-2 rounded-2xl p-3.5 transition hover:bg-card/90"
                   >
                     <Thermometer className="h-5 w-5 text-amber-600" />
                     <span className="text-sm font-bold text-slate-800">Report Symptom</span>

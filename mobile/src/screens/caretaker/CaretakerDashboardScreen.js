@@ -7,8 +7,15 @@
 import RxEntry from '../../components/RxEntry';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  StatusBar, RefreshControl, Dimensions, Animated, AppState
+  View,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  StatusBar,
+  RefreshControl,
+  Dimensions,
+  Animated,
+  AppState,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,21 +24,23 @@ import { CommonActions, useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../context/AuthContext';
 import { apiGetPillboxSlots, apiGetPatientEmergencyStatus } from '../../services/api';
 import { COLORS } from '../../theme';
+import { bd, bg, fg, solid } from '../../palette';
+import { Text } from '../../components/Text';
 
 const { width: SW } = Dimensions.get('window');
 
-const AMBER       = '#D97706';
-const AMBER_DARK  = '#B45309';
-const AMBER_LIGHT = '#FEF3C7';
-const AMBER_BG    = '#FFFBEB';
+const AMBER       = solid('#D97706');
+const AMBER_DARK  = solid('#B45309');
+const AMBER_LIGHT = bg('#FEF3C7');
+const AMBER_BG    = bg('#FFFBEB');
 
 const STATUS_CFG = {
-  taken:    { bg: '#D1FAE5', color: '#065F46', border: '#6EE7B7', icon: 'checkmark-circle',    label: 'TAKEN'    },
-  missed:   { bg: '#FEE2E2', color: '#991B1B', border: '#FCA5A5', icon: 'close-circle',         label: 'MISSED'   },
-  late:     { bg: '#FEF3C7', color: '#92400E', border: '#FCD34D', icon: 'time',                 label: 'LATE'     },
-  active:   { bg: '#DBEAFE', color: '#1E40AF', border: '#93C5FD', icon: 'medical',              label: 'DUE NOW'  },
-  upcoming: { bg: '#F0F9FF', color: '#0369A1', border: '#BAE6FD', icon: 'time-outline',         label: 'UPCOMING' },
-  skipped:  { bg: '#F3F4F6', color: '#6B7280', border: '#D1D5DB', icon: 'remove-circle-outline',label: 'SKIPPED'  },
+  taken:    { bg: bg('#D1FAE5'), color: fg('#065F46'), border: bd('#6EE7B7'), icon: 'checkmark-circle',    label: 'TAKEN'    },
+  missed:   { bg: bg('#FEE2E2'), color: fg('#991B1B'), border: bd('#FCA5A5'), icon: 'close-circle',         label: 'MISSED'   },
+  late:     { bg: bg('#FEF3C7'), color: fg('#92400E'), border: bd('#FCD34D'), icon: 'time',                 label: 'LATE'     },
+  active:   { bg: bg('#DBEAFE'), color: fg('#1E40AF'), border: bd('#93C5FD'), icon: 'medical',              label: 'DUE NOW'  },
+  upcoming: { bg: bg('#F0F9FF'), color: fg('#0369A1'), border: bd('#BAE6FD'), icon: 'time-outline',         label: 'UPCOMING' },
+  skipped:  { bg: bg('#F3F4F6'), color: fg('#6B7280'), border: bd('#D1D5DB'), icon: 'remove-circle-outline',label: 'SKIPPED'  },
 };
 
 // ─── Medicine Card ─────────────────────────────────────────────────────────────
@@ -41,7 +50,7 @@ function MedCard({ med }) {
   return (
     <View style={[mc.card, { borderColor: cfg.border, backgroundColor: cfg.bg + 'CC' }]}>
       <View style={[mc.statusPill, { backgroundColor: cfg.color }]}>
-        <Ionicons name={cfg.icon} size={11} color="#fff" />
+        <Ionicons name={cfg.icon} size={11} color={fg('#fff')} />
         <Text style={mc.statusText}>{cfg.label}</Text>
       </View>
       <Text style={mc.medName} numberOfLines={1}>{med.name}</Text>
@@ -59,9 +68,9 @@ function MedCard({ med }) {
 // ─── Adherence Ring (SVG-free progress bar approach) ─────────────────────────
 function AdherenceBar({ score }) {
   const pct   = Math.max(0, Math.min(100, score || 0));
-  const color = pct >= 80 ? '#059669' : pct >= 50 ? AMBER : '#DC2626';
+  const color = pct >= 80 ? fg('#059669') : pct >= 50 ? AMBER : solid('#DC2626');
   const risk  = pct >= 80 ? 'Stable' : pct >= 50 ? 'Needs Attention' : 'High Risk';
-  const riskBg= pct >= 80 ? '#D1FAE5' : pct >= 50 ? AMBER_LIGHT : '#FEE2E2';
+  const riskBg= pct >= 80 ? bg('#D1FAE5') : pct >= 50 ? AMBER_LIGHT : bg('#FEE2E2');
   return (
     <View style={ab.wrap}>
       <View style={ab.topRow}>
@@ -226,8 +235,8 @@ export default function CaretakerDashboardScreen() {
       <StatusBar barStyle="light-content" backgroundColor={AMBER_DARK} />
 
       {/* ── Caregiver View Active Banner ── */}
-      <View style={{ backgroundColor: '#B45309', paddingVertical: 4, alignItems: 'center' }}>
-        <Text style={{ color: '#FEF3C7', fontSize: 11, fontWeight: '800', letterSpacing: 1 }}>CAREGIVER VIEW ACTIVE</Text>
+      <View style={{ backgroundColor: bg('#B45309'), paddingVertical: 4, alignItems: 'center' }}>
+        <Text style={{ color: fg('#FEF3C7'), fontSize: 11, fontWeight: '800', letterSpacing: 1 }}>CAREGIVER VIEW ACTIVE</Text>
       </View>
 
       {/* ── Header ── */}
@@ -251,7 +260,7 @@ export default function CaretakerDashboardScreen() {
               <Text style={s.modePillText}>Read Only</Text>
             </View>
             <TouchableOpacity onPress={handleLogout} style={s.exitBtn} activeOpacity={0.8}>
-              <Ionicons name="log-out-outline" size={18} color="#fff" />
+              <Ionicons name="log-out-outline" size={18} color={fg('#fff')} />
             </TouchableOpacity>
           </View>
         </View>
@@ -273,7 +282,7 @@ export default function CaretakerDashboardScreen() {
         {hasSOS && (
           <View style={s.sosBanner}>
             <View style={s.sosPulse} />
-            <Ionicons name="warning" size={22} color="#fff" />
+            <Ionicons name="warning" size={22} color={fg('#fff')} />
             <View style={{ flex: 1 }}>
               <Text style={s.sosTitle}>⚠ EMERGENCY SOS ACTIVE</Text>
               <Text style={s.sosSub}>Patient has triggered SOS — contact them immediately.</Text>
@@ -285,8 +294,8 @@ export default function CaretakerDashboardScreen() {
         <View style={s.card}>
           <AdherenceBar score={score} />
           <View style={s.statRow}>
-            <StatChip icon="checkmark-circle" value={taken.length}   label="Taken"    color="#059669" bg="#F0FDF4" />
-            <StatChip icon="close-circle"     value={missed.length}  label="Missed"   color="#DC2626" bg="#FFF1F2" />
+            <StatChip icon="checkmark-circle" value={taken.length}   label="Taken"    color={fg('#059669')} bg={bg('#F0FDF4')} />
+            <StatChip icon="close-circle"     value={missed.length}  label="Missed"   color={fg('#DC2626')} bg={bg('#FFF1F2')} />
             <StatChip icon="time-outline"     value={upcoming.length}label="Upcoming" color={AMBER}   bg={AMBER_LIGHT} />
             <StatChip icon="list"             value={allMeds.length} label="Total"    color={COLORS.slate600} bg={COLORS.slate100} />
           </View>
@@ -295,7 +304,7 @@ export default function CaretakerDashboardScreen() {
         {/* ── Missed Dose Alert ── */}
         {missed.length > 0 && (
           <View style={s.missedBanner}>
-            <Ionicons name="alert-circle" size={18} color="#DC2626" />
+            <Ionicons name="alert-circle" size={18} color={fg('#DC2626')} />
             <Text style={s.missedBannerText}>
               {missed.length} dose{missed.length > 1 ? 's' : ''} missed today — please check on patient
             </Text>
@@ -327,12 +336,12 @@ export default function CaretakerDashboardScreen() {
         )}
 
         {/* ── Info Footer ── */}
-        <View style={[s.card, { backgroundColor: AMBER_LIGHT, borderColor: '#FCD34D', marginTop: 4 }]}>
+        <View style={[s.card, { backgroundColor: AMBER_LIGHT, borderColor: bd('#FCD34D'), marginTop: 4 }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 }}>
             <Ionicons name="heart" size={16} color={AMBER_DARK} />
             <Text style={{ fontSize: 13, fontWeight: '800', color: AMBER_DARK }}>Caretaker Monitoring Mode</Text>
           </View>
-          <Text style={{ fontSize: 12, color: '#92400E', lineHeight: 18 }}>
+          <Text style={{ fontSize: 12, color: fg('#92400E'), lineHeight: 18 }}>
             You have read-only visibility into {patientName}'s medication schedule. For emergencies, contact the patient directly or call emergency services.
           </Text>
         </View>
@@ -353,7 +362,7 @@ const s = StyleSheet.create({
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   avatar:      { width: 42, height: 42, borderRadius: 21, backgroundColor: AMBER_LIGHT, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: AMBER_LIGHT },
   avatarText:  { fontSize: 18, fontWeight: '900', color: AMBER_DARK },
-  headerName:  { fontSize: 16, fontWeight: '800', color: '#fff' },
+  headerName:  { fontSize: 16, fontWeight: '800', color: fg('#fff') },
   headerSub:   { fontSize: 11, color: 'rgba(255,255,255,0.7)', marginTop: 1 },
   modePill:    { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5 },
   modePillText:{ fontSize: 11, fontWeight: '700', color: AMBER_LIGHT },
@@ -362,15 +371,15 @@ const s = StyleSheet.create({
   nextStrip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingBottom: 10, paddingTop: 2 },
   nextText:  { fontSize: 12, color: 'rgba(255,255,255,0.85)', fontWeight: '600', flex: 1 },
 
-  sosBanner:  { flexDirection: 'row', alignItems: 'center', backgroundColor: '#DC2626', borderRadius: 16, padding: 14, marginBottom: 14, gap: 12, overflow: 'hidden' },
-  sosPulse:   { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#B91C1C', opacity: 0.4 },
-  sosTitle:   { color: '#fff', fontSize: 14, fontWeight: '900' },
+  sosBanner:  { flexDirection: 'row', alignItems: 'center', backgroundColor: bg('#DC2626'), borderRadius: 16, padding: 14, marginBottom: 14, gap: 12, overflow: 'hidden' },
+  sosPulse:   { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: bg('#B91C1C'), opacity: 0.4 },
+  sosTitle:   { color: fg('#fff'), fontSize: 14, fontWeight: '900' },
   sosSub:     { color: 'rgba(255,255,255,0.9)', fontSize: 12, marginTop: 2 },
 
-  missedBanner:     { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FEE2E2', borderRadius: 12, padding: 12, marginBottom: 14, borderWidth: 1, borderColor: '#FCA5A5' },
-  missedBannerText: { flex: 1, fontSize: 13, color: '#991B1B', fontWeight: '600' },
+  missedBanner:     { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: bg('#FEE2E2'), borderRadius: 12, padding: 12, marginBottom: 14, borderWidth: 1, borderColor: bd('#FCA5A5') },
+  missedBannerText: { flex: 1, fontSize: 13, color: fg('#991B1B'), fontWeight: '600' },
 
-  card: { backgroundColor: '#fff', borderRadius: 20, padding: 16, marginBottom: 14, borderWidth: 1, borderColor: COLORS.border, elevation: 3, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 8 },
+  card: { backgroundColor: bg('#fff'), borderRadius: 20, padding: 16, marginBottom: 14, borderWidth: 1, borderColor: COLORS.border, elevation: 3, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 8 },
   statRow: { flexDirection: 'row', gap: 8, marginTop: 14 },
 
   sectionTitle: { fontSize: 14, fontWeight: '800', color: COLORS.slate700, marginBottom: 10, letterSpacing: 0.3 },
@@ -381,13 +390,13 @@ const s = StyleSheet.create({
 const mc = StyleSheet.create({
   card:       { width: (SW - 48) / 2, borderRadius: 16, padding: 12, borderWidth: 1.5 },
   statusPill: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 20, paddingHorizontal: 8, paddingVertical: 3, alignSelf: 'flex-start', marginBottom: 8 },
-  statusText: { fontSize: 9, fontWeight: '800', color: '#fff' },
+  statusText: { fontSize: 9, fontWeight: '800', color: fg('#fff') },
   medName:    { fontSize: 14, fontWeight: '800', color: COLORS.slate800, marginBottom: 2 },
   medDose:    { fontSize: 12, color: COLORS.slate500, marginBottom: 8 },
   footer:     { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 4 },
   slotTag:    { fontSize: 10, color: COLORS.slate500, fontWeight: '600' },
-  critBadge:  { backgroundColor: '#FEE2E2', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
-  critText:   { fontSize: 9, fontWeight: '900', color: '#991B1B' },
+  critBadge:  { backgroundColor: bg('#FEE2E2'), borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
+  critText:   { fontSize: 9, fontWeight: '900', color: fg('#991B1B') },
 });
 
 // Adherence bar styles
@@ -414,7 +423,7 @@ const sc = StyleSheet.create({
 const tb = StyleSheet.create({
   bar:           { flexDirection: 'row', backgroundColor: COLORS.slate100, borderRadius: 14, padding: 4, marginBottom: 14, gap: 4 },
   tab:           { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 8, borderRadius: 10, gap: 6 },
-  tabActive:     { backgroundColor: '#fff', elevation: 2, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.08, shadowRadius: 4 },
+  tabActive:     { backgroundColor: bg('#fff'), elevation: 2, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.08, shadowRadius: 4 },
   tabText:       { fontSize: 12, fontWeight: '700', color: COLORS.slate400 },
   tabTextActive: { color: AMBER_DARK },
   badge:         { backgroundColor: COLORS.slate200, borderRadius: 10, paddingHorizontal: 6, paddingVertical: 2, minWidth: 20, alignItems: 'center' },
@@ -426,7 +435,7 @@ const tb = StyleSheet.create({
 // Empty state styles
 const es = StyleSheet.create({
   wrap:    { alignItems: 'center', paddingVertical: 28, gap: 12 },
-  iconRing:{ width: 64, height: 64, borderRadius: 32, backgroundColor: AMBER_LIGHT, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FCD34D' },
+  iconRing:{ width: 64, height: 64, borderRadius: 32, backgroundColor: AMBER_LIGHT, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: bd('#FCD34D') },
   title:   { fontSize: 16, fontWeight: '800', color: COLORS.slate700 },
   sub:     { fontSize: 13, color: COLORS.slate400, textAlign: 'center', maxWidth: 240, lineHeight: 19 },
 });

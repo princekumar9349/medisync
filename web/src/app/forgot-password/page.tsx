@@ -97,7 +97,7 @@ export default function ForgotPasswordPage() {
             <button
               type="button"
               onClick={() => (step > 1 ? setStep((s) => (s - 1) as 1 | 2) : router.back())}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#525B6E] hover:text-[#293248]"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-800"
             >
               <ArrowLeft className="h-4 w-4" />
               Back
@@ -107,7 +107,7 @@ export default function ForgotPasswordPage() {
                 <span
                   key={dot}
                   className={`h-2 rounded-full transition-all ${
-                    step === dot ? 'w-6 bg-[#7889B9]' : step > dot ? 'w-2 bg-[#5B8C6E]' : 'w-2 bg-[#E6E9F0]'
+                    step === dot ? 'w-6 bg-teal-500' : step > dot ? 'w-2 bg-emerald-600' : 'w-2 bg-slate-200'
                   }`}
                 />
               ))}
@@ -115,7 +115,7 @@ export default function ForgotPasswordPage() {
           </div>
 
           <div className="mb-5 text-center">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#EAE7F8] text-[#453D70]">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-violet-100 text-violet-800">
               {step === 1 ? (
                 <Mail className="h-6 w-6" />
               ) : step === 2 ? (
@@ -124,14 +124,14 @@ export default function ForgotPasswordPage() {
                 <Lock className="h-6 w-6" />
               )}
             </div>
-            <h1 className="text-xl font-bold text-[#293248]">
+            <h1 className="text-xl font-bold text-slate-800">
               {step === 1
                 ? 'Reset Password'
                 : step === 2
                   ? 'Enter 6-Digit Code'
                   : 'Create New Password'}
             </h1>
-            <p className="mt-1 text-xs text-[#727B8D]">
+            <p className="mt-1 text-xs text-slate-500">
               {step === 1
                 ? 'Enter your account email to receive a reset code.'
                 : step === 2
@@ -141,12 +141,12 @@ export default function ForgotPasswordPage() {
           </div>
 
           {error && (
-            <div className="mb-4 rounded-xl border border-[#E2C2C6] bg-[#F8EAEC] px-4 py-3 text-xs font-medium text-[#8A3B46]">
+            <div className="mb-4 rounded-xl border border-rose-200 bg-rose-100 px-4 py-3 text-xs font-medium text-rose-700">
               {error}
             </div>
           )}
           {successMsg && (
-            <div className="mb-4 flex items-center gap-2 rounded-xl border border-[#CEE0D3] bg-[#E7F1EA] px-4 py-3 text-xs font-medium text-[#2F513D]">
+            <div className="mb-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-100 px-4 py-3 text-xs font-medium text-emerald-800">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
               <span>{successMsg}</span>
             </div>
@@ -190,7 +190,7 @@ export default function ForgotPasswordPage() {
                   type="button"
                   disabled={cooldown > 0 || loading}
                   onClick={() => handleSendCode()}
-                  className="font-semibold text-[#506091] disabled:text-[#A0A8B8]"
+                  className="font-semibold text-teal-700 disabled:text-slate-400"
                 >
                   {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend Code'}
                 </button>
@@ -213,7 +213,7 @@ export default function ForgotPasswordPage() {
                     <button
                       type="button"
                       onClick={() => setShowPw((s) => !s)}
-                      className="p-1 text-[#727B8D] hover:text-[#293248]"
+                      className="p-1 text-slate-500 hover:text-slate-800"
                     >
                       {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
@@ -225,12 +225,12 @@ export default function ForgotPasswordPage() {
                       <span
                         key={i}
                         className={`h-1.5 flex-1 rounded-full ${
-                          score >= i ? 'bg-[#7889B9]' : 'bg-[#E6E9F0]'
+                          score >= i ? 'bg-teal-500' : 'bg-slate-200'
                         }`}
                       />
                     ))}
                   </div>
-                  <span className="font-medium text-[#525B6E]">{strengthLabel}</span>
+                  <span className="font-medium text-slate-600">{strengthLabel}</span>
                 </div>
               </div>
 
@@ -243,7 +243,7 @@ export default function ForgotPasswordPage() {
                   <button
                     type="button"
                     onClick={() => setShowCPw((s) => !s)}
-                    className="p-1 text-[#727B8D] hover:text-[#293248]"
+                    className="p-1 text-slate-500 hover:text-slate-800"
                   >
                     {showCPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -256,8 +256,8 @@ export default function ForgotPasswordPage() {
             </form>
           )}
 
-          <div className="mt-5 border-t border-[#E6E9F0] pt-4 text-center">
-            <Link href="/login" className="text-xs font-semibold text-[#506091] hover:underline">
+          <div className="mt-5 border-t border-slate-200 pt-4 text-center">
+            <Link href="/login" className="text-xs font-semibold text-teal-700 hover:underline">
               ← Back to Sign In
             </Link>
           </div>

@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Alert, Switch, ActivityIndicator } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StyleSheet, Alert, Switch, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, FONTS, SHADOW } from '../../theme';
 import api from '../../services/api';
+import { Text } from '../../components/Text';
 
 const DemoScenarioScreen = ({ navigation }) => {
   const [demoMode, setDemoMode] = useState(true);
@@ -234,7 +235,7 @@ const styles = StyleSheet.create({
   demoBadge: { position: 'absolute', right: 20, top: 50, backgroundColor: COLORS.red500, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12 },
   demoBadgeText: { color: COLORS.white, fontSize: 10, fontWeight: 'bold' },
   content: { padding: 16 },
-  card: { backgroundColor: COLORS.white, borderRadius: 16, padding: 16, marginBottom: 16, ...SHADOW.small },
+  card: { backgroundColor: COLORS.surface, borderRadius: 16, padding: 16, marginBottom: 16, ...SHADOW.small },
   sectionTitle: { fontSize: 16, fontWeight: FONTS.bold, color: COLORS.slate800, marginBottom: 12 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
   label: { fontSize: 14, color: COLORS.slate600, fontWeight: FONTS.medium },
@@ -248,7 +249,7 @@ const styles = StyleSheet.create({
   buttonOutline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', padding: 14, borderRadius: 12, marginBottom: 10, borderWidth: 1, borderColor: COLORS.border },
   buttonOutlineText: { color: COLORS.brand600, fontWeight: FONTS.bold, marginLeft: 8, fontSize: 14 },
   
-  timelineContainer: { backgroundColor: COLORS.white, borderRadius: 16, padding: 16, marginTop: 8, minHeight: 200, ...SHADOW.small },
+  timelineContainer: { backgroundColor: COLORS.surface, borderRadius: 16, padding: 16, marginTop: 8, minHeight: 200, ...SHADOW.small },
   emptyText: { color: COLORS.slate400, fontStyle: 'italic', textAlign: 'center', marginTop: 20 },
   timelineItem: { flexDirection: 'row', marginBottom: 12 },
   timelineDot: (source) => ({

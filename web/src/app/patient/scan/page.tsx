@@ -317,7 +317,7 @@ export default function ScanPrescriptionPage() {
                     e.target.value = '';
                   }}
                 />
-                <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-teal-600 shadow-xs">
+                <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-card text-teal-600 shadow-xs">
                   <UploadCloud className="h-7 w-7" />
                 </div>
                 <p className="text-sm font-bold text-slate-800">

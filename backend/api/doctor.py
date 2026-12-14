@@ -223,13 +223,15 @@ def _build_thread_response(
 
 # ─── Doctor Endpoints (For Doctor Role) ───────────────────────────────────────
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from services.insights_service import analyze_adherence
 from datetime import timedelta
 
 class DoctorReplyCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     patient_id: str
-    message: str
+    message: str = Field(..., min_length=1, max_length=2000)
 
 @router.post("/reply", response_model=DoctorThreadResponse, summary="Doctor sends a message to patient")
 def doctor_reply(payload: DoctorReplyCreate, current_user: TokenData = Depends(require_doctor)):
@@ -253,7 +255,9 @@ def doctor_reply(payload: DoctorReplyCreate, current_user: TokenData = Depends(r
     return _build_thread_response(col, payload.patient_id)
 
 class BroadcastAlertPayload(BaseModel):
-    message: str
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    message: str = Field(..., min_length=1, max_length=2000)
     severity: str = "info"
 
 @router.post("/broadcast", summary="Doctor broadcasts an alert to all assigned patients")
@@ -728,6 +732,36 @@ def patient_register_doctor(
     }
 
 
+# ─── Patient: My Doctors ──────────────────────────────────────────────────────
+
+@router.get("/my-doctors", summary="Patient lists the doctors they are connected to")
+def get_my_doctors(current_user: TokenData = Depends(get_current_user)):
+    users_col = database.get_users()
+    if users_col is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    patient = users_col.find_one({"_id": ObjectId(current_user.user_id)}, {"assigned_doctors": 1}) or {}
+    ids = [ObjectId(i) for i in patient.get("assigned_doctors", []) if ObjectId.is_valid(i)]
+    doctors = users_col.find({"_id": {"$in": ids}, "role": "doctor"}) if ids else []
+
+    return {
+        "doctors": [
+            {
+                "id": str(doc["_id"]),
+                "doctor_code": doc.get("patient_id"),
+                "name": doc.get("name", "Doctor"),
+                "specialization": doc.get("specialization") or "General Physician",
+                "clinic_name": doc.get("clinic_name", ""),
+                "clinic_address": doc.get("clinic_address", ""),
+                "consultation_timings": doc.get("consultation_timings", ""),
+                "availability_status": doc.get("availability_status", "available"),
+                "verified": bool(doc.get("doctor_verified")),
+            }
+            for doc in doctors
+        ]
+    }
+
+
 # ─── Doctor Dashboard Stats ───────────────────────────────────────────────────
 
 @router.get("/dashboard", summary="Get doctor dashboard summary stats")
@@ -1157,7 +1191,7 @@ def get_doctor_profile(current_user: TokenData = Depends(require_doctor)):
         "availability_status": doc.get("availability_status", "available"),
         "emergency_available": doc.get("emergency_available", True),
         "consultation_timings": doc.get("consultation_timings", "9 AM - 5 PM"),
-        "total_patients": 0,
+        "total_patients": users_col.count_documents({"assigned_doctors": current_user.user_id}),
     }
 
 
@@ -1441,4 +1475,13 @@ def get_active_emergencies(current_user: TokenData = Depends(require_doctor)):
         {"user_id": {"$in": assigned_ids}, "status": {"$in": ["pending", "accepted"]}},
         sort=[("created_at", -1)],
     ))
-    return {"emergencies": [_serialize_emergency(d) for d in docs]}
+    names = {
+        str(u["_id"]): u.get("name", "Patient")
+        for u in users_col.find({"_id": {"$in": [ObjectId(i) for i in assigned_ids]}}, {"name": 1})
+    }
+    return {
+        "emergencies": [
+            {**_serialize_emergency(d).model_dump(), "patient_name": names.get(d["user_id"], "Patient")}
+            for d in docs
+        ]
+    }

@@ -37,6 +37,7 @@ import { apiGetUnreadNotificationCount } from '@/lib/api';
 import { flushSyncQueue, getPendingSyncCount } from '@/lib/offlineQueue';
 import { Badge } from '@/components/ui/Badge';
 import { VoiceAssistant } from './VoiceAssistant';
+import { ThemeSwitch } from '@/components/ui/ThemeSwitch';
 
 interface NavItem {
   label: string;
@@ -127,6 +128,7 @@ export function AppShell({
       icon: <MessageSquare className="h-4 w-4" />,
       badge: chatUnread,
     },
+    { label: 'My Doctor', href: '/patient/doctor', icon: <Stethoscope className="h-4 w-4" /> },
     { label: 'Prescriptions', href: '/patient/prescriptions', icon: <FileText className="h-4 w-4" /> },
     { label: 'Health Insights', href: '/patient/analytics', icon: <BarChart3 className="h-4 w-4" /> },
     { label: 'Report Symptom', href: '/patient/symptoms', icon: <Thermometer className="h-4 w-4" /> },
@@ -204,13 +206,13 @@ export function AppShell({
         <Link
           href={role === 'doctor' ? '/doctor' : role === 'caretaker' ? '/caretaker' : '/patient'}
           onClick={() => setMobileMenuOpen(false)}
-          className="flex items-center gap-3 rounded-xl px-2 py-1.5 transition-colors hover:bg-[#F0F2F8]"
+          className="flex items-center gap-3 rounded-xl px-2 py-1.5 transition-colors hover:bg-slate-100"
         >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E6E9F0] bg-[#E5EDF8] shadow-2xs">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-teal-100 shadow-2xs">
             <img src="/logo.png" alt="MediSync" className="h-full w-full object-cover" />
           </div>
           <div className="min-w-0">
-            <p className="text-base font-bold tracking-tight text-[#293248]">MediSync</p>
+            <p className="text-base font-bold tracking-tight text-slate-800">MediSync</p>
             <div className="mt-0.5 flex items-center gap-1.5">
               <Badge
                 tone={role === 'doctor' ? 'blue' : role === 'caretaker' ? 'peach' : 'mint'}
@@ -233,11 +235,11 @@ export function AppShell({
                 className={`flex min-h-[42px] items-center justify-between gap-2.5 rounded-xl px-3.5 py-2 text-sm font-medium transition-colors ${
                   active
                     ? item.tone === 'danger'
-                      ? 'border border-[#E7C9CE] bg-[#F8ECEE] font-semibold text-[#7D323C]'
-                      : 'border border-[#D7D1EE] bg-[#EAE7F8] font-semibold text-[#293248]'
+                      ? 'border border-rose-200 bg-amber-100 font-semibold text-rose-700'
+                      : 'border border-violet-200 bg-violet-100 font-semibold text-slate-800'
                     : item.tone === 'danger'
-                      ? 'text-[#8C3F4A] hover:bg-[#F8ECEE]/70'
-                      : 'text-[#5A6477] hover:bg-[#F0F2F8] hover:text-[#293248]'
+                      ? 'text-rose-700 hover:bg-amber-100/70'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-800'
                 }`}
               >
                 <span className="flex min-w-0 items-center gap-3">
@@ -245,8 +247,8 @@ export function AppShell({
                     className={`shrink-0 ${
                       active
                         ? item.tone === 'danger'
-                          ? 'text-[#8C3F4A]'
-                          : 'text-[#6374A6]'
+                          ? 'text-rose-700'
+                          : 'text-teal-600'
                         : ''
                     }`}
                   >
@@ -255,7 +257,7 @@ export function AppShell({
                   <span className="truncate">{item.label}</span>
                 </span>
                 {item.badge ? (
-                  <span className="rounded-full bg-[#7889B9] px-2 py-0.5 text-xs font-semibold text-white">
+                  <span className="rounded-full bg-teal-500 px-2 py-0.5 text-xs font-semibold text-white">
                     {item.badge > 99 ? '99+' : item.badge}
                   </span>
                 ) : null}
@@ -266,34 +268,35 @@ export function AppShell({
       </div>
 
       {/* Accessibility + Account Footer */}
-      <div className="space-y-3 border-t border-[#E6E9F0] pt-4">
+      <div className="space-y-3 border-t border-slate-200 pt-4">
         <div className="glass-surface-subtle space-y-2.5 rounded-xl p-3.5">
-          <p className="text-xs font-semibold text-[#293248]">Display Comfort</p>
+          <p className="text-xs font-semibold text-slate-800">Display Comfort</p>
+          <ThemeSwitch />
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs text-[#727B8D]">Elderly Mode</span>
+            <span className="text-xs text-slate-500">Elderly Mode</span>
             <button
               type="button"
               onClick={toggleElderlyMode}
               aria-pressed={isElderlyMode}
               className={`rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors ${
                 isElderlyMode
-                  ? 'bg-[#7889B9] text-white'
-                  : 'border border-[#E6E9F0] bg-[#FCFDFF] text-[#727B8D]'
+                  ? 'bg-teal-500 text-white'
+                  : 'border border-slate-200 bg-card text-slate-500'
               }`}
             >
               {isElderlyMode ? 'On' : 'Off'}
             </button>
           </div>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs text-[#727B8D]">High Contrast</span>
+            <span className="text-xs text-slate-500">High Contrast</span>
             <button
               type="button"
               onClick={toggleHighContrast}
               aria-pressed={isHighContrast}
               className={`rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors ${
                 isHighContrast
-                  ? 'bg-[#7889B9] text-white'
-                  : 'border border-[#E6E9F0] bg-[#FCFDFF] text-[#727B8D]'
+                  ? 'bg-teal-500 text-white'
+                  : 'border border-slate-200 bg-card text-slate-500'
               }`}
             >
               {isHighContrast ? 'On' : 'Off'}
@@ -303,15 +306,15 @@ export function AppShell({
 
         <div className="glass-surface-subtle flex items-center justify-between gap-2 rounded-xl p-3.5">
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-[#293248]">{user?.name || 'User'}</p>
-            <p className="truncate font-mono text-xs text-[#727B8D]">
+            <p className="truncate text-sm font-semibold text-slate-800">{user?.name || 'User'}</p>
+            <p className="truncate font-mono text-xs text-slate-500">
               {user?.linked_patient_id || user?.patient_id || user?.email}
             </p>
           </div>
           <button
             type="button"
             onClick={handleLogout}
-            className="rounded-xl p-2 text-[#727B8D] transition-colors hover:bg-[#F8ECEE] hover:text-[#8C3F4A]"
+            className="rounded-xl p-2 text-slate-500 transition-colors hover:bg-amber-100 hover:text-rose-700"
             title="Sign out"
             aria-label="Sign out"
           >
@@ -334,7 +337,7 @@ export function AppShell({
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 z-50 flex bg-[#293248]/25 backdrop-blur-[4px] lg:hidden"
+          className="fixed inset-0 z-50 flex bg-slate-800/25 backdrop-blur-[4px] lg:hidden"
           onClick={(e) => {
             if (e.target === e.currentTarget) setMobileMenuOpen(false);
           }}
@@ -343,7 +346,7 @@ export function AppShell({
             <button
               type="button"
               onClick={() => setMobileMenuOpen(false)}
-              className="absolute top-4 right-4 rounded-xl p-1.5 text-[#727B8D] hover:bg-[#F0F2F8]"
+              className="absolute top-4 right-4 rounded-xl p-1.5 text-slate-500 hover:bg-slate-100"
               aria-label="Close navigation menu"
             >
               <X className="h-5 w-5" />
@@ -360,8 +363,8 @@ export function AppShell({
           <div
             className={`mx-4 mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-2.5 text-xs font-medium sm:mx-6 lg:mx-8 ${
               !isOnline
-                ? 'border-[#E7C9CE] bg-[#F8ECEE] text-[#7D323C]'
-                : 'border-[#E5D9C4] bg-[#F7F2E9] text-[#664C2C]'
+                ? 'border-rose-200 bg-amber-100 text-rose-700'
+                : 'border-amber-200 bg-amber-100 text-amber-800'
             }`}
           >
             <span className="flex items-center gap-2">
@@ -384,9 +387,9 @@ export function AppShell({
 
         {/* Caretaker Read-Only Banner */}
         {role === 'caretaker' && (
-          <div className="mx-4 mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5D9C4] bg-[#F7F2E9] px-4 py-2.5 text-xs font-medium text-[#48351F] sm:mx-6 lg:mx-8">
+          <div className="mx-4 mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-100 px-4 py-2.5 text-xs font-medium text-amber-900 sm:mx-6 lg:mx-8">
             <span className="flex items-center gap-2">
-              <Eye className="h-4 w-4 text-[#856338]" />
+              <Eye className="h-4 w-4 text-amber-700" />
               Caregiver View active for {user?.patient_name || 'Patient'} · Auto-locks after 5 min inactivity
             </span>
             <Badge tone="peach">Read Only</Badge>
@@ -400,29 +403,29 @@ export function AppShell({
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
-                className="rounded-xl p-2 text-[#5A6477] transition-colors hover:bg-[#F0F2F8] lg:hidden"
+                className="rounded-xl p-2 text-slate-600 transition-colors hover:bg-slate-100 lg:hidden"
                 aria-label="Open navigation menu"
               >
                 <Menu className="h-5 w-5" />
               </button>
               <div className="min-w-0">
-                <h1 className="truncate text-lg font-semibold tracking-tight text-[#293248] sm:text-xl">
+                <h1 className="truncate text-lg font-semibold tracking-tight text-slate-800 sm:text-xl">
                   {title}
                 </h1>
-                {subtitle && <p className="truncate text-xs text-[#727B8D] sm:text-sm">{subtitle}</p>}
+                {subtitle && <p className="truncate text-xs text-slate-500 sm:text-sm">{subtitle}</p>}
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
               {role !== 'caretaker' && (
                 <span
-                  className="hidden items-center gap-1.5 rounded-full border border-[#E6E9F0] bg-[#FCFDFF] px-3 py-1 text-xs font-medium text-[#5A6477] sm:inline-flex"
+                  className="hidden items-center gap-1.5 rounded-full border border-slate-200 bg-card px-3 py-1 text-xs font-medium text-slate-600 sm:inline-flex"
                   title={wsConnected ? 'Real-time updates connected' : 'Connecting real-time updates'}
                 >
                   {wsConnected ? (
-                    <Wifi className="h-3.5 w-3.5 text-[#4F8061]" />
+                    <Wifi className="h-3.5 w-3.5 text-emerald-600" />
                   ) : (
-                    <Activity className="h-3.5 w-3.5 text-[#99764A]" />
+                    <Activity className="h-3.5 w-3.5 text-amber-600" />
                   )}
                   {wsConnected ? 'Live' : 'Syncing'}
                 </span>
@@ -431,7 +434,7 @@ export function AppShell({
               {role === 'patient' && (
                 <Link
                   href="/patient/emergency"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#E7C9CE] bg-[#F8ECEE] px-3 py-1.5 text-xs font-semibold text-[#803A44] transition-colors hover:bg-[#F2DADF]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-amber-100 px-3 py-1.5 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100"
                 >
                   <AlertTriangle className="h-3.5 w-3.5" />
                   <span>SOS</span>
@@ -441,12 +444,12 @@ export function AppShell({
               {role !== 'caretaker' && (
                 <Link
                   href={role === 'doctor' ? '/doctor/alerts' : '/patient/notifications'}
-                  className="relative rounded-xl border border-[#E6E9F0] bg-[#FCFDFF] p-2 text-[#5A6477] transition-colors hover:bg-[#F0F2F8]"
+                  className="relative rounded-xl border border-slate-200 bg-card p-2 text-slate-600 transition-colors hover:bg-slate-100"
                   aria-label="Notifications"
                 >
                   <Bell className="h-4 w-4" />
                   {notifUnread > 0 && (
-                    <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#7889B9] px-1 text-xs font-semibold text-white">
+                    <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-teal-500 px-1 text-xs font-semibold text-white">
                       {notifUnread > 9 ? '9+' : notifUnread}
                     </span>
                   )}

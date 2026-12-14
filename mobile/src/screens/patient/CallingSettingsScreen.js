@@ -4,14 +4,23 @@
 
 import React, { useState, useEffect } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  Switch, Alert, TextInput, StatusBar, KeyboardAvoidingView, Platform, Modal
+  View,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  Switch,
+  Alert,
+  StatusBar,
+  KeyboardAvoidingView,
+  Platform,
+  Modal,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../context/AuthContext';
 import { apiUpdateCallingPreferences, apiUpdateCaregiver, apiSendOtp, apiVerifyOtp, apiGetMe } from '../../services/api';
 import { COLORS, FONTS, SPACING, RADIUS, S } from '../../theme';
+import { Text, TextInput } from '../../components/Text';
 
 export default function CallingSettingsScreen() {
   const navigation = useNavigation();
@@ -335,18 +344,18 @@ const styles = StyleSheet.create({
   
   segmentContainer: { flexDirection: 'row', backgroundColor: COLORS.slate100, borderRadius: RADIUS.md, padding: 4 },
   segmentBtn: { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: RADIUS.sm },
-  segmentBtnActive: { backgroundColor: COLORS.white, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 2, elevation: 1 },
+  segmentBtnActive: { backgroundColor: COLORS.surface, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 2, elevation: 1 },
   segmentText: { fontSize: FONTS.sm, color: COLORS.slate500, fontWeight: FONTS.medium },
   segmentTextActive: { color: COLORS.slate800, fontWeight: FONTS.bold },
   
   input: { borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.md, padding: 12, fontSize: 14, backgroundColor: COLORS.slate50, color: COLORS.slate800, marginBottom: 12 },
   
-  footer: { padding: SPACING.lg, backgroundColor: COLORS.white, borderTopWidth: 1, borderColor: COLORS.slate100 },
+  footer: { padding: SPACING.lg, backgroundColor: COLORS.surface, borderTopWidth: 1, borderColor: COLORS.slate100 },
   saveBtn: { backgroundColor: COLORS.brand600, paddingVertical: 16, borderRadius: RADIUS.full, alignItems: 'center' },
   saveBtnText: { color: COLORS.white, fontSize: 16, fontWeight: FONTS.bold },
   
   modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 20 },
-  modalContent: { backgroundColor: COLORS.white, borderRadius: RADIUS.lg, padding: 24 },
+  modalContent: { backgroundColor: COLORS.surface, borderRadius: RADIUS.lg, padding: 24 },
   modalTitle: { fontSize: 20, fontWeight: FONTS.bold, color: COLORS.slate800, marginBottom: 8 },
   modalDesc: { fontSize: 14, color: COLORS.slate500, marginBottom: 20 },
   otpInput: { borderWidth: 2, borderColor: COLORS.brand200, borderRadius: RADIUS.md, padding: 16, fontSize: 24, textAlign: 'center', letterSpacing: 8, fontWeight: 'bold', color: COLORS.slate800 },

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   AudioLines,
   Mic,
@@ -54,6 +54,8 @@ const QUICK_PROMPTS = [
 
 export function VoiceAssistant() {
   const router = useRouter();
+  // Chat screens have their Send button in the bottom corner, so sit above it there
+  const onChatScreen = ['/patient/chat', '/patient/emergency'].includes(usePathname());
   const { showToast } = useToast();
 
   const [open, setOpen] = useState(false);
@@ -257,31 +259,31 @@ export function VoiceAssistant() {
   };
 
   return (
-    <div className="fixed right-5 bottom-5 z-40">
+    <div className={`fixed right-5 z-40 ${onChatScreen && !open ? 'bottom-28' : 'bottom-5'}`}>
       {!open ? (
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="glass-surface-strong flex items-center gap-2.5 rounded-full px-4 py-2.5 text-sm font-semibold text-[#293248] transition-colors hover:border-[#7889B9]/50"
+          className="glass-surface-strong flex items-center gap-2.5 rounded-full px-4 py-2.5 text-sm font-semibold text-slate-800 transition-colors hover:border-teal-500/50"
           aria-label="Open Nurse Asha Voice Assistant"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#7889B9] text-white">
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-teal-500 text-white">
             <AudioLines className="h-4 w-4" />
           </span>
           <span className="hidden sm:inline">Nurse Asha</span>
-          {wakeEnabled && <span className="h-2 w-2 rounded-full bg-[#528265]" title="Wake word active" />}
+          {wakeEnabled && <span className="h-2 w-2 rounded-full bg-emerald-600" title="Wake word active" />}
         </button>
       ) : (
         <div className="glass-surface-strong flex w-[calc(100vw-2.5rem)] max-w-sm flex-col overflow-hidden rounded-2xl animate-fade-in">
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-[#E6E9F0] bg-[#EAE7F8]/60 px-4 py-3.5">
+          <div className="flex items-center justify-between border-b border-slate-200 bg-violet-100/60 px-4 py-3.5">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#7889B9] text-white">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-500 text-white">
                 <Sparkles className="h-4 w-4" />
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-[#293248]">Nurse Asha</h3>
-                <p className="text-xs text-[#727B8D]">
+                <h3 className="text-sm font-semibold text-slate-800">Nurse Asha</h3>
+                <p className="text-xs text-slate-500">
                   {status === 'recording'
                     ? 'Listening… click stop to send'
                     : status === 'processing'
@@ -298,8 +300,8 @@ export function VoiceAssistant() {
                 onClick={() => setWakeEnabled((w) => !w)}
                 className={`rounded-lg px-2 py-1 text-xs font-medium transition-colors ${
                   wakeEnabled
-                    ? 'bg-[#E7F1EA] text-[#2F513D]'
-                    : 'text-[#727B8D] hover:bg-[#F0F2F8]'
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : 'text-slate-500 hover:bg-slate-100'
                 }`}
                 title="Listen for 'Medi' wake word"
               >
@@ -311,7 +313,7 @@ export function VoiceAssistant() {
                   if (!muted) stopNurseSpeech();
                   setMuted((m) => !m);
                 }}
-                className="rounded-lg p-1.5 text-[#727B8D] hover:bg-[#F0F2F8]"
+                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
                 aria-label={muted ? 'Unmute voice replies' : 'Mute voice replies'}
               >
                 {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
@@ -322,7 +324,7 @@ export function VoiceAssistant() {
                   stopNurseSpeech();
                   setOpen(false);
                 }}
-                className="rounded-lg p-1.5 text-[#727B8D] hover:bg-[#F0F2F8]"
+                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
                 aria-label="Close voice assistant"
               >
                 <X className="h-4 w-4" />
@@ -334,7 +336,7 @@ export function VoiceAssistant() {
           <div className="max-h-64 space-y-3 overflow-y-auto p-4 text-sm">
             {turns.length === 0 ? (
               <div className="space-y-3">
-                <p className="text-xs leading-relaxed text-[#727B8D]">
+                <p className="text-xs leading-relaxed text-slate-500">
                   Ask about your schedule in English, Hindi, or Hinglish, or choose a prompt:
                 </p>
                 <div className="flex flex-wrap gap-1.5">
@@ -343,7 +345,7 @@ export function VoiceAssistant() {
                       key={q}
                       type="button"
                       onClick={() => askByText(q)}
-                      className="rounded-full border border-[#CFDCEF] bg-[#E5EDF8]/80 px-3 py-1 text-xs font-medium text-[#293248] transition-colors hover:bg-[#E5EDF8]"
+                      className="rounded-full border border-sky-200 bg-teal-100/80 px-3 py-1 text-xs font-medium text-slate-800 transition-colors hover:bg-teal-100"
                     >
                       {q}
                     </button>
@@ -354,12 +356,12 @@ export function VoiceAssistant() {
               turns.map((t, i) => (
                 <div key={i} className="space-y-2">
                   <div className="flex justify-end">
-                    <span className="max-w-[85%] rounded-2xl rounded-tr-sm bg-[#7889B9] px-3.5 py-2 text-xs font-medium text-white">
+                    <span className="max-w-[85%] rounded-2xl rounded-tr-sm bg-teal-500 px-3.5 py-2 text-xs font-medium text-white">
                       {t.user}
                     </span>
                   </div>
                   <div className="flex justify-start">
-                    <span className="max-w-[85%] rounded-2xl rounded-tl-sm border border-[#E6E9F0] bg-[#FCFDFF] px-3.5 py-2 text-xs leading-relaxed text-[#293248]">
+                    <span className="max-w-[85%] rounded-2xl rounded-tl-sm border border-slate-200 bg-card px-3.5 py-2 text-xs leading-relaxed text-slate-800">
                       {t.assistant}
                     </span>
                   </div>
@@ -369,15 +371,15 @@ export function VoiceAssistant() {
           </div>
 
           {/* Controls */}
-          <div className="flex items-center gap-2 border-t border-[#E6E9F0] bg-[#F7F8FC]/90 p-3">
+          <div className="flex items-center gap-2 border-t border-slate-200 bg-slate-50/90 p-3">
             <button
               type="button"
               onClick={startRecording}
               disabled={status === 'processing'}
               className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors ${
                 status === 'recording'
-                  ? 'bg-[#A84D58] text-white'
-                  : 'bg-[#E5EDF8] text-[#506091] hover:bg-[#DAE5F5]'
+                  ? 'bg-rose-600 text-white'
+                  : 'bg-teal-100 text-teal-700 hover:bg-teal-200'
               }`}
               aria-label={status === 'recording' ? 'Stop recording' : 'Start voice command'}
             >
@@ -402,12 +404,12 @@ export function VoiceAssistant() {
                 value={textInput}
                 onChange={(e) => setTextInput(e.target.value)}
                 placeholder="Ask Nurse Asha…"
-                className="h-10 w-full rounded-xl border border-[#E6E9F0] bg-[#FCFDFF] px-3.5 text-xs text-[#293248] placeholder:text-[#727B8D] focus:border-[#7889B9] focus:outline-none"
+                className="h-10 w-full rounded-xl border border-slate-200 bg-card px-3.5 text-xs text-slate-800 placeholder:text-slate-500 focus:border-teal-500 focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={!textInput.trim() || status === 'processing'}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#7889B9] text-white transition-colors hover:bg-[#6374A6] disabled:opacity-45"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-500 text-white transition-colors hover:bg-teal-600 disabled:opacity-45"
                 aria-label="Send message to Nurse Asha"
               >
                 <Send className="h-4 w-4" />

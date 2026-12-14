@@ -16,11 +16,11 @@ const VARIANT_CLASSES: Record<GlassVariant, string> = {
   default: 'surface-card',
   strong: 'glass-surface-strong',
   subtle: 'glass-surface-subtle',
-  mint: 'border border-[#D3E4D8] bg-[#E7F1EA]/70 shadow-[var(--shadow-soft)]',
-  lavender: 'border border-[#DBD6EE] bg-[#EAE7F8]/70 shadow-[var(--shadow-soft)]',
-  blue: 'border border-[#D3DFEE] bg-[#E5EDF8]/70 shadow-[var(--shadow-soft)]',
-  peach: 'border border-[#E6DEC9] bg-[#F7F2E9]/85 shadow-[var(--shadow-soft)]',
-  rose: 'border border-[#E7CDD1] bg-[#F8ECEE]/80 shadow-[var(--shadow-soft)]',
+  mint: 'border border-emerald-200 bg-emerald-100/70 shadow-[var(--shadow-soft)]',
+  lavender: 'border border-violet-200 bg-violet-100/70 shadow-[var(--shadow-soft)]',
+  blue: 'border border-teal-200 bg-teal-100/70 shadow-[var(--shadow-soft)]',
+  peach: 'border border-amber-200 bg-amber-100/85 shadow-[var(--shadow-soft)]',
+  rose: 'border border-rose-200 bg-amber-100/80 shadow-[var(--shadow-soft)]',
 };
 
 interface GlassCardProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -50,7 +50,7 @@ export function GlassCard({
     <div
       className={`rounded-2xl transition-all duration-150 ${VARIANT_CLASSES[variant]} ${padClass} ${
         interactive
-          ? 'cursor-pointer hover:-translate-y-0.5 hover:border-[#7889B9]/45 hover:shadow-md'
+          ? 'cursor-pointer hover:-translate-y-0.5 hover:border-teal-500/45 hover:shadow-md'
           : ''
       } ${className}`}
       {...props}

@@ -11,8 +11,13 @@ import { useLiveThread } from '../../context/RealtimeContext';
 import RxEntry from '../../components/RxEntry';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView,
-  Platform, ActivityIndicator, Animated,
+  View,
+  StyleSheet,
+  TouchableOpacity,
+  ScrollView,
+  Platform,
+  ActivityIndicator,
+  Animated,
 } from 'react-native';
 import ChatLayout from '../../components/ChatLayout';
 import * as Speech from 'expo-speech';
@@ -21,6 +26,8 @@ import AppHeader, { AppHeaderBtn } from '../../components/AppHeader';
 import parseAIResponse from '../../utils/parseAIResponse';
 import { apiChat, apiSendDoctorMessage, apiGetDoctorMessages, apiGetPrescriptions } from '../../services/api';
 import { COLORS, FONTS, SPACING, RADIUS, S } from '../../theme';
+import { bd, bg } from '../../palette';
+import { Text, TextInput } from '../../components/Text';
 
 // ─── Markdown-lite (bold **text**) ───────────────────────────────────────────
 function RichText({ text, style }) {
@@ -428,13 +435,13 @@ export default function ChatScreen({ route, navigation }) {
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 const sty = StyleSheet.create({
-  tabs: { flexDirection: 'row', backgroundColor: COLORS.white, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  tabs: { flexDirection: 'row', backgroundColor: COLORS.surface, borderBottomWidth: 1, borderBottomColor: COLORS.border },
   tab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 13, borderBottomWidth: 2.5, borderBottomColor: 'transparent' },
   tabOn: { borderBottomColor: COLORS.brand600 },
   tabLbl: { fontSize: FONTS.sm, fontWeight: FONTS.medium, color: COLORS.slate400 },
   tabLblOn: { color: COLORS.brand600, fontWeight: FONTS.bold },
 
-  list: { flex: 1, backgroundColor: '#F0F4F8' },
+  list: { flex: 1, backgroundColor: bg('#F0F4F8') },
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   rowUser: { justifyContent: 'flex-end' },
 
@@ -445,7 +452,7 @@ const sty = StyleSheet.create({
   bubble: { borderRadius: 20, paddingHorizontal: 15, paddingVertical: 11, maxWidth: '100%' },
   bUser: { backgroundColor: COLORS.brand600, borderBottomRightRadius: 4 },
   bDoc: { backgroundColor: COLORS.brand700, borderBottomLeftRadius: 4 },
-  bAI: { backgroundColor: COLORS.white, borderBottomLeftRadius: 4, borderWidth: 1, borderColor: COLORS.border, ...Platform.select({ android: { elevation: 2 }, ios: { shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } } }) },
+  bAI: { backgroundColor: COLORS.surface, borderBottomLeftRadius: 4, borderWidth: 1, borderColor: COLORS.border, ...Platform.select({ android: { elevation: 2 }, ios: { shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } } }) },
   bTxt: { fontSize: FONTS.base, color: COLORS.slate800, lineHeight: 22 },
 
   alertCard: { backgroundColor: COLORS.red50, borderWidth: 1.5, borderColor: COLORS.red200, borderRadius: RADIUS.lg, padding: SPACING.lg, marginBottom: SPACING.md },
@@ -462,21 +469,21 @@ const sty = StyleSheet.create({
   tsLbl: { fontSize: 10, color: COLORS.slate400 },
 
   // Input bar — paddingBottom controlled dynamically via insets
-  bar: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, paddingHorizontal: SPACING.lg, paddingTop: SPACING.md, paddingBottom: 12, backgroundColor: COLORS.white, borderTopWidth: 1, borderTopColor: COLORS.border },
-  inp: { flex: 1, backgroundColor: '#F7F9FC', borderWidth: 1.5, borderColor: COLORS.border, borderRadius: 24, paddingHorizontal: 16, paddingVertical: Platform.OS === 'ios' ? 12 : 10, fontSize: FONTS.base, color: COLORS.slate800, maxHeight: 100 },
+  bar: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, paddingHorizontal: SPACING.lg, paddingTop: SPACING.md, paddingBottom: 12, backgroundColor: COLORS.surface, borderTopWidth: 1, borderTopColor: COLORS.border },
+  inp: { flex: 1, backgroundColor: bg('#F7F9FC'), borderWidth: 1.5, borderColor: COLORS.border, borderRadius: 24, paddingHorizontal: 16, paddingVertical: Platform.OS === 'ios' ? 12 : 10, fontSize: FONTS.base, color: COLORS.slate800, maxHeight: 100 },
   sendBtn: { width: 46, height: 46, borderRadius: 23, backgroundColor: COLORS.brand600, alignItems: 'center', justifyContent: 'center' },
 
   quick: { backgroundColor: COLORS.brand50, borderWidth: 1.5, borderColor: COLORS.brand200, borderRadius: RADIUS.full, paddingHorizontal: 14, paddingVertical: 9, marginRight: 8 },
   quickTxt: { fontSize: FONTS.sm, color: COLORS.brand700, fontWeight: FONTS.semibold },
 
-  secureBanner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 8, backgroundColor: '#F0FDF4', borderBottomWidth: 1, borderBottomColor: '#BBF7D0' },
+  secureBanner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 8, backgroundColor: bg('#F0FDF4'), borderBottomWidth: 1, borderBottomColor: bd('#BBF7D0') },
   secureDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: COLORS.emerald500 },
   secureText: { fontSize: FONTS.xs, color: COLORS.emerald700, fontWeight: FONTS.semibold },
 
   loadingTxt: { color: COLORS.slate400, marginTop: 12, fontSize: FONTS.sm },
-  errCard: { alignItems: 'center', padding: SPACING.xl, backgroundColor: COLORS.amber50, borderRadius: RADIUS.lg, borderWidth: 1, borderColor: '#FDE68A', margin: SPACING.lg },
+  errCard: { alignItems: 'center', padding: SPACING.xl, backgroundColor: COLORS.amber50, borderRadius: RADIUS.lg, borderWidth: 1, borderColor: bd('#FDE68A'), margin: SPACING.lg },
   errTxt: { color: COLORS.amber800, fontSize: FONTS.sm, marginTop: 8, textAlign: 'center' },
-  retryBtn: { marginTop: 12, paddingHorizontal: 20, paddingVertical: 8, backgroundColor: COLORS.white, borderRadius: RADIUS.full, borderWidth: 1, borderColor: COLORS.brand200 },
+  retryBtn: { marginTop: 12, paddingHorizontal: 20, paddingVertical: 8, backgroundColor: COLORS.surface, borderRadius: RADIUS.full, borderWidth: 1, borderColor: COLORS.brand200 },
   emptyIcon: { width: 72, height: 72, borderRadius: 36, backgroundColor: COLORS.brand50, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
   emptyTitle: { fontSize: FONTS.lg, fontWeight: FONTS.bold, color: COLORS.slate800, marginBottom: 6 },
   emptyDesc: { fontSize: FONTS.sm, color: COLORS.slate500, textAlign: 'center', maxWidth: 260, lineHeight: 20 },

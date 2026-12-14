@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 @theme {
+  --color-card: #ffffff;
   /* Soft Minimalist Pastel Design System
      Background: #F7F8FC | Secondary: #F0F2F8 | Lavender: #EAE7F8
      Muted Blue: #E5EDF8 | Soft Mint: #E7F1EA | Warm Cream: #F7F2E9
@@ -111,6 +112,97 @@
 
 [data-elderly="true"] {
   --base-font-size: 18px;
+}
+
+/* Dark theme: the same palette with its light and dark ends swapped */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-card: #191f2e;
+  --color-slate-50: #121621;
+  --color-slate-100: #222a3b;
+  --color-slate-200: #2c354a;
+  --color-slate-300: #3e475e;
+  --color-slate-400: #7c869c;
+  --color-slate-500: #99a2b3;
+  --color-slate-600: #b9c1d1;
+  --color-slate-700: #d5dae5;
+  --color-slate-800: #e9ecf4;
+  --color-slate-900: #f7f8fc;
+  --color-teal-50: #242c3f;
+  --color-teal-100: #2a3247;
+  --color-teal-200: #363f58;
+  --color-teal-300: #444f6d;
+  --color-teal-400: #92a1cb;
+  --color-teal-500: #7889b9;
+  --color-teal-600: #7889b9;
+  --color-teal-700: #b5c2e0;
+  --color-teal-800: #d2dcef;
+  --color-teal-900: #e5edf8;
+  --color-sky-50: #242c3f;
+  --color-sky-100: #2a3247;
+  --color-sky-200: #363f58;
+  --color-sky-500: #7889b9;
+  --color-sky-600: #7889b9;
+  --color-sky-700: #7889b9;
+  --color-sky-800: #cfdcf0;
+  --color-sky-900: #e5edf8;
+  --color-violet-50: #262a40;
+  --color-violet-100: #2d3049;
+  --color-violet-200: #3a3c5a;
+  --color-violet-500: #877ec2;
+  --color-violet-600: #877ec2;
+  --color-violet-700: #877ec2;
+  --color-violet-800: #d9d3f0;
+  --color-violet-900: #eae7f8;
+  --color-emerald-50: #222e37;
+  --color-emerald-100: #27353c;
+  --color-emerald-200: #314445;
+  --color-emerald-500: #68997b;
+  --color-emerald-600: #68997b;
+  --color-emerald-700: #68997b;
+  --color-emerald-800: #cde0d2;
+  --color-emerald-900: #e7f1ea;
+  --color-emerald-950: #eef6f0;
+  --color-amber-50: #2c2d34;
+  --color-amber-100: #353438;
+  --color-amber-200: #48423e;
+  --color-amber-300: #605346;
+  --color-amber-400: #c7ad87;
+  --color-amber-500: #b69364;
+  --color-amber-600: #b69364;
+  --color-amber-700: #dac9ad;
+  --color-amber-800: #e7decb;
+  --color-amber-900: #f7f2e9;
+  --color-amber-950: #faf7f1;
+  --color-rose-50: #2b2635;
+  --color-rose-100: #352a39;
+  --color-rose-200: #473240;
+  --color-rose-300: #5e3b49;
+  --color-rose-400: #c37c86;
+  --color-rose-500: #b25d69;
+  --color-rose-600: #b25d69;
+  --color-rose-700: #d6a4ac;
+  --color-rose-800: #e7c9ce;
+  --color-rose-900: #f5e5e7;
+  --color-rose-950: #faf2f3;
+
+  --bg-canvas: #121621;
+  --bg-secondary: #191f2e;
+  --text-primary: #e9ecf4;
+  --text-secondary: #99a2b3;
+  --border-subtle: #2c354a;
+  --card-bg: rgba(25, 31, 46, 0.96);
+  --glass-bg: rgba(25, 31, 46, 0.92);
+  --glass-bg-strong: rgba(29, 36, 52, 0.97);
+  --glass-bg-subtle: rgba(34, 42, 59, 0.70);
+  --glass-border: rgba(62, 71, 94, 0.75);
+  --glass-highlight: rgba(255, 255, 255, 0.05);
+  --shadow-soft: 0 4px 16px rgba(0, 0, 0, 0.30);
+  --shadow-elevated: 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme="dark"] body {
+  background-image: none;
 }
 
 [data-contrast="high"] {

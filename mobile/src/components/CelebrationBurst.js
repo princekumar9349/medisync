@@ -10,9 +10,10 @@
  * Duration: 600ms. Palette: teal + emerald only. No particle explosions.
  */
 import React, { useEffect, useRef } from 'react';
-import { Animated, View, Text, StyleSheet } from 'react-native';
+import { Animated, View, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, FONTS, SPACING, RADIUS, SEMANTIC } from '../theme';
+import { Text } from './Text';
 
 // Small floating orbs that drift upward and fade
 function Orb({ delay, x, color }) {
@@ -137,7 +138,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: SPACING.md,

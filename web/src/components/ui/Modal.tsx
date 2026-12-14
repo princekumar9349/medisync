@@ -33,7 +33,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#293248]/25 p-4 backdrop-blur-[4px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-800/25 p-4 backdrop-blur-[4px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-title"
@@ -44,17 +44,17 @@ export function Modal({
       <div
         className={`glass-surface-strong relative max-h-[90vh] w-full overflow-y-auto rounded-2xl p-6 animate-fade-in ${maxWidthClass}`}
       >
-        <div className="mb-5 flex items-start justify-between gap-4 border-b border-[#E6E9F0] pb-4">
+        <div className="mb-5 flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
           <div>
-            <h2 id="modal-title" className="text-lg font-semibold text-[#293248]">
+            <h2 id="modal-title" className="text-lg font-semibold text-slate-800">
               {title}
             </h2>
-            {subtitle && <p className="mt-0.5 text-sm text-[#727B8D]">{subtitle}</p>}
+            {subtitle && <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl p-2 text-[#727B8D] transition-colors hover:bg-[#F0F2F8] hover:text-[#293248]"
+            className="rounded-xl p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
             aria-label="Close modal"
           >
             <X className="h-5 w-5" />

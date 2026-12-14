@@ -1,10 +1,11 @@
 import React, { useCallback, useState } from 'react';
-import { Text, TouchableOpacity, ActivityIndicator, View } from 'react-native';
+import { TouchableOpacity, ActivityIndicator, View } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../../context/AuthContext';
 import { rxList } from '../../services/rxApi';
 import { Screen, Card, Button, ui } from './RxUI';
 import { COLORS } from '../../theme';
+import { Text } from '../../components/Text';
 
 export default function RxListScreen() {
   const navigation = useNavigation();

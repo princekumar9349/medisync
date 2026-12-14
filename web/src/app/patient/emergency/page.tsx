@@ -297,7 +297,7 @@ export default function EmergencyPage() {
                   variant="ghost"
                   onClick={handleCancelSOS}
                   disabled={triggering}
-                  className="border border-[#E6E9F0] bg-[#FCFDFF]/80 text-[#525B6E] hover:bg-[#F0F2F8] hover:text-[#293248]"
+                  className="border border-slate-200 bg-card/80 text-slate-600 hover:bg-slate-100 hover:text-slate-800"
                   icon={<X className="h-4 w-4" />}
                 >
                   Cancel SOS
@@ -361,7 +361,7 @@ export default function EmergencyPage() {
               </div>
               <form
                 onSubmit={handleSendEmergencyMsg}
-                className="flex items-center gap-2 border-t border-slate-200/70 bg-white/80 p-3.5"
+                className="flex items-center gap-2 border-t border-slate-200/70 bg-card/80 p-3.5"
               >
                 <input
                   type="text"
@@ -369,7 +369,7 @@ export default function EmergencyPage() {
                   value={chatInput}
                   onChange={(e) => setChatInput(e.target.value)}
                   placeholder="Describe what is happening right now…"
-                  className="h-11 flex-1 rounded-2xl border border-slate-200 bg-white px-4 text-sm focus:border-rose-500 focus:outline-none"
+                  className="h-11 flex-1 rounded-2xl border border-slate-200 bg-card px-4 text-sm focus:border-rose-500 focus:outline-none"
                 />
                 <Button
                   type="submit"

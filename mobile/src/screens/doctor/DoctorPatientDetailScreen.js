@@ -1,11 +1,13 @@
 import RxEntry from '../../components/RxEntry';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, KeyboardAvoidingView, Platform, Alert, RefreshControl, StatusBar } from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, KeyboardAvoidingView, Platform, Alert, RefreshControl, StatusBar } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { apiGetPatientProfile, apiDoctorSendReply, apiDoctorGetPatientThread, apiAddClinicalNote, apiGetClinicalNotes, apiAddFollowUp, apiAddMedicine, apiDeleteMedicine } from '../../services/api';
+import { bd, bg, fg, solid } from '../../palette';
+import { Text, TextInput } from '../../components/Text';
 
-const C = { bg:'#F0F4F8', surface:'#FFF', primary:'#0A4A6E', accent:'#0EA5E9', emerald:'#10B981', amber:'#F59E0B', red:'#EF4444', slate:'#64748B', dark:'#0F172A', border:'#E2E8F0' };
+const C = { bg:bg('#F0F4F8'), surface:bg('#FFF'), primary:solid('#0A4A6E'), accent:solid('#0EA5E9'), emerald:solid('#10B981'), amber:solid('#F59E0B'), red:solid('#EF4444'), slate:fg('#64748B'), dark:fg('#0F172A'), border:bd('#E2E8F0') };
 
 const TABS = ['Overview','Adherence','Medicines','Notes','Chat'];
 
@@ -33,7 +35,7 @@ function BarChart({ data }) {
 function Ring({ pct }) {
   const col = pct >= 75 ? C.emerald : pct >= 50 ? C.amber : C.red;
   return (
-    <View style={{ alignItems:'center', justifyContent:'center', width:90, height:90, borderRadius:45, borderWidth:8, borderColor:'#E2E8F0', position:'relative' }}>
+    <View style={{ alignItems:'center', justifyContent:'center', width:90, height:90, borderRadius:45, borderWidth:8, borderColor:bd('#E2E8F0'), position:'relative' }}>
       <Text style={{ fontSize:20, fontWeight:'900', color:col }}>{pct}%</Text>
       <Text style={{ fontSize:9, color:C.slate, fontWeight:'700' }}>ADHERENCE</Text>
     </View>
@@ -47,7 +49,7 @@ function ProgressRow({ label, pct, color }) {
         <Text style={{ fontSize:13, color:C.slate, fontWeight:'600' }}>{label}</Text>
         <Text style={{ fontSize:13, color, fontWeight:'800' }}>{pct}%</Text>
       </View>
-      <View style={{ height:7, backgroundColor:'#E2E8F0', borderRadius:4, overflow:'hidden' }}>
+      <View style={{ height:7, backgroundColor:bg('#E2E8F0'), borderRadius:4, overflow:'hidden' }}>
         <View style={{ height:'100%', width:`${pct}%`, backgroundColor:color, borderRadius:4 }} />
       </View>
     </View>
@@ -79,7 +81,7 @@ export default function DoctorPatientDetailScreen() {
         <Text style={{ fontSize:16, fontWeight:'800', color:C.dark }}>Patient Not Found</Text>
         <Text style={{ color:C.slate, textAlign:'center', paddingHorizontal:32 }}>No patient ID was provided. Go back and select a patient.</Text>
         <TouchableOpacity onPress={() => navigation.goBack()} style={{ backgroundColor:C.primary, borderRadius:12, paddingHorizontal:24, paddingVertical:12 }}>
-          <Text style={{ color:'#fff', fontWeight:'700' }}>Go Back</Text>
+          <Text style={{ color:fg('#fff'), fontWeight:'700' }}>Go Back</Text>
         </TouchableOpacity>
       </View>
     );
@@ -186,7 +188,7 @@ export default function DoctorPatientDetailScreen() {
   const morPct  = Math.round(((gd.time_slot_adherence?.morning||0) / Math.max(1, gd.missed_vs_taken?.taken||1)) * 100);
   const aftPct  = Math.round(((gd.time_slot_adherence?.afternoon||0) / Math.max(1, gd.missed_vs_taken?.taken||1)) * 100);
   const ngtPct  = Math.round(((gd.time_slot_adherence?.night||0) / Math.max(1, gd.missed_vs_taken?.taken||1)) * 100);
-  const riskCfg = { high:{ color:C.red, bg:'#FEF2F2', border:'#FECACA' }, medium:{ color:C.amber, bg:'#FFFBEB', border:'#FDE68A' }, low:{ color:C.emerald, bg:'#ECFDF5', border:'#A7F3D0' } }[profile.risk_level] || { color:C.slate, bg:'#F8FAFC', border:C.border };
+  const riskCfg = { high:{ color:C.red, bg:bg('#FEF2F2'), border:bd('#FECACA') }, medium:{ color:C.amber, bg:bg('#FFFBEB'), border:bd('#FDE68A') }, low:{ color:C.emerald, bg:bg('#ECFDF5'), border:bd('#A7F3D0') } }[profile.risk_level] || { color:C.slate, bg:bg('#F8FAFC'), border:C.border };
 
   return (
     <View style={{ flex:1, backgroundColor:C.bg }}>
@@ -306,11 +308,11 @@ export default function DoctorPatientDetailScreen() {
           <View style={s.card}>
             <Text style={s.cardTitle}>Doses Summary</Text>
             <View style={{ flexDirection:'row', gap:10 }}>
-              <View style={[s.statBox, { flex:1, backgroundColor:'#ECFDF5' }]}>
+              <View style={[s.statBox, { flex:1, backgroundColor:bg('#ECFDF5') }]}>
                 <Text style={[s.statVal, { color:C.emerald }]}>{gd.missed_vs_taken?.taken||0}</Text>
                 <Text style={s.statLbl}>Taken (7d)</Text>
               </View>
-              <View style={[s.statBox, { flex:1, backgroundColor:'#FEF2F2' }]}>
+              <View style={[s.statBox, { flex:1, backgroundColor:bg('#FEF2F2') }]}>
                 <Text style={[s.statVal, { color:C.red }]}>{gd.missed_vs_taken?.missed||0}</Text>
                 <Text style={s.statLbl}>Missed (7d)</Text>
               </View>
@@ -338,12 +340,12 @@ export default function DoctorPatientDetailScreen() {
                 <View style={{ flexDirection:'row', gap:8, marginBottom:10 }}>
                   {['morning','afternoon','night'].map(slot => (
                     <TouchableOpacity key={slot} style={[s.slotBtn, newMed[slot] && s.slotBtnActive]} onPress={() => setNewMed(p=>({...p,[slot]:!p[slot]}))}>
-                      <Text style={[s.slotText, newMed[slot] && { color:'#FFF' }]}>{slot.charAt(0).toUpperCase()+slot.slice(1)}</Text>
+                      <Text style={[s.slotText, newMed[slot] && { color:fg('#FFF') }]}>{slot.charAt(0).toUpperCase()+slot.slice(1)}</Text>
                     </TouchableOpacity>
                   ))}
                 </View>
                 <TouchableOpacity style={[s.addMedSubmit, { opacity: addingMed ? 0.6 : 1 }]} onPress={addMed} disabled={addingMed}>
-                  {addingMed ? <ActivityIndicator color="#FFF" size="small" /> : <Text style={{ color:'#FFF', fontWeight:'800', fontSize:14 }}>Add Medicine</Text>}
+                  {addingMed ? <ActivityIndicator color={fg('#FFF')} size="small" /> : <Text style={{ color:fg('#FFF'), fontWeight:'800', fontSize:14 }}>Add Medicine</Text>}
                 </TouchableOpacity>
               </View>
             )}
@@ -351,7 +353,7 @@ export default function DoctorPatientDetailScreen() {
               <Text style={{ color:C.slate, textAlign:'center', paddingVertical:20 }}>No active medicines</Text>
             ) : profile.medicines.map((m,i) => (
               <View key={i} style={s.medRow}>
-                <View style={[s.medIcon, m.is_critical && { backgroundColor:'#FEF2F2' }]}>
+                <View style={[s.medIcon, m.is_critical && { backgroundColor:bg('#FEF2F2') }]}>
                   <Ionicons name="medkit" size={16} color={m.is_critical ? C.red : C.primary} />
                 </View>
                 <View style={{ flex:1 }}>
@@ -374,7 +376,7 @@ export default function DoctorPatientDetailScreen() {
             <Text style={s.cardTitle}>Clinical Notes (Private)</Text>
             <TextInput style={s.noteInput} value={noteInput} onChangeText={setNoteInput} placeholder="Write a clinical note..." placeholderTextColor={C.slate} multiline numberOfLines={3} textAlignVertical="top" />
             <TouchableOpacity style={[s.addMedSubmit, { opacity: addingNote ? 0.6 : 1 }]} onPress={saveNote} disabled={addingNote}>
-              {addingNote ? <ActivityIndicator color="#FFF" size="small" /> : <Text style={{ color:'#FFF', fontWeight:'800' }}>Save Note</Text>}
+              {addingNote ? <ActivityIndicator color={fg('#FFF')} size="small" /> : <Text style={{ color:fg('#FFF'), fontWeight:'800' }}>Save Note</Text>}
             </TouchableOpacity>
           </View>
           {notes.map(n => (
@@ -393,7 +395,7 @@ export default function DoctorPatientDetailScreen() {
           <ScrollView ref={scrollRef} style={{ flex:1 }} contentContainerStyle={{ padding:16 }} onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated:true })}>
             {messages.length === 0 ? (
               <View style={{ alignItems:'center', marginTop:40 }}>
-                <Ionicons name="chatbubbles-outline" size={48} color="#CBD5E1" />
+                <Ionicons name="chatbubbles-outline" size={48} color={fg('#CBD5E1')} />
                 <Text style={{ color:C.slate, marginTop:12 }}>No messages yet</Text>
               </View>
             ) : messages.map((m,i) => {
@@ -401,8 +403,8 @@ export default function DoctorPatientDetailScreen() {
               const isSys = m.sender === 'system';
               return (
                 <View key={i} style={{ flexDirection:'row', justifyContent: isDoc?'flex-end':isSys?'center':'flex-start', marginBottom:10 }}>
-                  <View style={{ maxWidth:'80%', padding:12, borderRadius:16, backgroundColor: isDoc?C.primary:isSys?'#FFF9C4':'#F1F5F9', borderBottomRightRadius:isDoc?2:16, borderBottomLeftRadius:isDoc?16:isSys?16:2 }}>
-                    <Text style={{ color: isDoc?'#FFF':isSys?C.amber:C.dark, fontSize:14, lineHeight:20 }}>{m.message}</Text>
+                  <View style={{ maxWidth:'80%', padding:12, borderRadius:16, backgroundColor: isDoc?C.primary:isSys?solid('#FFF9C4'):solid('#F1F5F9'), borderBottomRightRadius:isDoc?2:16, borderBottomLeftRadius:isDoc?16:isSys?16:2 }}>
+                    <Text style={{ color: isDoc?fg('#FFF'):isSys?C.amber:C.dark, fontSize:14, lineHeight:20 }}>{m.message}</Text>
                   </View>
                 </View>
               );
@@ -411,7 +413,7 @@ export default function DoctorPatientDetailScreen() {
           <View style={s.chatInput}>
             <TextInput style={s.chatBox} value={input} onChangeText={setInput} placeholder="Reply to patient..." placeholderTextColor={C.slate} multiline />
             <TouchableOpacity style={[s.sendBtn, { opacity: (!input.trim()||sending)?0.5:1 }]} onPress={sendMsg} disabled={!input.trim()||sending}>
-              {sending ? <ActivityIndicator color="#FFF" size="small" /> : <Ionicons name="send" size={18} color="#FFF" />}
+              {sending ? <ActivityIndicator color={fg('#FFF')} size="small" /> : <Ionicons name="send" size={18} color={fg('#FFF')} />}
             </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>
@@ -422,45 +424,45 @@ export default function DoctorPatientDetailScreen() {
 
 const s = StyleSheet.create({
   header:{ flexDirection:'row', alignItems:'center', backgroundColor:C.surface, paddingTop:Platform.OS==='ios'?56:48, paddingHorizontal:16, paddingBottom:14, borderBottomWidth:1, borderBottomColor:C.border },
-  backBtn:{ width:40, height:40, borderRadius:20, backgroundColor:'#F8FAFC', alignItems:'center', justifyContent:'center', borderWidth:1, borderColor:C.border },
+  backBtn:{ width:40, height:40, borderRadius:20, backgroundColor:bg('#F8FAFC'), alignItems:'center', justifyContent:'center', borderWidth:1, borderColor:C.border },
   headerName:{ fontSize:18, fontWeight:'800', color:C.dark },
   headerSub:{ fontSize:12, color:C.slate, marginTop:2 },
   riskBadge:{ paddingHorizontal:10, paddingVertical:5, borderRadius:12, borderWidth:1 },
   riskText:{ fontSize:11, fontWeight:'800', letterSpacing:0.5 },
   tabBar:{ backgroundColor:C.surface, borderBottomWidth:1, borderBottomColor:C.border, maxHeight:52 },
-  tabBtn:{ paddingHorizontal:16, paddingVertical:8, borderRadius:20, backgroundColor:'#F8FAFC' },
+  tabBtn:{ paddingHorizontal:16, paddingVertical:8, borderRadius:20, backgroundColor:bg('#F8FAFC') },
   tabBtnActive:{ backgroundColor:C.primary },
   tabText:{ fontSize:13, fontWeight:'700', color:C.slate },
-  tabTextActive:{ color:'#FFF' },
+  tabTextActive:{ color:fg('#FFF') },
   content:{ padding:16, paddingBottom:40 },
   card:{ backgroundColor:C.surface, borderRadius:20, padding:16, marginBottom:14, borderWidth:1, borderColor:C.border, shadowColor:'#0A4A6E', shadowOffset:{width:0,height:2}, shadowOpacity:0.06, shadowRadius:8, elevation:3 },
   cardTitle:{ fontSize:15, fontWeight:'800', color:C.dark, marginBottom:14 },
-  statBox:{ flex:1, alignItems:'center', backgroundColor:'#F8FAFC', borderRadius:12, padding:12, borderWidth:1, borderColor:C.border },
+  statBox:{ flex:1, alignItems:'center', backgroundColor:bg('#F8FAFC'), borderRadius:12, padding:12, borderWidth:1, borderColor:C.border },
   statVal:{ fontSize:24, fontWeight:'900' },
   statLbl:{ fontSize:10, color:C.slate, fontWeight:'700', textTransform:'uppercase', marginTop:2 },
-  missedBox:{ flexDirection:'row', alignItems:'center', gap:6, backgroundColor:'#FEF2F2', padding:10, borderRadius:10, marginTop:10, borderWidth:1, borderColor:'#FECACA' },
+  missedBox:{ flexDirection:'row', alignItems:'center', gap:6, backgroundColor:bg('#FEF2F2'), padding:10, borderRadius:10, marginTop:10, borderWidth:1, borderColor:bd('#FECACA') },
   missedText:{ fontSize:13, color:C.red, fontWeight:'600', flex:1 },
-  symTag:{ backgroundColor:'#FEF2F2', paddingHorizontal:12, paddingVertical:5, borderRadius:20, borderWidth:1, borderColor:'#FECACA' },
+  symTag:{ backgroundColor:bg('#FEF2F2'), paddingHorizontal:12, paddingVertical:5, borderRadius:20, borderWidth:1, borderColor:bd('#FECACA') },
   symText:{ color:C.red, fontSize:12, fontWeight:'700' },
   actionBtn:{ flexDirection:'row', alignItems:'center', gap:10, padding:13, borderRadius:14, borderWidth:1.5, marginBottom:8 },
   actionText:{ fontWeight:'700', fontSize:14 },
-  medRow:{ flexDirection:'row', alignItems:'center', paddingVertical:12, borderBottomWidth:1, borderBottomColor:'#F1F5F9', gap:12 },
-  medIcon:{ width:36, height:36, borderRadius:12, backgroundColor:'#EFF6FF', alignItems:'center', justifyContent:'center' },
+  medRow:{ flexDirection:'row', alignItems:'center', paddingVertical:12, borderBottomWidth:1, borderBottomColor:bd('#F1F5F9'), gap:12 },
+  medIcon:{ width:36, height:36, borderRadius:12, backgroundColor:bg('#EFF6FF'), alignItems:'center', justifyContent:'center' },
   medName:{ fontSize:14, fontWeight:'800', color:C.dark },
   medDose:{ fontSize:12, color:C.slate, marginTop:2 },
-  addMedBtn:{ flexDirection:'row', alignItems:'center', gap:4, paddingHorizontal:12, paddingVertical:6, backgroundColor:'#EFF6FF', borderRadius:20, borderWidth:1, borderColor:'#BFDBFE' },
+  addMedBtn:{ flexDirection:'row', alignItems:'center', gap:4, paddingHorizontal:12, paddingVertical:6, backgroundColor:bg('#EFF6FF'), borderRadius:20, borderWidth:1, borderColor:bd('#BFDBFE') },
   addMedText:{ fontSize:13, fontWeight:'700', color:C.primary },
-  medForm:{ backgroundColor:'#F8FAFC', borderRadius:14, padding:14, marginBottom:12, gap:8 },
+  medForm:{ backgroundColor:bg('#F8FAFC'), borderRadius:14, padding:14, marginBottom:12, gap:8 },
   medInput:{ backgroundColor:C.surface, borderWidth:1, borderColor:C.border, borderRadius:10, padding:10, fontSize:14, color:C.dark },
   slotBtn:{ flex:1, paddingVertical:8, borderRadius:10, borderWidth:1, borderColor:C.border, alignItems:'center', backgroundColor:C.surface },
   slotBtnActive:{ backgroundColor:C.primary, borderColor:C.primary },
   slotText:{ fontSize:12, fontWeight:'700', color:C.slate },
   addMedSubmit:{ backgroundColor:C.primary, borderRadius:12, paddingVertical:12, alignItems:'center' },
-  noteInput:{ backgroundColor:'#F8FAFC', borderWidth:1, borderColor:C.border, borderRadius:12, padding:12, fontSize:14, color:C.dark, minHeight:80, marginBottom:12 },
+  noteInput:{ backgroundColor:bg('#F8FAFC'), borderWidth:1, borderColor:C.border, borderRadius:12, padding:12, fontSize:14, color:C.dark, minHeight:80, marginBottom:12 },
   noteCard:{ backgroundColor:C.surface, borderRadius:14, padding:14, marginBottom:10, borderWidth:1, borderColor:C.border, shadowColor:'#000', shadowOffset:{width:0,height:1}, shadowOpacity:0.04, shadowRadius:4, elevation:1 },
   noteText:{ fontSize:14, color:C.dark, lineHeight:20 },
   noteTime:{ fontSize:11, color:C.slate, marginTop:6 },
   chatInput:{ flexDirection:'row', padding:12, paddingBottom:Platform.OS==='ios'?28:12, backgroundColor:C.surface, borderTopWidth:1, borderTopColor:C.border, gap:10, alignItems:'flex-end' },
-  chatBox:{ flex:1, backgroundColor:'#F8FAFC', borderWidth:1, borderColor:C.border, borderRadius:20, paddingHorizontal:16, paddingTop:10, paddingBottom:10, maxHeight:100, fontSize:14, color:C.dark },
+  chatBox:{ flex:1, backgroundColor:bg('#F8FAFC'), borderWidth:1, borderColor:C.border, borderRadius:20, paddingHorizontal:16, paddingTop:10, paddingBottom:10, maxHeight:100, fontSize:14, color:C.dark },
   sendBtn:{ width:46, height:46, borderRadius:23, backgroundColor:C.primary, alignItems:'center', justifyContent:'center' },
 });

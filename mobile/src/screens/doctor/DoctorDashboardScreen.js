@@ -4,26 +4,35 @@
  */
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  ActivityIndicator, StatusBar, Animated, RefreshControl, Platform,
+  View,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  ActivityIndicator,
+  StatusBar,
+  Animated,
+  RefreshControl,
+  Platform,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { apiGetDoctorDashboard, apiGetFollowUps } from '../../services/api';
+import { bd, bg, fg, solid } from '../../palette';
+import { Text } from '../../components/Text';
 
 const C = {
-  bg: '#F0F4F8',
-  surface: '#FFFFFF',
-  primary: '#0A4A6E',
-  primaryLight: '#1565C0',
-  accent: '#0EA5E9',
-  cyan: '#06B6D4',
-  emerald: '#10B981',
-  amber: '#F59E0B',
-  red: '#EF4444',
-  slate: '#64748B',
-  dark: '#0F172A',
+  bg: bg('#F0F4F8'),
+  surface: bg('#FFFFFF'),
+  primary: solid('#0A4A6E'),
+  primaryLight: bg('#1565C0'),
+  accent: solid('#0EA5E9'),
+  cyan: solid('#06B6D4'),
+  emerald: solid('#10B981'),
+  amber: solid('#F59E0B'),
+  red: solid('#EF4444'),
+  slate: fg('#64748B'),
+  dark: fg('#0F172A'),
   border: 'rgba(226,232,240,0.7)',
   cardShadow: { shadowColor: '#0A4A6E', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.08, shadowRadius: 12, elevation: 4 },
 };
@@ -37,7 +46,7 @@ function SkeletonBox({ width, height, style }) {
     ])).start();
   }, []);
   return (
-    <Animated.View style={[{ width, height, borderRadius: 8, backgroundColor: '#E2E8F0', opacity: anim }, style]} />
+    <Animated.View style={[{ width, height, borderRadius: 8, backgroundColor: bg('#E2E8F0'), opacity: anim }, style]} />
   );
 }
 
@@ -55,7 +64,7 @@ function StatCard({ icon, label, value, color, bgColor, onPress, trend }) {
           <Text style={styles.statLabel}>{label}</Text>
         </View>
         {trend !== undefined && (
-          <View style={[styles.trendBadge, { backgroundColor: trend >= 0 ? '#ECFDF5' : '#FEF2F2' }]}>
+          <View style={[styles.trendBadge, { backgroundColor: trend >= 0 ? bg('#ECFDF5') : bg('#FEF2F2') }]}>
             <Ionicons name={trend >= 0 ? 'trending-up' : 'trending-down'} size={12} color={trend >= 0 ? C.emerald : C.red} />
           </View>
         )}
@@ -74,7 +83,7 @@ function AdherenceRing({ percentage }) {
 
   return (
     <View style={{ alignItems: 'center', justifyContent: 'center', width: size, height: size }}>
-      <View style={{ position: 'absolute', width: size, height: size, borderRadius: size / 2, borderWidth: strokeW, borderColor: '#E2E8F0' }} />
+      <View style={{ position: 'absolute', width: size, height: size, borderRadius: size / 2, borderWidth: strokeW, borderColor: bd('#E2E8F0') }} />
       <View style={styles.ringCenter}>
         <Text style={[styles.ringPercent, { color }]}>{percentage}%</Text>
         <Text style={styles.ringLabel}>Adherence</Text>
@@ -89,7 +98,7 @@ function ActivityItem({ item, onPress }) {
   const iconColor = isAlert ? C.red : C.accent;
   return (
     <TouchableOpacity style={[styles.activityItem, isAlert && styles.activityAlert]} onPress={onPress} activeOpacity={0.8}>
-      <View style={[styles.activityIcon, { backgroundColor: isAlert ? '#FEF2F2' : '#EFF6FF' }]}>
+      <View style={[styles.activityIcon, { backgroundColor: isAlert ? bg('#FEF2F2') : bg('#EFF6FF') }]}>
         <Ionicons name={typeIcon} size={16} color={iconColor} />
       </View>
       <View style={{ flex: 1 }}>
@@ -176,7 +185,7 @@ export default function DoctorDashboardScreen() {
           </View>
           <View style={styles.headerActions}>
             <TouchableOpacity style={styles.headerBtn} onPress={() => navigation.navigate('Alerts')}>
-              <Ionicons name="notifications-outline" size={22} color="#FFF" />
+              <Ionicons name="notifications-outline" size={22} color={fg('#FFF')} />
               {data?.critical_patients > 0 && <View style={styles.notifDot} />}
             </TouchableOpacity>
             <TouchableOpacity style={styles.avatarBtn} onPress={() => navigation.navigate('DoctorProfile')}>
@@ -192,17 +201,17 @@ export default function DoctorDashboardScreen() {
           </View>
           <View style={styles.summaryDivider} />
           <View style={styles.summaryItem}>
-            <Text style={[styles.summaryVal, { color: '#FCA5A5' }]}>{data?.critical_patients ?? '—'}</Text>
+            <Text style={[styles.summaryVal, { color: fg('#FCA5A5') }]}>{data?.critical_patients ?? '—'}</Text>
             <Text style={styles.summaryLbl}>Critical</Text>
           </View>
           <View style={styles.summaryDivider} />
           <View style={styles.summaryItem}>
-            <Text style={[styles.summaryVal, { color: '#6EE7B7' }]}>{data?.weekly_adherence ?? '—'}%</Text>
+            <Text style={[styles.summaryVal, { color: fg('#6EE7B7') }]}>{data?.weekly_adherence ?? '—'}%</Text>
             <Text style={styles.summaryLbl}>Adherence</Text>
           </View>
           <View style={styles.summaryDivider} />
           <View style={styles.summaryItem}>
-            <Text style={[styles.summaryVal, { color: '#FDE68A' }]}>{data?.unread_messages ?? '—'}</Text>
+            <Text style={[styles.summaryVal, { color: fg('#FDE68A') }]}>{data?.unread_messages ?? '—'}</Text>
             <Text style={styles.summaryLbl}>Messages</Text>
           </View>
         </View>
@@ -225,23 +234,23 @@ export default function DoctorDashboardScreen() {
             {data?.critical_patients > 0 && (
               <TouchableOpacity style={styles.emergencyBanner} onPress={() => goToPatients('critical')} activeOpacity={0.9}>
                 <View style={styles.emergencyPulse}>
-                  <Ionicons name="alert-circle" size={22} color="#FFF" />
+                  <Ionicons name="alert-circle" size={22} color={fg('#FFF')} />
                 </View>
                 <View style={{ flex: 1, marginLeft: 12 }}>
                   <Text style={styles.emergencyTitle}>⚠️ {data.critical_patients} Critical Patient{data.critical_patients > 1 ? 's' : ''}</Text>
                   <Text style={styles.emergencySubtitle}>Immediate attention required</Text>
                 </View>
-                <Ionicons name="chevron-forward" size={20} color="#FFF" />
+                <Ionicons name="chevron-forward" size={20} color={fg('#FFF')} />
               </TouchableOpacity>
             )}
 
             {/* Stat Cards Grid */}
             <Text style={styles.sectionHeader}>Overview</Text>
             <View style={styles.statsGrid}>
-              <StatCard icon="people" label="Total Patients" value={data?.total_patients ?? 0} color={C.primary} bgColor="#EFF6FF" onPress={() => goToPatients('all')} />
-              <StatCard icon="alert-circle" label="Critical" value={data?.critical_patients ?? 0} color={C.red} bgColor="#FEF2F2" onPress={() => goToPatients('critical')} />
-              <StatCard icon="chatbubble" label="Unread Msgs" value={data?.unread_messages ?? 0} color={C.cyan} bgColor="#ECFEFF" onPress={() => navigation.navigate('Inbox')} />
-              <StatCard icon="trending-up" label="Adherence" value={`${Math.round(data?.weekly_adherence ?? 0)}%`} color={C.emerald} bgColor="#ECFDF5" onPress={() => goToPatients('all')} />
+              <StatCard icon="people" label="Total Patients" value={data?.total_patients ?? 0} color={C.primary} bgColor={bg('#EFF6FF')} onPress={() => goToPatients('all')} />
+              <StatCard icon="alert-circle" label="Critical" value={data?.critical_patients ?? 0} color={C.red} bgColor={bg('#FEF2F2')} onPress={() => goToPatients('critical')} />
+              <StatCard icon="chatbubble" label="Unread Msgs" value={data?.unread_messages ?? 0} color={C.cyan} bgColor={bg('#ECFEFF')} onPress={() => navigation.navigate('Inbox')} />
+              <StatCard icon="trending-up" label="Adherence" value={`${Math.round(data?.weekly_adherence ?? 0)}%`} color={C.emerald} bgColor={bg('#ECFDF5')} onPress={() => goToPatients('all')} />
             </View>
 
             {/* Adherence Overview */}
@@ -305,7 +314,7 @@ export default function DoctorDashboardScreen() {
               <View style={styles.card}>
                 <View style={styles.cardHeader}>
                   <Text style={styles.cardTitle}>High-Severity Symptoms</Text>
-                  <View style={[styles.badge, { backgroundColor: '#FEF2F2', borderColor: '#FECACA' }]}>
+                  <View style={[styles.badge, { backgroundColor: bg('#FEF2F2'), borderColor: bd('#FECACA') }]}>
                     <Text style={[styles.badgeText, { color: C.red }]}>{data.recent_alerts.length}</Text>
                   </View>
                 </View>
@@ -324,7 +333,7 @@ export default function DoctorDashboardScreen() {
                 ))
               ) : (
                 <View style={styles.emptyFeed}>
-                  <Ionicons name="pulse" size={36} color="#CBD5E1" />
+                  <Ionicons name="pulse" size={36} color={fg('#CBD5E1')} />
                   <Text style={styles.emptyFeedText}>No recent patient activity</Text>
                 </View>
               )}
@@ -343,21 +352,21 @@ const styles = StyleSheet.create({
   headerBg: { position: 'absolute', top: -40, right: -40, width: 200, height: 200, borderRadius: 100, backgroundColor: 'rgba(255,255,255,0.06)' },
   headerContent: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingBottom: 16 },
   greeting: { fontSize: 13, color: 'rgba(255,255,255,0.75)', fontWeight: '500' },
-  doctorName: { fontSize: 22, color: '#FFF', fontWeight: '800', letterSpacing: -0.5, marginTop: 2 },
+  doctorName: { fontSize: 22, color: fg('#FFF'), fontWeight: '800', letterSpacing: -0.5, marginTop: 2 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   headerBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },
   notifDot: { position: 'absolute', top: 8, right: 8, width: 9, height: 9, borderRadius: 5, backgroundColor: C.red, borderWidth: 2, borderColor: C.primary },
   avatarBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.4)' },
-  avatarText: { color: '#FFF', fontSize: 16, fontWeight: '800' },
+  avatarText: { color: fg('#FFF'), fontSize: 16, fontWeight: '800' },
   summaryStrip: { flexDirection: 'row', backgroundColor: 'rgba(0,0,0,0.2)', paddingVertical: 14, paddingHorizontal: 8 },
   summaryItem: { flex: 1, alignItems: 'center' },
-  summaryVal: { fontSize: 18, fontWeight: '800', color: '#FFF' },
+  summaryVal: { fontSize: 18, fontWeight: '800', color: fg('#FFF') },
   summaryLbl: { fontSize: 10, color: 'rgba(255,255,255,0.65)', marginTop: 2, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 },
   summaryDivider: { width: 1, backgroundColor: 'rgba(255,255,255,0.2)' },
   scrollContent: { padding: 16, paddingBottom: 100 },
   emergencyBanner: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.red, borderRadius: 16, padding: 14, marginBottom: 16, ...C.cardShadow, shadowColor: C.red },
   emergencyPulse: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.25)', alignItems: 'center', justifyContent: 'center' },
-  emergencyTitle: { color: '#FFF', fontWeight: '800', fontSize: 15 },
+  emergencyTitle: { color: fg('#FFF'), fontWeight: '800', fontSize: 15 },
   emergencySubtitle: { color: 'rgba(255,255,255,0.8)', fontSize: 12, marginTop: 2 },
   sectionHeader: { fontSize: 13, fontWeight: '800', color: C.slate, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 12, marginTop: 4 },
   statsGrid: { gap: 10, marginBottom: 16 },
@@ -370,7 +379,7 @@ const styles = StyleSheet.create({
   card: { backgroundColor: C.surface, borderRadius: 20, padding: 16, marginBottom: 16, ...C.cardShadow },
   cardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 14, gap: 8 },
   cardTitle: { fontSize: 16, fontWeight: '800', color: C.dark, flex: 1 },
-  badge: { backgroundColor: '#EFF6FF', borderWidth: 1, borderColor: '#BFDBFE', borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3 },
+  badge: { backgroundColor: bg('#EFF6FF'), borderWidth: 1, borderColor: bd('#BFDBFE'), borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3 },
   badgeText: { fontSize: 12, fontWeight: '800', color: C.primary },
   adherenceRow: { flexDirection: 'row', alignItems: 'center', gap: 20 },
   ringCenter: { position: 'absolute', alignItems: 'center' },
@@ -386,17 +395,17 @@ const styles = StyleSheet.create({
   quickAction: { flex: 1, backgroundColor: C.surface, borderRadius: 16, padding: 14, alignItems: 'center', gap: 8, ...C.cardShadow },
   qaIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   qaLabel: { fontSize: 11, color: C.dark, fontWeight: '700', textAlign: 'center' },
-  activityItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#F1F5F9', gap: 10 },
-  activityAlert: { backgroundColor: '#FEF2F2', marginHorizontal: -16, paddingHorizontal: 16, borderBottomColor: '#FECACA' },
+  activityItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: bd('#F1F5F9'), gap: 10 },
+  activityAlert: { backgroundColor: bg('#FEF2F2'), marginHorizontal: -16, paddingHorizontal: 16, borderBottomColor: bd('#FECACA') },
   activityIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   activityName: { fontSize: 14, fontWeight: '700', color: C.dark },
   activityContent: { fontSize: 12, color: C.slate, marginTop: 1 },
   activityTime: { fontSize: 11, color: C.slate },
-  followUpItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
-  followUpUrgent: { backgroundColor: '#FEF2F2', marginHorizontal: -16, paddingHorizontal: 16 },
+  followUpItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: bd('#F1F5F9') },
+  followUpUrgent: { backgroundColor: bg('#FEF2F2'), marginHorizontal: -16, paddingHorizontal: 16 },
   followUpName: { fontSize: 14, fontWeight: '700', color: C.dark },
   followUpNote: { fontSize: 12, color: C.slate, marginTop: 1 },
   followUpDays: { fontSize: 13, fontWeight: '800' },
   emptyFeed: { alignItems: 'center', paddingVertical: 24, gap: 10 },
-  emptyFeedText: { fontSize: 14, color: '#94A3B8', fontWeight: '500' },
+  emptyFeedText: { fontSize: 14, color: fg('#94A3B8'), fontWeight: '500' },
 });

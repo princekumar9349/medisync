@@ -12,16 +12,25 @@
  */
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView,
-  KeyboardAvoidingView, Platform, ActivityIndicator, StatusBar, Animated,
+  View,
+  TouchableOpacity,
+  StyleSheet,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+  ActivityIndicator,
+  StatusBar,
+  Animated,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { apiSendOTP, apiVerifyOTP } from '../services/api';
 import { COLORS, FONTS } from '../theme';
+import { bd, bg, fg, solid } from '../palette';
+import { Text, TextInput } from '../components/Text';
 
-const ACCENT = '#0D9488';
+const ACCENT = solid('#0D9488');
 
 // ─── Digit boxes ──────────────────────────────────────────────────────────────
 function CodeInput({ value, onChange, autoFocus }) {
@@ -135,7 +144,7 @@ export default function PhoneVerifyScreen() {
 
   return (
     <View style={s.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#0F766E" />
+      <StatusBar barStyle="light-content" backgroundColor={bg('#0F766E')} />
       <View style={s.heroBg} />
       <SafeAreaView style={{ flex: 1 }}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
@@ -143,13 +152,13 @@ export default function PhoneVerifyScreen() {
 
             {/* Back */}
             <TouchableOpacity style={s.backBtn} onPress={() => step === 1 ? navigation.goBack() : animateTransition(() => { setStep(1); setCode(''); setError(null); })} activeOpacity={0.8}>
-              <Ionicons name="arrow-back" size={20} color="#fff" />
+              <Ionicons name="arrow-back" size={20} color={fg('#fff')} />
             </TouchableOpacity>
 
             {/* Hero */}
             <View style={s.heroSection}>
               <View style={s.heroIconWrap}>
-                <Ionicons name="phone-portrait-outline" size={32} color="#fff" />
+                <Ionicons name="phone-portrait-outline" size={32} color={fg('#fff')} />
               </View>
               <Text style={s.heroTitle}>
                 {step === 1 ? 'Verify Phone' : 'Enter Code'}
@@ -166,13 +175,13 @@ export default function PhoneVerifyScreen() {
 
               {/* MOCK hint */}
               <View style={s.devBanner}>
-                <Ionicons name="code-slash-outline" size={13} color="#7C3AED" />
+                <Ionicons name="code-slash-outline" size={13} color={fg('#7C3AED')} />
                 <Text style={s.devText}>Dev mode: OTP = <Text style={{ fontWeight: '900' }}>123456</Text></Text>
               </View>
 
               {success && (
                 <View style={s.successBox}>
-                  <Ionicons name="checkmark-circle" size={16} color="#059669" />
+                  <Ionicons name="checkmark-circle" size={16} color={fg('#059669')} />
                   <Text style={s.successText}>{success}</Text>
                 </View>
               )}
@@ -199,8 +208,8 @@ export default function PhoneVerifyScreen() {
                   </View>
 
                   <TouchableOpacity style={[s.btn, loading && { opacity: 0.7 }]} onPress={handleSendOTP} disabled={loading} activeOpacity={0.85}>
-                    {loading ? <ActivityIndicator color="#fff" /> : (
-                      <><Text style={s.btnText}>Send OTP</Text><Ionicons name="arrow-forward" size={18} color="#fff" style={{ marginLeft: 8 }} /></>
+                    {loading ? <ActivityIndicator color={fg('#fff')} /> : (
+                      <><Text style={s.btnText}>Send OTP</Text><Ionicons name="arrow-forward" size={18} color={fg('#fff')} style={{ marginLeft: 8 }} /></>
                     )}
                   </TouchableOpacity>
                 </>
@@ -219,8 +228,8 @@ export default function PhoneVerifyScreen() {
                   </View>
 
                   <TouchableOpacity style={[s.btn, (code.length < 6 || loading) && { opacity: 0.55 }]} onPress={handleVerify} disabled={code.length < 6 || loading} activeOpacity={0.85}>
-                    {loading ? <ActivityIndicator color="#fff" /> : (
-                      <><Text style={s.btnText}>Verify Phone</Text><Ionicons name="checkmark" size={18} color="#fff" style={{ marginLeft: 8 }} /></>
+                    {loading ? <ActivityIndicator color={fg('#fff')} /> : (
+                      <><Text style={s.btnText}>Verify Phone</Text><Ionicons name="checkmark" size={18} color={fg('#fff')} style={{ marginLeft: 8 }} /></>
                     )}
                   </TouchableOpacity>
                 </>
@@ -240,29 +249,29 @@ export default function PhoneVerifyScreen() {
 }
 
 const s = StyleSheet.create({
-  container:    { flex: 1, backgroundColor: '#0F766E' },
-  heroBg:       { ...StyleSheet.absoluteFillObject, backgroundColor: '#0F766E' },
+  container:    { flex: 1, backgroundColor: bg('#0F766E') },
+  heroBg:       { ...StyleSheet.absoluteFillObject, backgroundColor: bg('#0F766E') },
   scroll:       { flexGrow: 1, paddingHorizontal: 20, paddingBottom: 40 },
   backBtn:      { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center', marginTop: 12, marginBottom: 8, alignSelf: 'flex-start' },
   heroSection:  { alignItems: 'center', paddingTop: 20, paddingBottom: 28 },
   heroIconWrap: { width: 72, height: 72, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
-  heroTitle:    { fontSize: 24, fontWeight: '800', color: '#fff', marginBottom: 6 },
+  heroTitle:    { fontSize: 24, fontWeight: '800', color: fg('#fff'), marginBottom: 6 },
   heroSub:      { fontSize: 13, color: 'rgba(255,255,255,0.78)', textAlign: 'center', paddingHorizontal: 20 },
-  card:         { backgroundColor: '#fff', borderRadius: 28, padding: 24, marginBottom: 16, elevation: 16, shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.12, shadowRadius: 20 },
-  devBanner:    { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#F5F3FF', borderRadius: 10, padding: 10, marginBottom: 14 },
-  devText:      { fontSize: 12, color: '#7C3AED', flex: 1 },
-  successBox:   { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#BBF7D0', borderRadius: 10, padding: 12, marginBottom: 14, gap: 8 },
-  successText:  { color: '#059669', fontSize: 13, flex: 1 },
-  errorBox:     { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: '#FEF2F2', borderWidth: 1, borderColor: '#FECACA', borderRadius: 10, padding: 12, marginBottom: 14, gap: 8 },
+  card:         { backgroundColor: bg('#fff'), borderRadius: 28, padding: 24, marginBottom: 16, elevation: 16, shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.12, shadowRadius: 20 },
+  devBanner:    { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: bg('#F5F3FF'), borderRadius: 10, padding: 10, marginBottom: 14 },
+  devText:      { fontSize: 12, color: fg('#7C3AED'), flex: 1 },
+  successBox:   { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: bg('#F0FDF4'), borderWidth: 1, borderColor: bd('#BBF7D0'), borderRadius: 10, padding: 12, marginBottom: 14, gap: 8 },
+  successText:  { color: fg('#059669'), fontSize: 13, flex: 1 },
+  errorBox:     { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: bg('#FEF2F2'), borderWidth: 1, borderColor: bd('#FECACA'), borderRadius: 10, padding: 12, marginBottom: 14, gap: 8 },
   errorText:    { color: COLORS.red600, fontSize: 13, flex: 1 },
   inputWrap:    { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.slate50, borderWidth: 1.5, borderColor: COLORS.border, borderRadius: 14, marginBottom: 14, paddingHorizontal: 14, height: 54 },
   textInput:    { flex: 1, fontSize: 15, color: COLORS.slate800 },
   btn:          { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: ACCENT, borderRadius: 16, paddingVertical: 16, marginTop: 4 },
-  btnText:      { color: '#fff', fontSize: 16, fontWeight: '800' },
+  btnText:      { color: fg('#fff'), fontSize: 16, fontWeight: '800' },
   codeLabel:    { fontSize: 14, fontWeight: '700', color: COLORS.slate700, marginBottom: 16, textAlign: 'center' },
   codeRow:      { flexDirection: 'row', gap: 10, justifyContent: 'center', marginBottom: 20 },
   codeBox:      { width: 44, height: 56, borderRadius: 12, borderWidth: 2, borderColor: COLORS.border, backgroundColor: COLORS.slate50, alignItems: 'center', justifyContent: 'center' },
-  codeBoxActive:{ borderColor: ACCENT, backgroundColor: '#F0FDFA' },
+  codeBoxActive:{ borderColor: ACCENT, backgroundColor: bg('#F0FDFA') },
   codeDigit:    { fontSize: 22, fontWeight: '800', color: COLORS.slate800 },
   codeCursor:   { position: 'absolute', bottom: 10, width: 2, height: 20, backgroundColor: ACCENT, borderRadius: 1 },
   resendRow:    { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, marginBottom: 20 },

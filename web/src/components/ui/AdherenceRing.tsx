@@ -22,12 +22,12 @@ export function AdherenceRing({
 
   const strokeColor =
     clamped >= 80
-      ? '#5B8C6E'
+      ? 'var(--color-emerald-500)'
       : clamped >= 60
-        ? '#7889B9'
+        ? 'var(--color-teal-500)'
         : clamped >= 40
-          ? '#C29B6B'
-          : '#B8656F';
+          ? 'var(--color-amber-500)'
+          : 'var(--color-rose-500)';
 
   return (
     <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
@@ -37,7 +37,7 @@ export function AdherenceRing({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="#E6E9F0"
+          stroke="var(--color-slate-200)"
           strokeWidth={strokeWidth}
         />
         <circle
@@ -54,8 +54,8 @@ export function AdherenceRing({
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="text-2xl font-bold tracking-tight text-[#293248]">{clamped}%</span>
-        <span className="text-xs font-medium text-[#727B8D]">{label}</span>
+        <span className="text-2xl font-bold tracking-tight text-slate-800">{clamped}%</span>
+        <span className="text-xs font-medium text-slate-500">{label}</span>
       </div>
     </div>
   );

@@ -319,7 +319,7 @@ export default function PillboxPage() {
           <button
             type="button"
             onClick={() => handleVoiceReminder(med)}
-            className="rounded-xl border border-slate-200/70 bg-white/80 p-2 text-slate-500 transition hover:bg-white hover:text-teal-700"
+            className="rounded-xl border border-slate-200/70 bg-card/80 p-2 text-slate-500 transition hover:bg-card hover:text-teal-700"
             title="Play voice reminder"
             aria-label={`Play voice reminder for ${med.name}`}
           >
@@ -448,7 +448,7 @@ export default function PillboxPage() {
                       className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                         filter === tab.id
                           ? 'bg-teal-600 text-white shadow-xs'
-                          : 'bg-white/80 text-slate-600 hover:bg-white'
+                          : 'bg-card/80 text-slate-600 hover:bg-card'
                       }`}
                     >
                       {tab.label}
@@ -515,7 +515,7 @@ export default function PillboxPage() {
                         className="flex w-full flex-wrap items-center justify-between gap-3 text-left"
                       >
                         <div className="flex items-center gap-3">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/80 shadow-xs">
+                          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-card/80 shadow-xs">
                             {slot.icon}
                           </div>
                           <div>

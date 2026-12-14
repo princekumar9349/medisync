@@ -13,36 +13,45 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  ActivityIndicator, RefreshControl, FlatList, Animated,
-  Dimensions, StatusBar
+  View,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  ActivityIndicator,
+  RefreshControl,
+  FlatList,
+  Animated,
+  Dimensions,
+  StatusBar,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { apiGet } from '../../services/api';
 import { COLORS, FONTS, SPACING, RADIUS, S, SHADOW } from '../../theme';
+import { bg, fg, solid } from '../../palette';
+import { Text } from '../../components/Text';
 
 const { width: SCREEN_W } = Dimensions.get('window');
 const BAR_AREA_W = SCREEN_W - SPACING.lg * 2 - 32; // card padding
 
 // ─── Healthcare color palette for adherence (no harsh red) ────────────────────
 const ADHERENCE_COLORS = {
-  excellent: { bar: '#34C77B', bg: '#E8FAF0', text: '#1A7A47', label: 'Excellent' },
-  good:      { bar: '#14B8A6', bg: '#E6FAFE', text: '#0F766E', label: 'Good' },
-  fair:      { bar: '#F59E0B', bg: '#FEF9EC', text: '#92400E', label: 'Fair' },
-  poor:      { bar: '#E07B6B', bg: '#FEF3F0', text: '#9B3B2C', label: 'Needs Attention' },
+  excellent: { bar: solid('#34C77B'), bg: bg('#E8FAF0'), text: fg('#1A7A47'), label: 'Excellent' },
+  good:      { bar: solid('#14B8A6'), bg: bg('#E6FAFE'), text: fg('#0F766E'), label: 'Good' },
+  fair:      { bar: solid('#F59E0B'), bg: bg('#FEF9EC'), text: fg('#92400E'), label: 'Fair' },
+  poor:      { bar: solid('#E07B6B'), bg: bg('#FEF3F0'), text: fg('#9B3B2C'), label: 'Needs Attention' },
   no_data:   { bar: COLORS.slate200, bg: COLORS.slate50, text: COLORS.slate400, label: 'No Data' },
 };
 
 const RISK_STYLES = {
-  LOW:      { bg: '#E8FAF0', text: '#1A7A47', icon: 'shield-checkmark', label: 'Low Risk' },
-  MODERATE: { bg: '#FEF9EC', text: '#92400E', icon: 'warning-outline',  label: 'Moderate Risk' },
-  HIGH:     { bg: '#FEF3F0', text: '#9B3B2C', icon: 'alert-circle-outline', label: 'Elevated Risk' },
-  CRITICAL: { bg: '#FDE8E5', text: '#7A1E14', icon: 'alert-circle',     label: 'Critical Risk' },
+  LOW:      { bg: bg('#E8FAF0'), text: fg('#1A7A47'), icon: 'shield-checkmark', label: 'Low Risk' },
+  MODERATE: { bg: bg('#FEF9EC'), text: fg('#92400E'), icon: 'warning-outline',  label: 'Moderate Risk' },
+  HIGH:     { bg: bg('#FEF3F0'), text: fg('#9B3B2C'), icon: 'alert-circle-outline', label: 'Elevated Risk' },
+  CRITICAL: { bg: bg('#FDE8E5'), text: fg('#7A1E14'), icon: 'alert-circle',     label: 'Critical Risk' },
 };
 
 // ─── Animated Ring ────────────────────────────────────────────────────────────
-function AdherenceRing({ score = 0, size = 150, color = '#14B8A6' }) {
+function AdherenceRing({ score = 0, size = 150, color = fg('#14B8A6') }) {
   const anim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -125,10 +134,10 @@ function TrendBar({ dataPoints = [] }) {
 
 // ─── Timeline Event Row ───────────────────────────────────────────────────────
 const EVENT_ICON = {
-  DOSE_TAKEN:           { icon: 'checkmark-circle', color: '#34C77B' },
-  DOSE_MISSED:          { icon: 'close-circle',      color: '#E07B6B' },
+  DOSE_TAKEN:           { icon: 'checkmark-circle', color: fg('#34C77B') },
+  DOSE_MISSED:          { icon: 'close-circle',      color: fg('#E07B6B') },
   DOSE_SKIPPED:         { icon: 'play-skip-forward', color: COLORS.slate400 },
-  ESCALATION_TRIGGERED: { icon: 'warning',           color: '#F59E0B' },
+  ESCALATION_TRIGGERED: { icon: 'warning',           color: fg('#F59E0B') },
   CAREGIVER_ALERTED:    { icon: 'people',            color: COLORS.brand600 },
 };
 
@@ -229,10 +238,10 @@ export default function AnalyticsDashboardScreen() {
 
   const adherence = summary?.adherence || {};
   const risk      = summary?.risk      || {};
-  const scoreColor = adherence.score_7d >= 90 ? '#34C77B'
-    : adherence.score_7d >= 75 ? '#14B8A6'
-    : adherence.score_7d >= 60 ? '#F59E0B'
-    : '#E07B6B';
+  const scoreColor = adherence.score_7d >= 90 ? fg('#34C77B')
+    : adherence.score_7d >= 75 ? fg('#14B8A6')
+    : adherence.score_7d >= 60 ? fg('#F59E0B')
+    : fg('#E07B6B');
 
   const riskStyle = RISK_STYLES[risk.level] || RISK_STYLES.LOW;
 
@@ -293,19 +302,19 @@ export default function AnalyticsDashboardScreen() {
 
         {/* ── Streak Cards ─────────────────────────────────────────────────── */}
         <View style={styles.streakRow}>
-          <View style={[styles.streakCard, { backgroundColor: '#E8FAF0' }]}>
-            <Ionicons name="flame" size={24} color="#34C77B" />
-            <Text style={[styles.streakNum, { color: '#1A7A47' }]}>{adherence.streak_current || 0}</Text>
+          <View style={[styles.streakCard, { backgroundColor: bg('#E8FAF0') }]}>
+            <Ionicons name="flame" size={24} color={fg('#34C77B')} />
+            <Text style={[styles.streakNum, { color: fg('#1A7A47') }]}>{adherence.streak_current || 0}</Text>
             <Text style={styles.streakLabel}>Day Streak</Text>
           </View>
-          <View style={[styles.streakCard, { backgroundColor: '#E6FAFE' }]}>
+          <View style={[styles.streakCard, { backgroundColor: bg('#E6FAFE') }]}>
             <Ionicons name="trophy-outline" size={24} color={COLORS.brand600} />
             <Text style={[styles.streakNum, { color: COLORS.brand700 }]}>{adherence.streak_longest || 0}</Text>
             <Text style={styles.streakLabel}>Best Streak</Text>
           </View>
-          <View style={[styles.streakCard, { backgroundColor: '#FEF9EC' }]}>
-            <Ionicons name="checkmark-done" size={24} color="#D97706" />
-            <Text style={[styles.streakNum, { color: '#92400E' }]}>{adherence.taken_7d || 0}</Text>
+          <View style={[styles.streakCard, { backgroundColor: bg('#FEF9EC') }]}>
+            <Ionicons name="checkmark-done" size={24} color={fg('#D97706')} />
+            <Text style={[styles.streakNum, { color: fg('#92400E') }]}>{adherence.taken_7d || 0}</Text>
             <Text style={styles.streakLabel}>Doses Taken</Text>
           </View>
         </View>
@@ -446,7 +455,7 @@ const styles = StyleSheet.create({
 
   // Window toggle
   windowToggle: { flexDirection: 'row', borderRadius: RADIUS.full, overflow: 'hidden', borderWidth: 1, borderColor: COLORS.border },
-  toggleBtn:    { paddingHorizontal: 12, paddingVertical: 5, backgroundColor: COLORS.white },
+  toggleBtn:    { paddingHorizontal: 12, paddingVertical: 5, backgroundColor: COLORS.surface },
   toggleBtnActive: { backgroundColor: COLORS.brand600 },
   toggleText:   { fontSize: FONTS.xs, fontWeight: FONTS.bold, color: COLORS.slate500 },
   toggleTextActive: { color: COLORS.white },

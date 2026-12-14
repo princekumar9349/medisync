@@ -25,29 +25,29 @@ export function Input({
   return (
     <div className="w-full">
       {label && (
-        <label htmlFor={inputId} className="mb-1.5 block text-xs font-semibold text-[#293248]">
+        <label htmlFor={inputId} className="mb-1.5 block text-xs font-semibold text-slate-800">
           {label}
         </label>
       )}
       <div className="relative flex items-center">
         {leftIcon && (
-          <span className="pointer-events-none absolute left-3.5 text-[#727B8D]">{leftIcon}</span>
+          <span className="pointer-events-none absolute left-3.5 text-slate-500">{leftIcon}</span>
         )}
         <input
           id={inputId}
-          className={`min-h-[42px] w-full rounded-xl border bg-[#FCFDFF] px-3.5 py-2 text-sm text-[#293248] placeholder:text-[#727B8D]/75 transition-colors focus:border-[#7889B9] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7889B9]/25 disabled:cursor-not-allowed disabled:bg-[#F0F2F8] disabled:opacity-65 ${
+          className={`min-h-[42px] w-full rounded-xl border bg-card px-3.5 py-2 text-sm text-slate-800 placeholder:text-slate-500/75 transition-colors focus:border-teal-500 focus:bg-card focus:outline-none focus:ring-2 focus:ring-teal-500/25 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:opacity-65 ${
             leftIcon ? 'pl-10' : ''
           } ${rightElement ? 'pr-11' : ''} ${
-            error ? 'border-[#C37C86] focus:border-[#A84D58] focus:ring-[#A84D58]/20' : 'border-[#E6E9F0]'
+            error ? 'border-rose-400 focus:border-rose-600 focus:ring-rose-600/20' : 'border-slate-200'
           } ${className}`}
           {...props}
         />
         {rightElement && <div className="absolute right-2.5 flex items-center">{rightElement}</div>}
       </div>
       {error ? (
-        <p className="mt-1.5 text-xs font-medium text-[#8C3F4A]">{error}</p>
+        <p className="mt-1.5 text-xs font-medium text-rose-700">{error}</p>
       ) : hint ? (
-        <p className="mt-1.5 text-xs text-[#727B8D]">{hint}</p>
+        <p className="mt-1.5 text-xs text-slate-500">{hint}</p>
       ) : null}
     </div>
   );
@@ -64,21 +64,21 @@ export function Textarea({ label, error, hint, className = '', id, ...props }: T
   return (
     <div className="w-full">
       {label && (
-        <label htmlFor={inputId} className="mb-1.5 block text-xs font-semibold text-[#293248]">
+        <label htmlFor={inputId} className="mb-1.5 block text-xs font-semibold text-slate-800">
           {label}
         </label>
       )}
       <textarea
         id={inputId}
-        className={`w-full rounded-xl border bg-[#FCFDFF] px-3.5 py-2.5 text-sm text-[#293248] placeholder:text-[#727B8D]/75 transition-colors focus:border-[#7889B9] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7889B9]/25 ${
-          error ? 'border-[#C37C86]' : 'border-[#E6E9F0]'
+        className={`w-full rounded-xl border bg-card px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-500/75 transition-colors focus:border-teal-500 focus:bg-card focus:outline-none focus:ring-2 focus:ring-teal-500/25 ${
+          error ? 'border-rose-400' : 'border-slate-200'
         } ${className}`}
         {...props}
       />
       {error ? (
-        <p className="mt-1.5 text-xs font-medium text-[#8C3F4A]">{error}</p>
+        <p className="mt-1.5 text-xs font-medium text-rose-700">{error}</p>
       ) : hint ? (
-        <p className="mt-1.5 text-xs text-[#727B8D]">{hint}</p>
+        <p className="mt-1.5 text-xs text-slate-500">{hint}</p>
       ) : null}
     </div>
   );

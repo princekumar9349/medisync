@@ -3,13 +3,15 @@
  * an unread counter, and an in-app notification banner.
  */
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { AppState, Text, TouchableOpacity, Vibration, View } from 'react-native';
+import { AppState, TouchableOpacity, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from './AuthContext';
 import { API_BASE, apiGet } from '../services/api';
+import { bg, fg } from '../palette';
+import { Text } from '../components/Text';
 
 const RealtimeContext = createContext({ unread: 0, subscribe: () => () => {}, setOpenThread: () => {}, refreshUnread: () => {} });
 const SOCKET_URL = `${API_BASE.replace(/^http/, 'ws')}/ws/events`;
@@ -133,13 +135,13 @@ export function RealtimeProvider({ navigationRef, children }) {
           style={{
             position: 'absolute', top: insets.top + 8, left: 12, right: 12, zIndex: 10000, elevation: 20,
             flexDirection: 'row', gap: 12, alignItems: 'center', padding: 14, borderRadius: 16,
-            backgroundColor: banner.urgent ? '#B91C1C' : '#0F172A',
+            backgroundColor: banner.urgent ? bg('#B91C1C') : bg('#0F172A'),
           }}
         >
-          <Ionicons name={banner.urgent ? 'warning' : 'chatbubble-ellipses'} size={22} color="#fff" />
+          <Ionicons name={banner.urgent ? 'warning' : 'chatbubble-ellipses'} size={22} color={fg('#fff')} />
           <View style={{ flex: 1 }}>
-            <Text style={{ color: '#fff', fontWeight: '800' }} numberOfLines={1}>{banner.title}</Text>
-            <Text style={{ color: '#E2E8F0' }} numberOfLines={2}>{banner.preview}</Text>
+            <Text style={{ color: fg('#fff'), fontWeight: '800' }} numberOfLines={1}>{banner.title}</Text>
+            <Text style={{ color: fg('#E2E8F0') }} numberOfLines={2}>{banner.preview}</Text>
           </View>
         </TouchableOpacity>
       ) : null}

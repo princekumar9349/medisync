@@ -4,8 +4,15 @@
  */
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
-  View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator,
-  StatusBar, RefreshControl, Animated, Platform,
+  View,
+  StyleSheet,
+  FlatList,
+  TouchableOpacity,
+  ActivityIndicator,
+  StatusBar,
+  RefreshControl,
+  Animated,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,6 +21,8 @@ import {
   apiGetNotifications, apiMarkNotificationsRead,
   apiGetUnreadNotificationCount, apiNotificationAnalytics,
 } from '../../services/api';
+import { bd, bg, fg } from '../../palette';
+import { Text } from '../../components/Text';
 
 // ─── Config ────────────────────────────────────────────────────────────────────
 const TABS = [
@@ -26,19 +35,19 @@ const TABS = [
 ];
 
 const SEVERITY_CFG = {
-  critical: { bg: '#FEF2F2', border: '#FECACA', icon: '#DC2626', text: '#DC2626', label: 'CRITICAL' },
-  high:     { bg: '#FFF7ED', border: '#FED7AA', icon: '#EA580C', text: '#C2410C', label: 'HIGH'     },
-  medium:   { bg: '#FFFBEB', border: '#FDE68A', icon: '#D97706', text: '#B45309', label: 'MEDIUM'   },
-  low:      { bg: '#F0FDFA', border: '#99F6E4', icon: '#0D9488', text: '#0F766E', label: 'LOW'      },
+  critical: { bg: bg('#FEF2F2'), border: bd('#FECACA'), icon: fg('#DC2626'), text: fg('#DC2626'), label: 'CRITICAL' },
+  high:     { bg: bg('#FFF7ED'), border: bd('#FED7AA'), icon: fg('#EA580C'), text: fg('#C2410C'), label: 'HIGH'     },
+  medium:   { bg: bg('#FFFBEB'), border: bd('#FDE68A'), icon: fg('#D97706'), text: fg('#B45309'), label: 'MEDIUM'   },
+  low:      { bg: bg('#F0FDFA'), border: bd('#99F6E4'), icon: fg('#0D9488'), text: fg('#0F766E'), label: 'LOW'      },
 };
 
 const TYPE_CFG = {
-  doctor_message: { icon: 'chatbubble',    color: '#4338CA', bg: '#EEF2FF' },
-  medicine:       { icon: 'medkit',        color: '#0D9488', bg: '#F0FDFA' },
-  emergency:      { icon: 'alert-circle',  color: '#DC2626', bg: '#FEF2F2' },
-  ai_warning:     { icon: 'flash',         color: '#7C3AED', bg: '#F5F3FF' },
-  caretaker:      { icon: 'people',        color: '#D97706', bg: '#FFFBEB' },
-  system:         { icon: 'information',   color: '#475569', bg: '#F8FAFC' },
+  doctor_message: { icon: 'chatbubble',    color: fg('#4338CA'), bg: bg('#EEF2FF') },
+  medicine:       { icon: 'medkit',        color: fg('#0D9488'), bg: bg('#F0FDFA') },
+  emergency:      { icon: 'alert-circle',  color: fg('#DC2626'), bg: bg('#FEF2F2') },
+  ai_warning:     { icon: 'flash',         color: fg('#7C3AED'), bg: bg('#F5F3FF') },
+  caretaker:      { icon: 'people',        color: fg('#D97706'), bg: bg('#FFFBEB') },
+  system:         { icon: 'information',   color: fg('#475569'), bg: bg('#F8FAFC') },
 };
 
 function timeAgo(isoStr) {
@@ -94,7 +103,7 @@ function NotifCard({ item, onPress, onMarkRead }) {
             {item.action_route ? (
               <View style={s.actionHint}>
                 <Text style={s.actionHintText}>Tap to open</Text>
-                <Ionicons name="chevron-forward" size={12} color="#94A3B8" />
+                <Ionicons name="chevron-forward" size={12} color={fg('#94A3B8')} />
               </View>
             ) : null}
           </View>
@@ -168,12 +177,12 @@ export default function NotificationCenterScreen() {
 
   return (
     <View style={s.screen}>
-      <StatusBar barStyle="light-content" backgroundColor="#0F172A" />
-      <SafeAreaView edges={['top']} style={{ backgroundColor: '#0F172A' }}>
+      <StatusBar barStyle="light-content" backgroundColor={bg('#0F172A')} />
+      <SafeAreaView edges={['top']} style={{ backgroundColor: bg('#0F172A') }}>
         {/* Header */}
         <View style={s.header}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={s.backBtn} activeOpacity={0.8}>
-            <Ionicons name="arrow-back" size={22} color="#fff" />
+            <Ionicons name="arrow-back" size={22} color={fg('#fff')} />
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
             <Text style={s.headerTitle}>Notifications</Text>
@@ -205,7 +214,7 @@ export default function NotificationCenterScreen() {
                 <Ionicons
                   name={isActive ? t.icon : `${t.icon}-outline`}
                   size={14}
-                  color={isActive ? '#fff' : 'rgba(255,255,255,0.5)'}
+                  color={isActive ? fg('#fff') : 'rgba(255,255,255,0.5)'}
                   style={{ marginRight: 4 }}
                 />
                 <Text style={[s.tabText, isActive && s.tabTextActive]}>{t.label}</Text>
@@ -223,7 +232,7 @@ export default function NotificationCenterScreen() {
       {/* Content */}
       {loading ? (
         <View style={s.loader}>
-          <ActivityIndicator size="large" color="#0D9488" />
+          <ActivityIndicator size="large" color={fg('#0D9488')} />
           <Text style={s.loaderText}>Loading notifications…</Text>
         </View>
       ) : (
@@ -236,7 +245,7 @@ export default function NotificationCenterScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={() => { setRefreshing(true); load(true); }}
-              colors={['#0D9488']}
+              colors={[bg('#0D9488')]}
             />
           }
           renderItem={({ item }) => (
@@ -249,7 +258,7 @@ export default function NotificationCenterScreen() {
           ListEmptyComponent={
             <View style={s.empty}>
               <View style={s.emptyCircle}>
-                <Ionicons name="notifications-off-outline" size={44} color="#94A3B8" />
+                <Ionicons name="notifications-off-outline" size={44} color={fg('#94A3B8')} />
               </View>
               <Text style={s.emptyTitle}>No notifications</Text>
               <Text style={s.emptySub}>
@@ -274,45 +283,45 @@ export default function NotificationCenterScreen() {
 }
 
 const s = StyleSheet.create({
-  screen:    { flex: 1, backgroundColor: '#F8FAFC' },
+  screen:    { flex: 1, backgroundColor: bg('#F8FAFC') },
   header:    { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14, gap: 12 },
   backBtn:   { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },
-  headerTitle:{ fontSize: 18, fontWeight: '800', color: '#fff' },
+  headerTitle:{ fontSize: 18, fontWeight: '800', color: fg('#fff') },
   headerSub: { fontSize: 12, color: 'rgba(255,255,255,0.65)', marginTop: 1 },
   markAllBtn:{ backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 6 },
-  markAllText:{ fontSize: 12, fontWeight: '700', color: '#fff' },
+  markAllText:{ fontSize: 12, fontWeight: '700', color: fg('#fff') },
 
   tabs:      { paddingHorizontal: 12, paddingBottom: 12, gap: 8 },
   tab:       { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.1)' },
-  tabActive: { backgroundColor: '#0D9488' },
+  tabActive: { backgroundColor: bg('#0D9488') },
   tabText:   { fontSize: 12, fontWeight: '700', color: 'rgba(255,255,255,0.6)' },
-  tabTextActive: { color: '#fff' },
-  tabBadge:  { marginLeft: 5, backgroundColor: '#DC2626', borderRadius: 10, minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
-  tabBadgeText: { fontSize: 10, fontWeight: '900', color: '#fff' },
+  tabTextActive: { color: fg('#fff') },
+  tabBadge:  { marginLeft: 5, backgroundColor: bg('#DC2626'), borderRadius: 10, minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  tabBadgeText: { fontSize: 10, fontWeight: '900', color: fg('#fff') },
 
   loader:    { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
-  loaderText:{ fontSize: 14, color: '#64748B' },
+  loaderText:{ fontSize: 14, color: fg('#64748B') },
   list:      { padding: 16, paddingBottom: 40 },
-  listHeader:{ fontSize: 12, fontWeight: '700', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 12 },
+  listHeader:{ fontSize: 12, fontWeight: '700', color: fg('#94A3B8'), textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 12 },
 
   card:      { flexDirection: 'row', alignItems: 'flex-start', borderRadius: 16, borderWidth: 1, padding: 14, marginBottom: 10, position: 'relative', gap: 12, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.04, shadowRadius: 3, elevation: 1 },
   cardUnread:{ shadowOpacity: 0.08, elevation: 3 },
-  unreadDot: { position: 'absolute', top: 14, right: 14, width: 8, height: 8, borderRadius: 4, backgroundColor: '#0D9488' },
+  unreadDot: { position: 'absolute', top: 14, right: 14, width: 8, height: 8, borderRadius: 4, backgroundColor: bg('#0D9488') },
   iconWrap:  { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   cardBody:  { flex: 1 },
   cardHeader:{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, marginBottom: 4 },
-  cardTitle: { fontSize: 14, fontWeight: '600', color: '#1E293B', flex: 1 },
+  cardTitle: { fontSize: 14, fontWeight: '600', color: fg('#1E293B'), flex: 1 },
   cardTitleUnread: { fontWeight: '800' },
-  cardTime:  { fontSize: 11, color: '#94A3B8', flexShrink: 0 },
-  cardDesc:  { fontSize: 13, color: '#475569', lineHeight: 19, marginBottom: 8 },
+  cardTime:  { fontSize: 11, color: fg('#94A3B8'), flexShrink: 0 },
+  cardDesc:  { fontSize: 13, color: fg('#475569'), lineHeight: 19, marginBottom: 8 },
   cardFooter:{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   severityBadge: { borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 },
   severityText:  { fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
   actionHint:    { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  actionHintText:{ fontSize: 11, color: '#94A3B8' },
+  actionHintText:{ fontSize: 11, color: fg('#94A3B8') },
 
   empty:      { alignItems: 'center', paddingTop: 60, gap: 14 },
-  emptyCircle:{ width: 88, height: 88, borderRadius: 44, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' },
-  emptyTitle: { fontSize: 18, fontWeight: '800', color: '#334155' },
-  emptySub:   { fontSize: 14, color: '#94A3B8', textAlign: 'center', paddingHorizontal: 40 },
+  emptyCircle:{ width: 88, height: 88, borderRadius: 44, backgroundColor: bg('#F1F5F9'), alignItems: 'center', justifyContent: 'center' },
+  emptyTitle: { fontSize: 18, fontWeight: '800', color: fg('#334155') },
+  emptySub:   { fontSize: 14, color: fg('#94A3B8'), textAlign: 'center', paddingHorizontal: 40 },
 });

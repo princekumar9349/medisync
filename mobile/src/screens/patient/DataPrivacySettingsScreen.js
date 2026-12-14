@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { COLORS, FONTS, SPACING, RADIUS, S } from '../../theme';
 import { useAuth } from '../../context/AuthContext';
 import { apiGet, apiPost } from '../../services/api';
+import { solid } from '../../palette';
+import { Text } from '../../components/Text';
 
 function ActionRow({ icon, label, description, accent, onPress, danger }) {
   return (
@@ -111,7 +113,7 @@ export default function DataPrivacySettingsScreen() {
             icon="people-outline" 
             label="Caregiver Access" 
             description="Manage who can see your health data" 
-            accent="#D97706" 
+            accent={solid('#D97706')} 
             onPress={() => navigation.navigate('CaretakerSettings')} 
           />
         </View>
@@ -142,7 +144,7 @@ export default function DataPrivacySettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 16, backgroundColor: COLORS.white, borderBottomWidth: 1, borderColor: COLORS.border },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 16, backgroundColor: COLORS.surface, borderBottomWidth: 1, borderColor: COLORS.border },
   backBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: COLORS.slate100, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontSize: 18, fontWeight: FONTS.bold, color: COLORS.slate800 },
   scroll: { padding: SPACING.lg, paddingBottom: 100 },

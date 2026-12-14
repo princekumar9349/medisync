@@ -14,17 +14,26 @@
  */
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView,
-  KeyboardAvoidingView, Platform, ActivityIndicator, StatusBar,
-  Dimensions, Animated,
+  View,
+  TouchableOpacity,
+  StyleSheet,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+  ActivityIndicator,
+  StatusBar,
+  Dimensions,
+  Animated,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { apiForgotPassword, apiResetPassword } from '../services/api';
 import { COLORS, FONTS, RADIUS, SPACING } from '../theme';
+import { bd, bg, fg, solid } from '../palette';
+import { Text, TextInput } from '../components/Text';
 
 const { height } = Dimensions.get('window');
-const ACCENT = '#0D9488';
+const ACCENT = solid('#0D9488');
 
 // ─── Input Component ─────────────────────────────────────────────────────────
 function PInput({ icon, placeholder, value, onChangeText, secureTextEntry, keyboardType, showToggle, toggleState, onToggle, maxLength, editable = true }) {
@@ -66,7 +75,7 @@ function PwStrength({ password }) {
   if (/[0-9]/.test(password)) str++;
   if (/[^A-Za-z0-9]/.test(password)) str++;
   const labels = ['', 'Weak', 'Fair', 'Good', 'Strong', 'Excellent'];
-  const clrs   = ['', '#EF4444', '#F59E0B', '#3B82F6', '#10B981', '#059669'];
+  const clrs   = ['', solid('#EF4444'), solid('#F59E0B'), solid('#3B82F6'), solid('#10B981'), solid('#059669')];
   return (
     <View style={{ marginBottom: 14, marginTop: -8 }}>
       <View style={{ flexDirection: 'row', gap: 4 }}>
@@ -228,7 +237,7 @@ export default function ForgotPasswordScreen({ navigation }) {
 
   return (
     <View style={s.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#0F766E" />
+      <StatusBar barStyle="light-content" backgroundColor={bg('#0F766E')} />
       <View style={s.heroBg} />
       <SafeAreaView style={{ flex: 1 }}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
@@ -236,13 +245,13 @@ export default function ForgotPasswordScreen({ navigation }) {
 
             {/* Back button */}
             <TouchableOpacity style={s.backBtn} onPress={() => step === 1 ? navigation.goBack() : animateTransition(() => { setStep(s => s - 1); setError(null); })} activeOpacity={0.8}>
-              <Ionicons name="arrow-back" size={20} color="#fff" />
+              <Ionicons name="arrow-back" size={20} color={fg('#fff')} />
             </TouchableOpacity>
 
             {/* Hero */}
             <View style={s.heroSection}>
               <View style={s.heroIconWrap}>
-                <Ionicons name={current.icon} size={32} color="#fff" />
+                <Ionicons name={current.icon} size={32} color={fg('#fff')} />
               </View>
               <Text style={s.heroTitle}>{current.title}</Text>
               <Text style={s.heroSub}>{current.subtitle}</Text>
@@ -255,7 +264,7 @@ export default function ForgotPasswordScreen({ navigation }) {
               {/* Success banner */}
               {success && (
                 <View style={s.successBox}>
-                  <Ionicons name="checkmark-circle" size={16} color="#059669" />
+                  <Ionicons name="checkmark-circle" size={16} color={fg('#059669')} />
                   <Text style={s.successText}>{success}</Text>
                 </View>
               )}
@@ -285,8 +294,8 @@ export default function ForgotPasswordScreen({ navigation }) {
                     </Text>
                   </View>
                   <TouchableOpacity style={[s.btn, loading && { opacity: 0.7 }]} onPress={handleRequestCode} disabled={loading} activeOpacity={0.85}>
-                    {loading ? <ActivityIndicator color="#fff" /> : (
-                      <><Text style={s.btnText}>Send Reset Code</Text><Ionicons name="arrow-forward" size={18} color="#fff" style={{ marginLeft: 8 }} /></>
+                    {loading ? <ActivityIndicator color={fg('#fff')} /> : (
+                      <><Text style={s.btnText}>Send Reset Code</Text><Ionicons name="arrow-forward" size={18} color={fg('#fff')} style={{ marginLeft: 8 }} /></>
                     )}
                   </TouchableOpacity>
                 </>
@@ -310,7 +319,7 @@ export default function ForgotPasswordScreen({ navigation }) {
 
                   <TouchableOpacity style={[s.btn, code.length < 6 && { opacity: 0.55 }]} onPress={handleCodeNext} disabled={code.length < 6} activeOpacity={0.85}>
                     <Text style={s.btnText}>Continue</Text>
-                    <Ionicons name="arrow-forward" size={18} color="#fff" style={{ marginLeft: 8 }} />
+                    <Ionicons name="arrow-forward" size={18} color={fg('#fff')} style={{ marginLeft: 8 }} />
                   </TouchableOpacity>
                 </>
               )}
@@ -334,8 +343,8 @@ export default function ForgotPasswordScreen({ navigation }) {
                     secureTextEntry showToggle toggleState={showCPw} onToggle={() => setShowCPw(!showCPw)}
                   />
                   <TouchableOpacity style={[s.btn, loading && { opacity: 0.7 }]} onPress={handleReset} disabled={loading} activeOpacity={0.85}>
-                    {loading ? <ActivityIndicator color="#fff" /> : (
-                      <><Text style={s.btnText}>Reset Password</Text><Ionicons name="checkmark" size={18} color="#fff" style={{ marginLeft: 8 }} /></>
+                    {loading ? <ActivityIndicator color={fg('#fff')} /> : (
+                      <><Text style={s.btnText}>Reset Password</Text><Ionicons name="checkmark" size={18} color={fg('#fff')} style={{ marginLeft: 8 }} /></>
                     )}
                   </TouchableOpacity>
                 </>
@@ -354,41 +363,41 @@ export default function ForgotPasswordScreen({ navigation }) {
 }
 
 const s = StyleSheet.create({
-  container:   { flex: 1, backgroundColor: '#0F766E' },
-  heroBg:      { ...StyleSheet.absoluteFillObject, backgroundColor: '#0F766E' },
+  container:   { flex: 1, backgroundColor: bg('#0F766E') },
+  heroBg:      { ...StyleSheet.absoluteFillObject, backgroundColor: bg('#0F766E') },
   scroll:      { flexGrow: 1, paddingHorizontal: 20, paddingBottom: 40 },
 
   backBtn:     { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center', marginTop: 12, marginBottom: 8, alignSelf: 'flex-start' },
 
   heroSection: { alignItems: 'center', paddingTop: 20, paddingBottom: 28 },
   heroIconWrap:{ width: 72, height: 72, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
-  heroTitle:   { fontSize: 24, fontWeight: '800', color: '#fff', marginBottom: 6 },
+  heroTitle:   { fontSize: 24, fontWeight: '800', color: fg('#fff'), marginBottom: 6 },
   heroSub:     { fontSize: 13, color: 'rgba(255,255,255,0.78)', textAlign: 'center', paddingHorizontal: 20 },
 
-  card:        { backgroundColor: '#fff', borderRadius: 28, padding: 24, marginBottom: 16, elevation: 16, shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.12, shadowRadius: 20 },
+  card:        { backgroundColor: bg('#fff'), borderRadius: 28, padding: 24, marginBottom: 16, elevation: 16, shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.12, shadowRadius: 20 },
 
   dot:         { width: 8, height: 8, borderRadius: 4, backgroundColor: COLORS.slate200 },
   dotActive:   { width: 24, backgroundColor: ACCENT },
   dotDone:     { backgroundColor: ACCENT + '99' },
 
-  successBox:  { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#BBF7D0', borderRadius: 10, padding: 12, marginBottom: 14, gap: 8 },
-  successText: { color: '#059669', fontSize: 13, flex: 1 },
-  errorBox:    { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: '#FEF2F2', borderWidth: 1, borderColor: '#FECACA', borderRadius: 10, padding: 12, marginBottom: 14, gap: 8 },
+  successBox:  { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: bg('#F0FDF4'), borderWidth: 1, borderColor: bd('#BBF7D0'), borderRadius: 10, padding: 12, marginBottom: 14, gap: 8 },
+  successText: { color: fg('#059669'), fontSize: 13, flex: 1 },
+  errorBox:    { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: bg('#FEF2F2'), borderWidth: 1, borderColor: bd('#FECACA'), borderRadius: 10, padding: 12, marginBottom: 14, gap: 8 },
   errorText:   { color: COLORS.red600, fontSize: 13, flex: 1 },
 
   inputWrap:   { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.slate50, borderWidth: 1.5, borderRadius: 14, marginBottom: 14, paddingHorizontal: 14, height: 54 },
   textInput:   { flex: 1, fontSize: 15, color: COLORS.slate800 },
 
-  infoBox:     { flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: '#F0FDFA', borderRadius: 10, padding: 12, marginBottom: 14 },
+  infoBox:     { flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: bg('#F0FDFA'), borderRadius: 10, padding: 12, marginBottom: 14 },
   infoText:    { fontSize: 12, color: ACCENT, flex: 1, lineHeight: 17 },
 
   btn:         { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: ACCENT, borderRadius: 16, paddingVertical: 16, marginTop: 4 },
-  btnText:     { color: '#fff', fontSize: 16, fontWeight: '800' },
+  btnText:     { color: fg('#fff'), fontSize: 16, fontWeight: '800' },
 
   codeLabel:   { fontSize: 14, fontWeight: '700', color: COLORS.slate700, marginBottom: 16, textAlign: 'center' },
   codeRow:     { flexDirection: 'row', gap: 10, justifyContent: 'center', marginBottom: 20 },
   codeBox:     { width: 44, height: 56, borderRadius: 12, borderWidth: 2, borderColor: COLORS.border, backgroundColor: COLORS.slate50, alignItems: 'center', justifyContent: 'center' },
-  codeBoxActive:{ borderColor: ACCENT, backgroundColor: '#F0FDFA' },
+  codeBoxActive:{ borderColor: ACCENT, backgroundColor: bg('#F0FDFA') },
   codeDigit:   { fontSize: 22, fontWeight: '800', color: COLORS.slate800 },
   codeCursor:  { position: 'absolute', bottom: 10, width: 2, height: 20, backgroundColor: ACCENT, borderRadius: 1 },
 

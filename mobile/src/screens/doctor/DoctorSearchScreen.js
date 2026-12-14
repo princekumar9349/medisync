@@ -5,14 +5,20 @@
 
 import React, { useState, useCallback } from 'react';
 import {
-  View, Text, TextInput, FlatList, TouchableOpacity,
-  StyleSheet, ActivityIndicator, StatusBar, Alert,
+  View,
+  FlatList,
+  TouchableOpacity,
+  StyleSheet,
+  ActivityIndicator,
+  StatusBar,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, FONTS, SPACING, RADIUS, SHADOW } from '../../theme';
 import { apiSearchAllPatients, apiAssignPatient } from '../../services/api';
 import { useFocusEffect } from '@react-navigation/native';
+import { Text, TextInput } from '../../components/Text';
 
 export default function DoctorSearchScreen({ navigation }) {
   const [query, setQuery]         = useState('');
@@ -159,12 +165,12 @@ export default function DoctorSearchScreen({ navigation }) {
 const styles = StyleSheet.create({
   container:   { flex: 1, backgroundColor: COLORS.bgLight },
   header:      { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: SPACING.xl, paddingVertical: SPACING.lg },
-  backBtn:     { width: 40, height: 40, borderRadius: 20, backgroundColor: COLORS.white, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: COLORS.border },
+  backBtn:     { width: 40, height: 40, borderRadius: 20, backgroundColor: COLORS.surface, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: COLORS.border },
   headerTitle: { fontSize: FONTS.xl, fontWeight: FONTS.bold, color: COLORS.slate800 },
 
   searchBar: {
     flexDirection: 'row', alignItems: 'center',
-    backgroundColor: COLORS.white, borderRadius: RADIUS.lg,
+    backgroundColor: COLORS.surface, borderRadius: RADIUS.lg,
     marginHorizontal: SPACING.xl, paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm, marginBottom: SPACING.lg,
     borderWidth: 1, borderColor: COLORS.border,
@@ -175,7 +181,7 @@ const styles = StyleSheet.create({
 
   card: {
     flexDirection: 'row', alignItems: 'center',
-    backgroundColor: COLORS.white, borderRadius: RADIUS.lg,
+    backgroundColor: COLORS.surface, borderRadius: RADIUS.lg,
     padding: SPACING.md, marginBottom: SPACING.sm,
     borderWidth: 1, borderColor: COLORS.border,
   },

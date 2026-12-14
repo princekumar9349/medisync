@@ -174,7 +174,7 @@ function RxComposeInner() {
                 <select
                   value={selectedPatientId}
                   onChange={(e) => setSelectedPatientId(e.target.value)}
-                  className="min-h-[44px] w-full rounded-2xl border border-slate-200/80 bg-white/85 px-4 text-sm text-slate-800"
+                  className="min-h-[44px] w-full rounded-2xl border border-slate-200/80 bg-card/85 px-4 text-sm text-slate-800"
                 >
                   <option value="">Select patient…</option>
                   {patients.map((p) => (
@@ -255,7 +255,7 @@ function RxComposeInner() {
                     key={`${tpl.name}-${i}`}
                     type="button"
                     onClick={() => quickAddMedicine(tpl)}
-                    className="rounded-full border border-violet-200 bg-white/85 px-3.5 py-1.5 text-xs font-semibold text-violet-900 transition hover:bg-violet-100"
+                    className="rounded-full border border-violet-200 bg-card/85 px-3.5 py-1.5 text-xs font-semibold text-violet-900 transition hover:bg-violet-100"
                   >
                     + {tpl.name} {tpl.dosage}
                   </button>
@@ -341,7 +341,7 @@ function RxComposeInner() {
                     key={q.label}
                     type="button"
                     onClick={() => setFollowUpDate(addDaysIso(q.days))}
-                    className="rounded-full border border-teal-200 bg-white/85 px-3 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-50"
+                    className="rounded-full border border-teal-200 bg-card/85 px-3 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-50"
                   >
                     {q.label}
                   </button>

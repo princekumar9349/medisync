@@ -17,6 +17,9 @@ import { View, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { useFonts } from 'expo-font';
+import { fontFiles } from './src/components/Text';
+import { isDark } from './src/palette';
 import { NavigationContainerRef } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -178,6 +181,10 @@ export default function App() {
     consumePendingNav(navigationRef);
   }
 
+  // Draw only once the font is ready; a load error falls back to the system font.
+  const [fontsReady, fontError] = useFonts(fontFiles);
+  if (!fontsReady && !fontError) return null;
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
@@ -195,7 +202,7 @@ export default function App() {
               <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
                 <VoiceAssistant navigationRef={navigationRef} />
               </View>
-              <StatusBar style="auto" />
+              <StatusBar style={isDark ? 'light' : 'dark'} />
             </ToastProvider>
           </AppThemeProvider>
         </AuthProvider>

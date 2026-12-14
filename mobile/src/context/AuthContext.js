@@ -11,6 +11,7 @@ import {
   getToken, getUser, setUser, clearToken,
   apiGetMe, saveUiRole, apiRegisterPushToken, setGlobalLogoutHandler,
 } from '../services/api';
+import { fg } from '../palette';
 
 const AUTH_KEYS = ['medisync_token', 'medisync_user', 'medisync_ui_role'];
 const ROLE_KEY  = 'medisync_ui_role';
@@ -93,18 +94,18 @@ export function AuthProvider({ children }) {
           name: 'Medication Reminders',
           importance: Notifications.AndroidImportance.HIGH,
           vibrationPattern: [0, 250, 250, 250],
-          lightColor: '#0D9488',
+          lightColor: fg('#0D9488'),
         });
         await Notifications.setNotificationChannelAsync('doctor-alerts', {
           name: 'Doctor Alerts',
           importance: Notifications.AndroidImportance.MAX,
-          lightColor: '#EF4444',
+          lightColor: fg('#EF4444'),
           sound: 'default',
         });
         await Notifications.setNotificationChannelAsync('emergency', {
           name: 'Emergency',
           importance: Notifications.AndroidImportance.MAX,
-          lightColor: '#EF4444',
+          lightColor: fg('#EF4444'),
           sound: 'default',
           bypassDnd: true,
         });

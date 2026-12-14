@@ -1,7 +1,15 @@
 import React, { useState } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  Switch, Alert, StatusBar, Platform, Modal, TextInput, ActivityIndicator,
+  View,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  Switch,
+  Alert,
+  StatusBar,
+  Platform,
+  Modal,
+  ActivityIndicator,
 } from 'react-native';
 import * as Speech from 'expo-speech';
 import { Ionicons } from '@expo/vector-icons';
@@ -13,6 +21,9 @@ import { apiUpdateMe, apiVerifyCaretakerPin } from '../../services/api';
 import { COLORS, FONTS, SPACING, RADIUS, S } from '../../theme';
 import NotificationService from '../../services/NotificationService';
 import { useUIStore } from '../../store/uiStore';
+import { bd, bg, fg, solid } from '../../palette';
+import { Text, TextInput } from '../../components/Text';
+import ThemePicker from '../../components/ThemePicker';
 
 const AUTH_KEYS = ['medisync_token', 'medisync_user', 'medisync_ui_role', 'medisync_caretaker_ctx'];
 
@@ -145,7 +156,7 @@ function EditProfileModal({ visible, user, onClose, onSaved }) {
 
 // ─── Main Screen ──────────────────────────────────────────────────────────────
 export default function ProfileScreen() {
-  const { user, logout } = useAuth();
+  const { user, login, logout } = useAuth();
   const navigation = useNavigation();
   const [voiceOn,   setVoiceOn]   = useState(false);
   const [language,  setLanguage]  = useState('EN');
@@ -280,7 +291,7 @@ export default function ProfileScreen() {
             activeOpacity={0.85}
           >
             <View style={styles.phoneBannerIcon}>
-              <Ionicons name="phone-portrait-outline" size={18} color="#0D9488" />
+              <Ionicons name="phone-portrait-outline" size={18} color={fg('#0D9488')} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.phoneBannerTitle}>Phone not verified</Text>
@@ -294,8 +305,11 @@ export default function ProfileScreen() {
 
         {/* Caregiver Switch */}
         <View style={S.card}>
-          <ActionRow icon="shield-checkmark" label="Switch to Caregiver View" description="Requires Caregiver PIN" accent="#D97706" onPress={() => setCgModalOpen(true)} />
+          <ActionRow icon="shield-checkmark" label="Switch to Caregiver View" description="Requires Caregiver PIN" accent={solid('#D97706')} onPress={() => setCgModalOpen(true)} />
         </View>
+
+        <Text style={S.sectionTitle}>Theme</Text>
+        <ThemePicker style={{ marginBottom: SPACING.lg }} />
 
         {/* General Settings */}
         <Text style={S.sectionTitle}>General Settings</Text>
@@ -318,7 +332,7 @@ export default function ProfileScreen() {
             accent={COLORS.brand600} onPress={() => navigation.navigate('CallingSettings')} />
           <View style={S.divider} />
           <ActionRow icon="heart" label="Caretaker Access" description="Manage PIN and family caretaker access"
-            accent="#D97706" onPress={() => navigation.navigate('CaretakerSettings')} />
+            accent={solid('#D97706')} onPress={() => navigation.navigate('CaretakerSettings')} />
           <View style={S.divider} />
           <ActionRow icon="shield-checkmark" label="Data & Privacy" description="Export data, policies, and permissions"
             accent={COLORS.brand600} onPress={() => navigation.navigate('DataPrivacySettings')} />
@@ -355,8 +369,8 @@ export default function ProfileScreen() {
             onPress={() => Alert.alert('Email Support', 'support@medisync.health')}
             activeOpacity={0.7}
           >
-            <View style={[styles.iconCircle, { backgroundColor: '#EFF6FF' }]}>
-              <Ionicons name="mail-outline" size={18} color="#3B82F6" />
+            <View style={[styles.iconCircle, { backgroundColor: bg('#EFF6FF') }]}>
+              <Ionicons name="mail-outline" size={18} color={fg('#3B82F6')} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.actionLabel}>Email Support</Text>
@@ -370,8 +384,8 @@ export default function ProfileScreen() {
             onPress={() => Alert.alert('Helpline', '+91 800-MEDISYNC\nAvailable 9 AM – 9 PM')}
             activeOpacity={0.7}
           >
-            <View style={[styles.iconCircle, { backgroundColor: '#F0FDF4' }]}>
-              <Ionicons name="call-outline" size={18} color="#16A34A" />
+            <View style={[styles.iconCircle, { backgroundColor: bg('#F0FDF4') }]}>
+              <Ionicons name="call-outline" size={18} color={fg('#16A34A')} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.actionLabel}>Helpline</Text>
@@ -385,8 +399,8 @@ export default function ProfileScreen() {
             onPress={() => navigation.navigate('PrivacyPolicy')}
             activeOpacity={0.7}
           >
-            <View style={[styles.iconCircle, { backgroundColor: '#FFF7ED' }]}>
-              <Ionicons name="document-text-outline" size={18} color="#EA580C" />
+            <View style={[styles.iconCircle, { backgroundColor: bg('#FFF7ED') }]}>
+              <Ionicons name="document-text-outline" size={18} color={fg('#EA580C')} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.actionLabel}>Privacy Policy</Text>
@@ -414,8 +428,8 @@ export default function ProfileScreen() {
       {/* Caregiver PIN Modal */}
       <Modal visible={cgModalOpen} transparent animationType="fade">
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 20 }}>
-          <View style={{ backgroundColor: '#fff', padding: 24, borderRadius: 20, width: '100%', maxWidth: 320 }}>
-            <Text style={{ fontSize: 18, fontWeight: '800', marginBottom: 16, color: '#333' }}>Enter Caregiver PIN</Text>
+          <View style={{ backgroundColor: bg('#fff'), padding: 24, borderRadius: 20, width: '100%', maxWidth: 320 }}>
+            <Text style={{ fontSize: 18, fontWeight: '800', marginBottom: 16, color: fg('#333') }}>Enter Caregiver PIN</Text>
             <TextInput
               style={[S.input, { textAlign: 'center', fontSize: 24, letterSpacing: 8 }]}
               keyboardType="number-pad"
@@ -426,11 +440,11 @@ export default function ProfileScreen() {
               autoFocus
             />
             <View style={{ flexDirection: 'row', gap: 12, marginTop: 24 }}>
-              <TouchableOpacity style={{ flex: 1, padding: 12, alignItems: 'center', backgroundColor: '#f1f5f9', borderRadius: 10 }} onPress={() => setCgModalOpen(false)}>
-                <Text style={{ fontWeight: '700', color: '#64748b' }}>Cancel</Text>
+              <TouchableOpacity style={{ flex: 1, padding: 12, alignItems: 'center', backgroundColor: bg('#f1f5f9'), borderRadius: 10 }} onPress={() => setCgModalOpen(false)}>
+                <Text style={{ fontWeight: '700', color: fg('#64748b') }}>Cancel</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={{ flex: 1, padding: 12, alignItems: 'center', backgroundColor: '#D97706', borderRadius: 10 }} onPress={handleSwitchToCaregiver}>
-                {cgVerifying ? <ActivityIndicator size="small" color="#fff" /> : <Text style={{ fontWeight: '700', color: '#fff' }}>Access</Text>}
+              <TouchableOpacity style={{ flex: 1, padding: 12, alignItems: 'center', backgroundColor: bg('#D97706'), borderRadius: 10 }} onPress={handleSwitchToCaregiver}>
+                {cgVerifying ? <ActivityIndicator size="small" color={fg('#fff')} /> : <Text style={{ fontWeight: '700', color: fg('#fff') }}>Access</Text>}
               </TouchableOpacity>
             </View>
           </View>
@@ -460,24 +474,24 @@ const styles = StyleSheet.create({
   logoutBtn:        { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.red50, borderRadius: RADIUS.full, paddingVertical: 15, marginTop: SPACING.md, borderWidth: 1, borderColor: COLORS.red200 },
   logoutText:       { color: COLORS.red600, fontSize: FONTS.base, fontWeight: FONTS.bold },
   // Phone verification banner
-  phoneBanner:      { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F0FDFA', borderRadius: 14, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: '#99F6E4', gap: 12 },
-  phoneBannerIcon:  { width: 38, height: 38, borderRadius: 19, backgroundColor: '#CCFBF1', alignItems: 'center', justifyContent: 'center' },
-  phoneBannerTitle: { fontSize: FONTS.sm, fontWeight: FONTS.bold, color: '#0F766E' },
-  phoneBannerSub:   { fontSize: FONTS.xs, color: '#0D9488', marginTop: 1 },
-  phoneBannerCta:   { backgroundColor: '#0D9488', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6 },
-  phoneBannerCtaText:{ fontSize: FONTS.xs, fontWeight: FONTS.bold, color: '#fff' },
+  phoneBanner:      { flexDirection: 'row', alignItems: 'center', backgroundColor: bg('#F0FDFA'), borderRadius: 14, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: bd('#99F6E4'), gap: 12 },
+  phoneBannerIcon:  { width: 38, height: 38, borderRadius: 19, backgroundColor: bg('#CCFBF1'), alignItems: 'center', justifyContent: 'center' },
+  phoneBannerTitle: { fontSize: FONTS.sm, fontWeight: FONTS.bold, color: fg('#0F766E') },
+  phoneBannerSub:   { fontSize: FONTS.xs, color: fg('#0D9488'), marginTop: 1 },
+  phoneBannerCta:   { backgroundColor: bg('#0D9488'), borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6 },
+  phoneBannerCtaText:{ fontSize: FONTS.xs, fontWeight: FONTS.bold, color: fg('#fff') },
 });
 
 const modal = StyleSheet.create({
   screen:  { flex: 1, backgroundColor: COLORS.bgLight },
-  header:  { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: COLORS.white, paddingHorizontal: SPACING.lg, paddingTop: Platform.OS === 'ios' ? 56 : 48, paddingBottom: SPACING.md, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  header:  { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: COLORS.surface, paddingHorizontal: SPACING.lg, paddingTop: Platform.OS === 'ios' ? 56 : 48, paddingBottom: SPACING.md, borderBottomWidth: 1, borderBottomColor: COLORS.border },
   title:   { fontSize: FONTS.lg, fontWeight: FONTS.bold, color: COLORS.slate800 },
   closeBtn:{ width: 36, height: 36, borderRadius: 18, backgroundColor: COLORS.slate100, alignItems: 'center', justifyContent: 'center' },
   saveBtn: { backgroundColor: COLORS.brand600, borderRadius: RADIUS.full, paddingHorizontal: 18, paddingVertical: 8 },
   saveTxt: { color: COLORS.white, fontSize: FONTS.sm, fontWeight: FONTS.bold },
   label:   { fontSize: FONTS.sm, fontWeight: FONTS.bold, color: COLORS.slate700, marginBottom: 6, marginLeft: 2 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip:    { borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.full, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: COLORS.white },
+  chip:    { borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.full, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: COLORS.surface },
   chipActive:   { backgroundColor: COLORS.brand600, borderColor: COLORS.brand700 },
   chipTxt:      { fontSize: FONTS.sm, color: COLORS.slate600, fontWeight: FONTS.semibold },
   chipTxtActive:{ color: COLORS.white, fontWeight: FONTS.bold },

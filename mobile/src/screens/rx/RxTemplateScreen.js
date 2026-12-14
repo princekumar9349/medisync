@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, Alert, ActivityIndicator, TouchableOpacity, Switch } from 'react-native';
+import { View, Alert, ActivityIndicator, TouchableOpacity, Switch } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { rxGetTemplate, rxSaveTemplate } from '../../services/rxApi';
 import SignatureCard from './SignatureCard';
 import { Screen, Card, Button, Field, Chip, ui } from './RxUI';
 import { COLORS } from '../../theme';
+import { bd } from '../../palette';
+import { Text } from '../../components/Text';
 
 const COLOURS = ['#0D9488', '#1D4ED8', '#7C3AED', '#BE123C', '#166534', '#1E293B'];
 
@@ -54,7 +56,7 @@ export default function RxTemplateScreen() {
             <View style={[ui.row, { marginBottom: 14 }]}>
               {COLOURS.map((c) => (
                 <TouchableOpacity key={c} accessibilityLabel={`Colour ${c}`} onPress={() => set('accent_color', c)}
-                  style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c, borderWidth: template.accent_color === c ? 4 : 0, borderColor: '#CBD5E1' }} />
+                  style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c, borderWidth: template.accent_color === c ? 4 : 0, borderColor: bd('#CBD5E1') }} />
               ))}
             </View>
             <View style={[ui.row, { marginBottom: 14 }]}>
