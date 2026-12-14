@@ -493,6 +493,9 @@ export default function VoiceAssistant({ navigationRef }) {
   var isRecording = status === 'recording';
   var statusInfo  = STATUS_CFG[status] || STATUS_CFG.idle;
 
+  // Voice requests need an account, and the button covered the sign-in form
+  if (!isLoggedIn) return null;
+
   return (
     <>
       {/* Floating button */}

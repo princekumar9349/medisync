@@ -290,7 +290,7 @@ export default function ForgotPasswordScreen({ navigation }) {
                   <View style={s.infoBox}>
                     <Ionicons name="information-circle-outline" size={14} color={ACCENT} />
                     <Text style={s.infoText}>
-                      In development mode, the reset code appears in the server console log.
+                      We will email you a 6-digit code. It works for 15 minutes.
                     </Text>
                   </View>
                   <TouchableOpacity style={[s.btn, loading && { opacity: 0.7 }]} onPress={handleRequestCode} disabled={loading} activeOpacity={0.85}>

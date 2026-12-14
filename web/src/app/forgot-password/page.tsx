@@ -53,7 +53,7 @@ export default function ForgotPasswordPage() {
       await apiForgotPassword(email.trim().toLowerCase());
       setStep(2);
       setCooldown(60);
-      setSuccessMsg('Reset code sent. Check your email or backend console in development mode.');
+      setSuccessMsg('If an account exists for that email, a reset code has been sent.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to send reset code.');
     } finally {
@@ -160,7 +160,6 @@ export default function ForgotPasswordPage() {
                 placeholder="you@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                hint="In development mode without SMTP, the reset code is logged in the backend server terminal."
               />
               <Button type="submit" loading={loading} className="w-full" size="lg">
                 Send Reset Code

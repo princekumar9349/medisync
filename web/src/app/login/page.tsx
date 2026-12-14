@@ -14,9 +14,8 @@ import {
   Stethoscope,
   User,
 } from 'lucide-react';
-import { apiCaretakerLogin, apiGetDoctorProfile, apiGetMe, apiLogin } from '@/lib/api';
+import { apiCaretakerLogin, apiGetDoctorProfile, apiGetMe, apiLogin, clearAuthStorage } from '@/lib/api';
 import { ThemeSwitch } from '@/components/ui/ThemeSwitch';
-import { useToast } from '@/context/ToastContext';
 import { useAuth } from '@/context/AuthContext';
 import { getHomePathForRole } from '@/components/layout/RequireRole';
 import type { UserProfile, UserRole } from '@/types';
@@ -60,7 +59,6 @@ export default function LoginPage() {
   const router = useRouter();
 
   const [role, setRole] = useState<UserRole>('patient');
-  const { showToast } = useToast();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
@@ -132,7 +130,13 @@ export default function LoginPage() {
       const profile = await apiGetMe();
       const accountRole: UserRole = profile.role === 'doctor' ? 'doctor' : 'patient';
       if (accountRole !== role) {
-        showToast(`This is a ${accountRole} account, so we opened the ${accountRole} portal.`, 'info');
+        clearAuthStorage(); // wrong portal: don't stay signed in
+        setError(
+          accountRole === 'doctor'
+            ? 'This is a doctor account. Select Doctor to sign in.'
+            : 'This is a patient account. Select Patient to sign in.',
+        );
+        return;
       }
       let merged: UserProfile = { ...profile, role: accountRole };
       if (accountRole === 'doctor') {

@@ -8,6 +8,7 @@
  * Project: medisync-496009 | Region: asia-south1
  */
 
+import { utcTimes } from '../utils/utcTimes';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
@@ -120,7 +121,7 @@ async function apiFetch(path, options = {}, authenticated = true, retries = MAX_
       throw new Error(err.detail || `Request failed (${res.status})`);
     }
 
-    return await res.json();
+    return JSON.parse(await res.text(), utcTimes);
   } catch (error) {
     if (error.name === 'AbortError') {
       console.error(`[API Timeout] ${path}`);

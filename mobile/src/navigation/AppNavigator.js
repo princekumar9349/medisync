@@ -198,8 +198,8 @@ function DoctorTabs() {
           };
           return <Ionicons name={icons[route.name] || 'ellipse'} size={22} color={color} />;
         },
-        tabBarActiveTintColor: fg('#38BDF8'),
-        tabBarInactiveTintColor: 'rgba(255,255,255,0.45)',
+        tabBarActiveTintColor: '#FFFFFF',
+        tabBarInactiveTintColor: 'rgba(255,255,255,0.6)',
         tabBarStyle: {
           backgroundColor: TAB_BG,
           borderTopWidth: 0,

@@ -1,3 +1,4 @@
+import { utcTimes } from './utcTimes';
 import type {
   AnalyticsSummary,
   AnalyticsTimelineEvent,
@@ -215,7 +216,7 @@ export async function apiFetch<T = unknown>(
       if (res.status === 204) return {} as T;
       const contentType = res.headers.get('content-type') || '';
       if (contentType.includes('application/json')) {
-        return (await res.json()) as T;
+        return JSON.parse(await res.text(), utcTimes) as T;
       }
       return (await res.text()) as unknown as T;
     } catch (err) {

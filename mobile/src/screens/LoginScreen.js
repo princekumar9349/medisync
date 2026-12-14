@@ -23,7 +23,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '../context/AuthContext';
-import { apiLogin, apiGetMe, apiCaretakerLogin } from '../services/api';
+import { apiLogin, apiGetMe, apiCaretakerLogin, clearToken } from '../services/api';
 import { COLORS, FONTS, SPACING, RADIUS } from '../theme';
 import { bd, bg, fg, solid, isDark } from '../palette';
 import { Text, TextInput } from '../components/Text';
@@ -270,7 +270,15 @@ export default function LoginScreen({ navigation }) {
     try {
       await apiLogin(email.trim().toLowerCase(), password);
       const profile = await apiGetMe();
-      await login(profile, role.id);
+      const accountRole = profile.role === 'doctor' ? 'doctor' : 'patient';
+      if (accountRole !== role.id) {
+        await clearToken(); // wrong portal: don't stay signed in
+        setError(accountRole === 'doctor'
+          ? 'This is a doctor account. Select Doctor to sign in.'
+          : 'This is a patient account. Select Patient to sign in.');
+        return;
+      }
+      await login(profile, accountRole);
     } catch (err) {
       setError(err.message || 'Login failed. Check your credentials.');
     } finally { setLoading(false); }
