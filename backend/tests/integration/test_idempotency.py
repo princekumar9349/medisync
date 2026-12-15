@@ -67,3 +67,17 @@ def test_duplicate_missed_does_not_override_taken(client: TestClient, auth_heade
     # Verify it is still "taken" in DB
     log = db["dose_logs"].find_one({"med_id": "aspirin_75mg"})
     assert log["status"] == "taken"
+
+
+@pytest.mark.parametrize("status", ["taken", "skipped"])
+def test_website_can_mark_taken_and_skipped(client: TestClient, auth_headers: dict, mock_mongo, status):
+    """The website sends source="web"; the API must accept it (it used to answer 422)."""
+    db = mock_mongo["medisync_db"]
+    response = client.post(
+        "/mark-done",
+        json={"med_id": f"web_{status}", "status": status, "source": "web"},
+        headers=auth_headers,
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["status"] == status
+    assert db["dose_logs"].count_documents({"med_id": f"web_{status}"}) == 1

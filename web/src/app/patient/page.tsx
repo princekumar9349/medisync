@@ -8,6 +8,7 @@ import {
   AlertTriangle,
   BarChart3,
   Camera,
+  Check,
   ChevronDown,
   ChevronUp,
   FileText,
@@ -15,6 +16,7 @@ import {
   Pill,
   RefreshCw,
   ShieldAlert,
+  SkipForward,
   Sparkles,
   Thermometer,
   Trash2,
@@ -25,8 +27,11 @@ import {
   apiGetEmergencyStatus,
   apiGetInsights,
   apiGetMyDoctors,
+  apiGetPillboxSlots,
   apiGetPrescriptions,
   apiGetWeeklyAdherence,
+  apiMarkDoseSkipped,
+  apiMarkDoseTaken,
   apiPatientDeleteMedicine,
   apiTriggerEmergency,
 } from '@/lib/api';
@@ -34,6 +39,7 @@ import { useToast } from '@/context/ToastContext';
 import type {
   EmergencyRecord,
   InsightsResponse,
+  PillboxEntry,
   UserPrescription,
   WeeklyAdherenceResponse,
 } from '@/types';
@@ -60,15 +66,24 @@ export default function PatientDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [hasDoctor, setHasDoctor] = useState(true);
   const [sosBusy, setSosBusy] = useState(false);
+  const [dueDoses, setDueDoses] = useState<PillboxEntry[]>([]);
+  const [doseBusy, setDoseBusy] = useState<string | null>(null);
 
   const fetchDashboard = useCallback(async () => {
     try {
-      const [insRes, wkRes, rxRes, emRes] = await Promise.allSettled([
+      const [insRes, wkRes, rxRes, emRes, pbRes] = await Promise.allSettled([
         apiGetInsights(),
         apiGetWeeklyAdherence(),
         apiGetPrescriptions(20, 0),
         apiGetEmergencyStatus(),
+        apiGetPillboxSlots(),
       ]);
+
+      // Doses that can be marked right now (inside their time window)
+      if (pbRes.status === 'fulfilled') {
+        const s = pbRes.value.slots;
+        setDueDoses([...s.morning, ...s.afternoon, ...s.night].filter((m) => m.can_take));
+      }
 
       if (insRes.status === 'fulfilled') setInsights(insRes.value);
       if (wkRes.status === 'fulfilled') setWeekly(wkRes.value);
@@ -99,6 +114,23 @@ export default function PatientDashboardPage() {
       setLoading(false);
     }
   }, []);
+
+  const markDose = async (med: PillboxEntry, action: 'taken' | 'skipped') => {
+    const key = `${med.med_id}::${med.timing}`;
+    setDoseBusy(key);
+    try {
+      const stamp = new Date().toISOString();
+      if (action === 'taken') await apiMarkDoseTaken(med.med_id, med.timing, stamp);
+      else await apiMarkDoseSkipped(med.med_id, med.timing, stamp);
+      showToast(`${med.name} marked as ${action}.`, 'success');
+      setDueDoses((prev) => prev.filter((m) => `${m.med_id}::${m.timing}` !== key));
+      void fetchDashboard();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not update this dose.', 'error');
+    } finally {
+      setDoseBusy(null);
+    }
+  };
 
   useEffect(() => {
     apiGetMyDoctors()
@@ -393,6 +425,55 @@ export default function PatientDashboardPage() {
                 </div>
               </GlassCard>
             </div>
+
+            {/* Doses that can be marked now */}
+            {dueDoses.length > 0 && (
+              <GlassCard variant="mint">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-base font-bold text-slate-800">Take now</h2>
+                    <p className="text-xs text-slate-500">Mark each dose as taken or skipped</p>
+                  </div>
+                  <Link href="/patient/pillbox" className="text-xs font-bold text-teal-700 hover:underline">
+                    Full pillbox →
+                  </Link>
+                </div>
+                <div className="mt-4 grid grid-cols-1 gap-2.5 md:grid-cols-2">
+                  {dueDoses.map((med) => {
+                    const key = `${med.med_id}::${med.timing}`;
+                    return (
+                      <div key={key} className="glass-surface-subtle flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-bold text-slate-800">{med.name}</p>
+                          <p className="text-xs capitalize text-slate-500">
+                            {[med.dosage, med.timing].filter(Boolean).join(' · ')}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            size="sm"
+                            loading={doseBusy === key}
+                            onClick={() => markDose(med, 'taken')}
+                            icon={<Check className="h-3.5 w-3.5" />}
+                          >
+                            {med.status === 'late' ? 'Take Late' : 'Take'}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            disabled={doseBusy === key}
+                            onClick={() => markDose(med, 'skipped')}
+                            icon={<SkipForward className="h-3.5 w-3.5" />}
+                          >
+                            Skip
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </GlassCard>
+            )}
 
             {/* 7-Day Adherence Chart & AI Recommendations */}
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">

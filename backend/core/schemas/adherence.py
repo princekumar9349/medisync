@@ -8,7 +8,7 @@ class MarkDoneRequest(BaseModel):
     note: Optional[str] = None
     slot: Optional[str] = None
     authoritative_time: Optional[str] = None
-    source: Literal["mobile", "iot", "voice_ai"] = "mobile"
+    source: Literal["mobile", "web", "iot", "voice_ai"] = "mobile"
 
 class SymptomCreate(BaseModel):
     user_id: Optional[str] = None
