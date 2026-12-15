@@ -425,7 +425,9 @@ export const apiSaveUserPrescription = (payload: {
   medicines: Array<Record<string, unknown>>;
   possible_condition?: string;
   doctor_advice?: string[];
-}) => apiPost<{ message: string; id: string }>('/user-prescriptions', payload);
+  image_ids?: string[];
+  verified?: boolean;
+}) => apiPost<{ message: string; id: string; image_ids: string[] }>('/user-prescriptions', payload);
 
 export const apiGetInsights = () => apiGet<InsightsResponse>('/insights');
 export const apiGetWeeklyAdherence = () => apiGet<WeeklyAdherenceResponse>('/adherence/weekly');

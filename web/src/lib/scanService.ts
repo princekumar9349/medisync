@@ -59,6 +59,7 @@ export async function pollScanStatus(jobId: string): Promise<{
     raw_text?: string;
     ocr_text?: string;
   };
+  image_ids?: string[];
   error?: string;
 }> {
   return apiFetch(`/scan/status/${encodeURIComponent(jobId)}`, { method: 'GET' });
@@ -76,6 +77,7 @@ export async function runFullScan(
   medicines: MedicineExtraction[];
   confidence: number;
   rawText: string;
+  imageIds: string[];
 }> {
   callbacks?.onStageChange?.(0);
   const { job_id, status } = await submitScanJob(files);
@@ -89,6 +91,7 @@ export async function runFullScan(
       medicines: ext.medicines || [],
       confidence: ext.overall_confidence ?? ext.confidence_score ?? 0,
       rawText: ext.raw_text ?? ext.ocr_text ?? '',
+      imageIds: immediate.image_ids || [],
     };
   }
 
@@ -126,6 +129,7 @@ export async function runFullScan(
           })),
           confidence: ext.overall_confidence ?? ext.confidence_score ?? 0,
           rawText: ext.raw_text ?? ext.ocr_text ?? '',
+          imageIds: result.image_ids || [],
         };
       }
     } catch (err) {

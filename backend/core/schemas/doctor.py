@@ -55,6 +55,7 @@ class PatientProfileOut(BaseModel):
     risk_level: str = "low"
     graph_data: GraphData = Field(default_factory=GraphData)
     recommendations: List[str] = []
+    scans: List[dict] = []
 
 class PatientListOut(BaseModel):
     id: str

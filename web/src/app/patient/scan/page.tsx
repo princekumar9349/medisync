@@ -11,6 +11,7 @@ import {
   Plus,
   RotateCcw,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
   Trash2,
   UploadCloud,
@@ -19,6 +20,7 @@ import { apiSaveUserPrescription } from '@/lib/api';
 import { runDeepAnalyze, runFullScan, validateScanFile } from '@/lib/scanService';
 import { useToast } from '@/context/ToastContext';
 import type { DeepScanResult, MedicineExtraction } from '@/types';
+import { ScanImage } from '@/components/features/ScanImage';
 import { RequireRole } from '@/components/layout/RequireRole';
 import { AppShell } from '@/components/layout/AppShell';
 import { GlassCard } from '@/components/ui/GlassCard';
@@ -27,6 +29,25 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 
 const OCR_STORAGE_KEY = 'medisync-web-ocr-storage';
+const SLOTS = ['morning', 'afternoon', 'night'] as const;
+const SLOT_LABEL = { morning: 'Morning', afternoon: 'Afternoon', night: 'Night' } as const;
+
+/** 1-0-1, BD, TDS ... -> the times of day (empty when it is not a known pattern) */
+function slotsFromShorthand(text: string): string[] {
+  const s = text.trim().toUpperCase();
+  if (s.includes('-')) {
+    const p = s.split('-');
+    if (p.length >= 3) return SLOTS.filter((_, i) => p[i] && p[i] !== '0');
+    if (p.length === 2) return [p[0] !== '0' ? 'morning' : '', p[1] !== '0' ? 'night' : ''].filter(Boolean);
+    return [];
+  }
+  if (['TID', 'TDS'].includes(s)) return [...SLOTS];
+  if (['BID', 'BD'].includes(s)) return ['morning', 'night'];
+  if (s === 'OD') return ['morning'];
+  if (s === 'HS') return ['night'];
+  return [];
+}
+
 const STAGES = [
   'Uploading prescription image…',
   'Reading handwriting & layout (OCR)…',
@@ -49,6 +70,8 @@ export default function ScanPrescriptionPage() {
 
   const [overallConfidence, setOverallConfidence] = useState(0);
   const [medicines, setMedicines] = useState<MedicineExtraction[]>([]);
+  const [imageIds, setImageIds] = useState<string[]>([]);
+  const [confirmed, setConfirmed] = useState(false);
   const [deepResult, setDeepResult] = useState<DeepScanResult | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -61,10 +84,12 @@ export default function ScanPrescriptionPage() {
           const parsed = JSON.parse(raw) as {
             medicines?: MedicineExtraction[];
             confidence?: number;
+            imageIds?: string[];
           };
           if (parsed.medicines && parsed.medicines.length > 0) {
             setMedicines(parsed.medicines);
             setOverallConfidence(parsed.confidence || 0);
+            setImageIds(parsed.imageIds || []);
             setStep('review');
           }
         }
@@ -110,6 +135,28 @@ export default function ScanPrescriptionPage() {
         const res = await runDeepAnalyze(files[0]);
         if (cancelRef.current) return;
         setDeepResult(res);
+        setImageIds(res.image_ids || []);
+        setConfirmed(false);
+        // Same checking step as the normal scan: the AI's answer is a draft the patient confirms
+        setMedicines(
+          (res.medicines || []).map((m, i) => {
+            const flagged = SLOTS.filter((s) => m[s]);
+            const guessed = slotsFromShorthand(m.timing || m.frequency || '');
+            return {
+              id: `deep-${Date.now()}-${i}`,
+              name: m.name || '',
+              name_confidence: m.confidence ?? 1,
+              shorthand: m.timing || m.frequency || '',
+              shorthand_confidence: 1,
+              duration: m.duration || '',
+              duration_confidence: 1,
+              instructions: m.instructions || '',
+              meal_instruction: 'any_time',
+              inferred_timing: flagged.length ? [...flagged] : guessed,
+              dosage: m.dosage || '',
+            };
+          }),
+        );
         setStep('review');
       } else {
         const res = await runFullScan(files, {
@@ -119,10 +166,12 @@ export default function ScanPrescriptionPage() {
         if (cancelRef.current) return;
         setMedicines(res.medicines);
         setOverallConfidence(res.confidence);
+        setImageIds(res.imageIds);
+        setConfirmed(false);
         setDeepResult(null);
         window.localStorage.setItem(
           OCR_STORAGE_KEY,
-          JSON.stringify({ medicines: res.medicines, confidence: res.confidence }),
+          JSON.stringify({ medicines: res.medicines, confidence: res.confidence, imageIds: res.imageIds }),
         );
         setStep('review');
       }
@@ -150,28 +199,39 @@ export default function ScanPrescriptionPage() {
     setFiles([]);
     setMedicines([]);
     setDeepResult(null);
+    setImageIds([]);
+    setConfirmed(false);
     setOverallConfidence(0);
     setError(null);
     setStep('capture');
   };
 
   const handleSaveToPillbox = async () => {
-    const medsToSave =
-      deepResult && deepResult.medicines?.length
-        ? deepResult.medicines.map((m) => ({
-            name: m.name,
-            dosage: m.dosage || '',
-            timing: m.timing || m.frequency || '',
-            duration: m.duration || '',
-            instructions: m.instructions || '',
-            morning: Boolean(m.morning),
-            afternoon: Boolean(m.afternoon),
-            night: Boolean(m.night),
-          }))
-        : medicines;
+    const medsToSave = medicines
+      .filter((m) => m.name.trim())
+      .map((m) => ({
+        name: m.name.trim(),
+        dosage: m.dosage || '',
+        timing: m.shorthand,
+        shorthand: m.shorthand,
+        duration: m.duration,
+        instructions: m.instructions,
+        morning: m.inferred_timing?.includes('morning') || false,
+        afternoon: m.inferred_timing?.includes('afternoon') || false,
+        night: m.inferred_timing?.includes('night') || false,
+      }));
 
     if (!medsToSave.length) {
-      showToast('No medicines to save.', 'warning');
+      showToast('Add at least one medicine with a name.', 'warning');
+      return;
+    }
+    const noTime = medsToSave.find((m) => !m.morning && !m.afternoon && !m.night);
+    if (noTime) {
+      showToast(`Choose when to take ${noTime.name} (morning, afternoon or night).`, 'warning');
+      return;
+    }
+    if (!confirmed) {
+      showToast('Please confirm that you checked the medicines against your prescription.', 'warning');
       return;
     }
 
@@ -184,6 +244,8 @@ export default function ScanPrescriptionPage() {
           deepResult?.possible_condition ||
           'Scanned Prescription',
         doctor_advice: deepResult?.patient_summary?.medical_advice || deepResult?.doctor_advice || [],
+        image_ids: imageIds,
+        verified: true,
       });
       window.localStorage.removeItem(OCR_STORAGE_KEY);
       showToast('Prescription saved to your Pillbox!', 'success');
@@ -441,7 +503,7 @@ export default function ScanPrescriptionPage() {
         )}
 
         {step === 'review' && deepResult && (
-          <div className="space-y-6">
+          <div className="mb-6 space-y-6">
             <GlassCard variant="mint">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -477,40 +539,23 @@ export default function ScanPrescriptionPage() {
                 </div>
               </GlassCard>
             ) : null}
-
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {(deepResult.medicines || []).map((med, i) => (
-                <GlassCard key={i}>
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-base font-bold text-slate-800">{med.name}</h3>
-                    {med.dosage && <Badge tone="mint">{med.dosage}</Badge>}
-                  </div>
-                  <p className="mt-1 text-xs text-slate-600">
-                    {[med.frequency, med.duration, med.instructions].filter(Boolean).join(' · ')}
-                  </p>
-                </GlassCard>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap justify-end gap-3">
-              <Button variant="secondary" onClick={handleReset}>
-                Scan Another
-              </Button>
-              <Button loading={saving} onClick={handleSaveToPillbox}>
-                Save Medicines to Pillbox
-              </Button>
-            </div>
           </div>
         )}
 
-        {step === 'review' && !deepResult && (
+        {step === 'review' && (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             {/* Left Original Image */}
-            {previews.length > 0 && (
+            {(imageIds.length > 0 || previews.length > 0) && (
               <GlassCard className="lg:col-span-5">
-                <h3 className="mb-3 text-sm font-bold text-slate-700">Original Prescription</h3>
+                <h3 className="mb-1 text-sm font-bold text-slate-700">Original Prescription</h3>
+                {imageIds.length > 0 && (
+                  <p className="mb-3 text-xs text-slate-500">
+                    This photo is saved with the prescription, so you and your doctor can always compare.
+                  </p>
+                )}
                 <div className="space-y-3">
-                  {previews.map((src, i) => (
+                  {imageIds.length > 0 && imageIds.map((id) => <ScanImage key={id} id={id} className="max-h-[520px]" />)}
+                  {imageIds.length === 0 && previews.map((src, i) => (
                     <img
                       key={i}
                       src={src}
@@ -523,7 +568,7 @@ export default function ScanPrescriptionPage() {
             )}
 
             {/* Right Extracted Medicines */}
-            <div className={`space-y-4 ${previews.length > 0 ? 'lg:col-span-7' : 'lg:col-span-12'}`}>
+            <div className={`space-y-4 ${imageIds.length > 0 || previews.length > 0 ? 'lg:col-span-7' : 'lg:col-span-12'}`}>
               <GlassCard>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
@@ -582,22 +627,63 @@ export default function ScanPrescriptionPage() {
                         </button>
                       </div>
 
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <Input
                           label="Name"
                           value={med.name}
                           onChange={(e) => updateMed(idx, { name: e.target.value })}
                         />
                         <Input
-                          label="Timing / Shorthand"
+                          label="Dose (e.g. 500 mg)"
+                          value={med.dosage || ''}
+                          onChange={(e) => updateMed(idx, { dosage: e.target.value })}
+                        />
+                        <Input
+                          label="Timing / Shorthand (e.g. 1-0-1)"
                           value={med.shorthand}
-                          onChange={(e) => updateMed(idx, { shorthand: e.target.value })}
+                          onChange={(e) => {
+                            const slots = slotsFromShorthand(e.target.value);
+                            updateMed(idx, {
+                              shorthand: e.target.value,
+                              ...(slots.length ? { inferred_timing: slots } : {}),
+                            });
+                          }}
                         />
                         <Input
                           label="Duration"
                           value={med.duration}
                           onChange={(e) => updateMed(idx, { duration: e.target.value })}
                         />
+                      </div>
+
+                      <div>
+                        <p className="mb-1.5 text-xs font-semibold text-slate-600">Take it in the</p>
+                        <div className="flex flex-wrap gap-2">
+                          {SLOTS.map((slot) => {
+                            const on = med.inferred_timing?.includes(slot);
+                            return (
+                              <button
+                                key={slot}
+                                type="button"
+                                aria-pressed={on}
+                                onClick={() =>
+                                  updateMed(idx, {
+                                    inferred_timing: on
+                                      ? (med.inferred_timing || []).filter((s) => s !== slot)
+                                      : [...(med.inferred_timing || []), slot],
+                                  })
+                                }
+                                className={`rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
+                                  on
+                                    ? 'border-teal-600 bg-teal-600 text-white'
+                                    : 'border-slate-300 bg-card text-slate-600 hover:border-teal-400'
+                                }`}
+                              >
+                                {SLOT_LABEL[slot]}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
 
                       <Input
@@ -608,6 +694,21 @@ export default function ScanPrescriptionPage() {
                     </div>
                   ))}
                 </div>
+
+                <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-2xl border border-teal-200 bg-teal-50/60 px-4 py-3 text-sm text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={confirmed}
+                    onChange={(e) => setConfirmed(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 accent-teal-600"
+                  />
+                  <span>
+                    <span className="inline-flex items-center gap-1 font-bold text-teal-800">
+                      <ShieldCheck className="h-4 w-4" /> I checked this against my prescription.
+                    </span>{' '}
+                    The AI can make mistakes, so please compare each name, dose and timing with the photo.
+                  </span>
+                </label>
 
                 <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/70 pt-4">
                   <Button
@@ -639,7 +740,7 @@ export default function ScanPrescriptionPage() {
                     <Button variant="secondary" onClick={handleReset}>
                       Discard
                     </Button>
-                    <Button loading={saving} onClick={handleSaveToPillbox}>
+                    <Button loading={saving} disabled={!confirmed} onClick={handleSaveToPillbox}>
                       Save to Pillbox
                     </Button>
                   </div>

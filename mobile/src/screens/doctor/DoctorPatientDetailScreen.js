@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { apiGetPatientProfile, apiDoctorSendReply, apiDoctorGetPatientThread, apiAddClinicalNote, apiGetClinicalNotes, apiAddFollowUp, apiAddMedicine, apiDeleteMedicine } from '../../services/api';
 import { bd, bg, fg, solid } from '../../palette';
 import { Text, TextInput } from '../../components/Text';
+import ScanImage from '../../components/ScanImage';
 
 const C = { bg:bg('#F0F4F8'), surface:bg('#FFF'), primary:solid('#0A4A6E'), accent:solid('#0EA5E9'), emerald:solid('#10B981'), amber:solid('#F59E0B'), red:solid('#EF4444'), slate:fg('#64748B'), dark:fg('#0F172A'), border:bd('#E2E8F0') };
 
@@ -366,6 +367,27 @@ export default function DoctorPatientDetailScreen() {
               </View>
             ))}
           </View>
+
+          {(profile.scans || []).length > 0 && (
+            <View style={s.card}>
+              <Text style={[s.cardTitle, { marginBottom: 4 }]}>Scanned by the patient</Text>
+              <Text style={{ color: C.slate, fontSize: 12, marginBottom: 10 }}>The original photo and the medicines the patient confirmed.</Text>
+              {profile.scans.map(sc => (
+                <View key={sc.id} style={{ marginBottom: 16 }}>
+                  <Text style={s.medName}>{sc.condition || 'Scanned prescription'}</Text>
+                  <Text style={{ color: sc.verified_by_patient ? C.emerald : C.red, fontSize: 12, marginBottom: 8 }}>
+                    {sc.verified_by_patient ? 'Checked by the patient' : 'Not checked by the patient'}
+                  </Text>
+                  {(sc.image_ids || []).map(id => <ScanImage key={id} id={id} style={{ height: 240, marginBottom: 8 }} />)}
+                  {(sc.medicines || []).map((m, mi) => (
+                    <Text key={mi} style={s.medDose}>
+                      {m.name}{m.dosage ? ' · ' + m.dosage : ''} · {(m.schedule || []).join(', ') || '—'}{m.duration ? ' · ' + m.duration : ''}
+                    </Text>
+                  ))}
+                </View>
+              ))}
+            </View>
+          )}
         </ScrollView>
       )}
 

@@ -20,6 +20,7 @@ from services.auth_service import get_current_user, require_patient
 from core.schemas.caregiver import CallingPreferences
 from pydantic import BaseModel, Field, ValidationError
 from services.insights_service import analyze_adherence
+from services import scan_images
 
 logger = logging.getLogger("Medisync.User")
 router = APIRouter(tags=["User"])
@@ -244,7 +245,7 @@ def get_prescriptions(
 
         cursor = (
             prescriptions_col
-            .find({"user_id": current_user.user_id}, {"_id": 1, "medicines": 1, "schedule": 1, "doctor_advice": 1, "possible_condition": 1, "precautions": 1, "created_at": 1})
+            .find({"user_id": current_user.user_id}, {"_id": 1, "medicines": 1, "schedule": 1, "doctor_advice": 1, "possible_condition": 1, "precautions": 1, "created_at": 1, "image_ids": 1, "source": 1, "verified_by_patient": 1, "verified_at": 1})
             .sort("created_at", -1)
             .skip(skip)
             .limit(limit)
@@ -273,10 +274,14 @@ class UserPrescriptionCreate(BaseModel):
     medicines: list[dict] = Field(..., min_length=1, max_length=50)
     possible_condition: str = Field("General", max_length=300)
     doctor_advice: list[str] = Field(default_factory=list, max_length=50)
+    # Photos of the scanned prescription, and the patient's confirmation that
+    # they compared the medicines with the paper (AI output is never trusted blindly)
+    image_ids: list[str] = Field(default_factory=list, max_length=10)
+    verified: bool = False
 
 @router.post(
     "/user-prescriptions",
-    summary="Save a scanned prescription to the user's pillbox",
+    summary="Save a checked, scanned prescription to the user's pillbox",
 )
 def save_prescription(
     payload: UserPrescriptionCreate,
@@ -286,18 +291,38 @@ def save_prescription(
     if prescriptions_col is None:
         raise HTTPException(status_code=503, detail="Database unavailable.")
 
+    if payload.image_ids and not payload.verified:
+        raise HTTPException(
+            status_code=400,
+            detail="Please check the medicines against your prescription and confirm before saving.",
+        )
+
+    medicines = [m for m in (scan_images.clean_medicine(raw) for raw in payload.medicines) if m]
+    if not medicines:
+        raise HTTPException(status_code=400, detail="Add at least one medicine with a name.")
+
+    image_ids = scan_images.owned_image_ids(current_user.user_id, payload.image_ids)
+
+    now = datetime.utcnow()
     doc = {
         "user_id": current_user.user_id,
-        "medicines": payload.medicines,
+        "medicines": medicines,
         "possible_condition": payload.possible_condition,
         "doctor_advice": payload.doctor_advice,
         "schedule": [],
         "precautions": [],
-        "created_at": datetime.utcnow()
+        "created_at": now,
     }
-    
+    if image_ids:
+        doc.update({
+            "source": "scan",
+            "image_ids": image_ids,
+            "verified_by_patient": True,
+            "verified_at": now,
+        })
+
     result = prescriptions_col.insert_one(doc)
-    return {"message": "Prescription saved successfully", "id": str(result.inserted_id)}
+    return {"message": "Prescription saved successfully", "id": str(result.inserted_id), "image_ids": image_ids}
 
 
 # ─── GET /insights ────────────────────────────────────────────────────────────

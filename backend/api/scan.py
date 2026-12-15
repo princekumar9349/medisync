@@ -14,14 +14,15 @@ from datetime import datetime
 from typing import Optional, List
 import asyncio
 
-from fastapi import APIRouter, File, HTTPException, UploadFile, Depends, status
+from fastapi import APIRouter, File, HTTPException, Response, UploadFile, Depends, status
 
 from bson import ObjectId
 
 from core.config import settings
 from db import database
 from core.schemas import Medicine, ScanResponse, TokenData
-from services.auth_service import get_optional_user
+from services.auth_service import get_current_user, get_optional_user
+from services import scan_images
 from chatbot.scan_handler import scan_prescription_with_vision
 from core.time_utils import calculate_expiry
 from security.rate_limit import RateLimiter
@@ -118,15 +119,18 @@ async def scan_prescription(
         img_hash = compute_image_hash(combined_bytes)
 
         # Reuse an identical previous extraction (opt-in: OCR_CACHE_ENABLED)
+        # Keep the original photos for good (patient, caretaker and doctors can view them)
+        image_ids = scan_images.store_images(user_id, images_bytes)
+
         cached_result = check_cache(img_hash) if settings.OCR_CACHE_ENABLED else None
         if cached_result:
-            job_id = create_ocr_job(user_id, img_hash)
+            job_id = create_ocr_job(user_id, img_hash, image_ids)
             save_prescription_extraction(job_id, cached_result)
             update_job_status(job_id, OCRStatus.COMPLETED)
             return {"job_id": job_id, "status": OCRStatus.COMPLETED}
 
         # Enqueue new job
-        job_id = create_ocr_job(user_id, img_hash)
+        job_id = create_ocr_job(user_id, img_hash, image_ids)
 
         # Fire background task
         task = asyncio.create_task(process_prescription_async(job_id, images_bytes, img_hash))
@@ -167,6 +171,20 @@ async def get_scan_status(
 
     return status_dict
 
+
+
+@router.get("/scan/images/{image_id}", summary="View a saved prescription photo")
+def get_scan_image(image_id: str, current_user: TokenData = Depends(get_current_user)):
+    """The original photo of a scanned prescription. Patient, caretaker and the patient's doctors only."""
+    doc = scan_images.get_image(image_id)
+    if not doc or not scan_images.can_view(current_user, doc["owner_id"]):
+        # Same answer for "missing" and "not yours" so ids cannot be probed
+        raise HTTPException(status_code=404, detail="Image not found")
+    return Response(
+        content=bytes(doc["data"]),
+        media_type=doc.get("content_type", "image/jpeg"),
+        headers={"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"},
+    )
 
 
 def _confidence_to_float(conf: str) -> float:
@@ -218,6 +236,7 @@ async def analyze_prescription(
 
         # ── 2. Gemini Vision ──────────────────────────────────────
         mime_type = _detect_mime_type(image_bytes)
+        deep_image_ids = scan_images.store_images(current_user.user_id if current_user else "anonymous", [image_bytes])
         logger.info(f"🔬 /scan/analyze — Gemini Vision ({mime_type})...")
 
         gemini_result = await asyncio.to_thread(scan_prescription_with_vision, image_bytes, mime_type)
@@ -294,6 +313,7 @@ async def analyze_prescription(
             patient_memory=patient_memory,
             raw_ocr_text="[Gemini Vision — direct image analysis]",
             ocr_confidence=0.90,
+            image_ids=deep_image_ids,
         )
 
         # ── 5. Audit: store structured result ─────────────────────

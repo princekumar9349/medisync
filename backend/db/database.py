@@ -118,6 +118,7 @@ _INDEXES: list[tuple[str, list, dict]] = [
     ("ocr_jobs", [("user_id", ASCENDING), ("created_at", DESCENDING)], {}),
     ("ocr_cache", [("image_hash", ASCENDING)], {"unique": True}),
     ("prescription_extractions", [("job_id", ASCENDING)], {"unique": True}),
+    ("scan_images", [("owner_id", ASCENDING), ("created_at", DESCENDING)], {}),
 ]
 
 
@@ -218,6 +219,10 @@ def get_ocr_jobs() -> Collection | None:
 
 def get_ocr_cache() -> Collection | None:
     return _collection("ocr_cache")
+
+def get_scan_images() -> Collection | None:
+    """Original photos of scanned prescriptions (kept permanently)."""
+    return _collection("scan_images")
 
 def get_prescription_extractions() -> Collection | None:
     return _collection("prescription_extractions")

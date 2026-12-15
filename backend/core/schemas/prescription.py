@@ -60,6 +60,7 @@ class PrescriptionIntelligenceResponse(BaseModel):
     patient_memory: PatientMemory = Field(default_factory=PatientMemory)
     raw_ocr_text: Optional[str] = None
     ocr_confidence: Optional[float] = None
+    image_ids: List[str] = []
 
 class PatientDeleteMedicinePayload(BaseModel):
     rx_id: str

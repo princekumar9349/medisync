@@ -37,6 +37,7 @@ import type { ChatMessage, DoctorPatientDetail, PrescriptionMedicine } from '@/t
 import { RequireRole } from '@/components/layout/RequireRole';
 import { AppShell } from '@/components/layout/AppShell';
 import { RxListContent } from '@/components/features/RxListContent';
+import { ScannedPrescriptions } from '@/components/features/ScannedPrescriptions';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -747,12 +748,18 @@ export default function DoctorPatientDetailPage() {
           )}
 
           {tab === 'rx' && (
-            <RxListContent
-              role="doctor"
-              patientId={profile.patient_id}
-              patientName={profile.name}
-              basePath="/doctor/prescriptions"
-            />
+            <>
+              <RxListContent
+                role="doctor"
+                patientId={profile.patient_id}
+                patientName={profile.name}
+                basePath="/doctor/prescriptions"
+              />
+              <ScannedPrescriptions
+                items={profile.scans || []}
+                title="Prescriptions scanned by the patient"
+              />
+            </>
           )}
 
           {tab === 'audit' && (

@@ -132,6 +132,20 @@ export interface UserPrescription {
   doctor_advice?: string[];
   precautions?: string[];
   created_at?: string;
+  source?: string;
+  image_ids?: string[];
+  verified_by_patient?: boolean;
+  verified_at?: string;
+}
+
+/** A scanned prescription: the saved medicines and the original photos. */
+export interface ScannedRx {
+  id: string;
+  created_at?: string;
+  condition?: string;
+  image_ids: string[];
+  verified_by_patient?: boolean;
+  medicines: Array<{ name: string; dosage?: string; schedule?: string[]; duration?: string }>;
 }
 
 export interface InsightsResponse {
@@ -164,6 +178,7 @@ export interface MedicineExtraction {
   instructions: string;
   meal_instruction: string;
   inferred_timing: string[];
+  dosage?: string;
   needs_review?: boolean;
 }
 
@@ -193,6 +208,7 @@ export interface DeepScanResult {
   diagnosis?: string;
   safety_flags?: string[];
   doctor_advice?: string[];
+  image_ids?: string[];
 }
 
 export interface AnalyticsSummary {
@@ -275,6 +291,7 @@ export interface DoctorPatientDetail {
     time_slot_adherence: { morning: number; afternoon: number; night: number };
   };
   recommendations: string[];
+  scans?: ScannedRx[];
 }
 
 export interface LinkedDoctor {

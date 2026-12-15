@@ -257,5 +257,6 @@ export async function runFullScan(imageUri, callbacks = {}) {
     confidence,
     rawText,
     extraction,
+    imageIds: finalResult?.image_ids ?? [],
   };
 }

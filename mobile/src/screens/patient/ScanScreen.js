@@ -165,7 +165,7 @@ export default function ScanScreen({ navigation }) {
   const [isBusy, setIsBusy] = useState(false);
 
   const cancelRef = useRef(false);
-  const { setJob, setExtraction, updateStatus, clearJob } = useOCRStore();
+  const { setJob, setExtraction, setImageIds, updateStatus, clearJob } = useOCRStore();
 
   // ── Reset ──────────────────────────────────────────────────────────────────
   const reset = useCallback(() => {
@@ -237,6 +237,7 @@ export default function ScanScreen({ navigation }) {
 
       // Populate the ocrStore — OCRReviewScreen reads from this
       setExtraction(result.confidence, result.medicines);
+      setImageIds(result.imageIds || []);
       updateStatus('COMPLETED');
 
       // Navigate to review

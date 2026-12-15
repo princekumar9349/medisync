@@ -568,6 +568,25 @@ def get_patient_profile(patient_id: str, current_user: TokenData = Depends(requi
     if not symptoms:
         symptoms = ["None reported"]
 
+    # Scanned prescriptions: the saved medicines plus the original photos to compare with
+    scans = []
+    if prescriptions_col is not None:
+        for rx in prescriptions_col.find(
+            {"user_id": actual_patient_id, "source": "scan"}, sort=[("created_at", -1)]
+        ).limit(20):
+            scans.append({
+                "id": str(rx["_id"]),
+                "created_at": rx.get("created_at"),
+                "condition": rx.get("possible_condition", ""),
+                "image_ids": rx.get("image_ids", []),
+                "verified_by_patient": bool(rx.get("verified_by_patient")),
+                "medicines": [
+                    {"name": m.get("name", ""), "dosage": m.get("dosage", ""),
+                     "schedule": m.get("schedule", []), "duration": m.get("duration", "")}
+                    for m in rx.get("medicines", [])
+                ],
+            })
+
     return PatientProfileOut(
         patient_id=actual_patient_id,
         name=name,
@@ -578,7 +597,8 @@ def get_patient_profile(patient_id: str, current_user: TokenData = Depends(requi
         symptoms=symptoms,
         risk_level=risk_level,
         graph_data=graph_data,
-        recommendations=recommendations
+        recommendations=recommendations,
+        scans=scans,
     )
 
 

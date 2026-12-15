@@ -31,6 +31,7 @@ import {
 import { COLORS, FONTS, SPACING, RADIUS, S, SHADOW, TOUCH } from '../../theme';
 import { bd, solid } from '../../palette';
 import { Text } from '../../components/Text';
+import ScanImage from '../../components/ScanImage';
 
 
 const EMERGENCY_KEY = 'medisync_active_emergency';
@@ -190,12 +191,19 @@ function PrescriptionCard({ rx }) {
         <View style={styles.rxIcon}><Ionicons name="document-text" size={22} color={COLORS.brand600} /></View>
         <View style={{ flex: 1, marginLeft: 14 }}>
           <Text style={styles.rxTitle}>{rx.possible_condition || 'Prescription'}</Text>
-          <Text style={styles.rxMeta}>{fmt(rx.created_at)} · {meds.length} meds</Text>
+          <Text style={styles.rxMeta}>{fmt(rx.created_at)} · {meds.length} meds{(rx.image_ids || []).length > 0 ? ' · scanned' : ''}</Text>
         </View>
         <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={COLORS.slate400} />
       </View>
       {expanded && meds.length > 0 && (
         <View style={styles.rxExpand}>
+          {(rx.image_ids || []).map(id => <ScanImage key={id} id={id} style={{ height: 240, marginBottom: 10 }} />)}
+          {rx.verified_by_patient && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+              <Ionicons name="shield-checkmark" size={14} color={COLORS.emerald600} />
+              <Text style={{ fontSize: FONTS.xs, color: COLORS.emerald700, fontWeight: FONTS.bold }}>Checked by you against the photo</Text>
+            </View>
+          )}
           {meds.map((med, i) => (
             <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <Ionicons name="medkit-outline" size={13} color={COLORS.slate400} />

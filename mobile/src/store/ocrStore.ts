@@ -29,6 +29,7 @@ export interface MedicineExtraction {
   meal_instruction: string;
   inferred_timing: string[];
   needs_review: boolean;
+  dosage?: string;
 }
 
 export interface OCRJobState {
@@ -41,11 +42,14 @@ export interface OCRJobState {
   // Payload for review
   overallConfidence: number;
   medicines: MedicineExtraction[];
-  
+  // Photos kept on the server with this scan
+  imageIds: string[];
+
   // Actions
   setJob: (jobId: string, imageUris: string[]) => void;
   updateStatus: (status: 'PENDING' | 'COMPLETED' | 'FAILED', error?: string | null) => void;
   setExtraction: (confidence: number, medicines: MedicineExtraction[]) => void;
+  setImageIds: (ids: string[]) => void;
   updateMedicine: (index: number, updates: Partial<MedicineExtraction>) => void;
   deleteMedicine: (index: number) => void;
   addMedicine: (medicine: MedicineExtraction) => void;
@@ -63,7 +67,8 @@ export const useOCRStore = create<OCRJobState>()(
       
       overallConfidence: 0,
       medicines: [],
-      
+      imageIds: [],
+
       setJob: (jobId, imageUris) => set({ 
         activeJobId: jobId, 
         imageUris, 
@@ -71,7 +76,8 @@ export const useOCRStore = create<OCRJobState>()(
         status: 'PENDING',
         error: null,
         overallConfidence: 0,
-        medicines: []
+        medicines: [],
+        imageIds: []
       }),
       
       updateStatus: (status, error = null) => set({ status, error }),
@@ -82,6 +88,8 @@ export const useOCRStore = create<OCRJobState>()(
         medicines: medicines.map((m, i) => ({ ...m, id: Date.now().toString() + i })) 
       }),
       
+      setImageIds: (imageIds) => set({ imageIds }),
+
       updateMedicine: (index, updates) => set((state) => {
         const meds = [...state.medicines];
         if (meds[index]) {
@@ -107,7 +115,8 @@ export const useOCRStore = create<OCRJobState>()(
         status: 'IDLE', 
         error: null,
         overallConfidence: 0,
-        medicines: []
+        medicines: [],
+        imageIds: []
       }),
     }),
     {

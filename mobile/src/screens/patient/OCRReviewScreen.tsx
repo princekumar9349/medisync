@@ -29,6 +29,7 @@ import {
   Animated,
   StyleSheet,
   Platform,
+  TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -40,6 +41,26 @@ import { useToast } from '../../components/Toast';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../theme';
 import { bd, bg, fg } from '../../palette';
 import { Text } from '../../components/Text';
+import ScanImage from '../../components/ScanImage';
+
+const SLOTS = ['morning', 'afternoon', 'night'];
+const SLOT_LABEL = { morning: 'Morning', afternoon: 'Afternoon', night: 'Night' } as Record<string, string>;
+
+// 1-0-1, BD, TDS ... -> times of day (empty when it is not a known pattern)
+function slotsFromShorthand(text: string): string[] {
+  const s = (text || '').trim().toUpperCase();
+  if (s.includes('-')) {
+    const p = s.split('-');
+    if (p.length >= 3) return SLOTS.filter((_, i) => p[i] && p[i] !== '0');
+    if (p.length === 2) return [p[0] !== '0' ? 'morning' : '', p[1] !== '0' ? 'night' : ''].filter(Boolean);
+    return [];
+  }
+  if (s === 'TID' || s === 'TDS') return [...SLOTS];
+  if (s === 'BID' || s === 'BD') return ['morning', 'night'];
+  if (s === 'OD') return ['morning'];
+  if (s === 'HS') return ['night'];
+  return [];
+}
 
 // ─── Animated fade-in card ────────────────────────────────────────────────────
 function FadeCard({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) {
@@ -60,15 +81,35 @@ function FadeCard({ children, delay = 0 }: { children: React.ReactNode; delay?: 
   );
 }
 
-// ─── Medicine Review Card ─────────────────────────────────────────────────────
+// ─── Medicine Review Card (every field can be corrected) ─────────────────────
+function Field({ label, value, onChangeText, placeholder, flex = 1 }: {
+  label: string; value: string; onChangeText: (v: string) => void; placeholder?: string; flex?: number;
+}) {
+  return (
+    <View style={{ flex, minWidth: 120 }}>
+      <Text style={sty.fieldLabel}>{label}</Text>
+      <TextInput
+        style={sty.fieldInput}
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTextColor={COLORS.slate400}
+        accessibilityLabel={label}
+      />
+    </View>
+  );
+}
+
 function MedicineCard({
   medicine,
   index,
   onRemove,
+  onChange,
 }: {
   medicine: any;
   index: number;
   onRemove: (i: number) => void;
+  onChange: (i: number, patch: any) => void;
 }) {
   const timing    = Array.isArray(medicine.inferred_timing) ? medicine.inferred_timing : [];
   const confidence = typeof medicine.name_confidence === 'number' ? medicine.name_confidence : 1;
@@ -77,51 +118,70 @@ function MedicineCard({
   const badgeBg  = confidence >= 0.8 ? COLORS.emerald50  : confidence >= 0.5 ? COLORS.amber50  : COLORS.red50;
   const badgeFg  = confidence >= 0.8 ? COLORS.emerald700 : confidence >= 0.5 ? COLORS.amber700 : COLORS.red700;
 
+  function toggleSlot(slot: string) {
+    onChange(index, {
+      inferred_timing: timing.includes(slot) ? timing.filter((s: string) => s !== slot) : [...timing, slot],
+    });
+  }
+
   return (
     <FadeCard delay={index * 55}>
       <View style={sty.medCard}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-          {/* Icon */}
-          <View style={sty.medIcon}>
-            <Ionicons name="medkit" size={20} color={COLORS.brand600} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={sty.medIcon}>
+              <Ionicons name="medkit" size={18} color={COLORS.brand600} />
+            </View>
+            <Text style={sty.medMeta}>Medicine {index + 1}</Text>
           </View>
-
-          {/* Details */}
-          <View style={{ flex: 1, marginLeft: 12 }}>
-            <Text style={sty.medName} numberOfLines={2}>
-              {medicine.name || 'Unknown Medicine'}
-            </Text>
-            {medicine.shorthand ? (
-              <Text style={sty.medMeta}>{medicine.shorthand}</Text>
-            ) : null}
-            {medicine.duration ? (
-              <Text style={sty.medMeta}>Duration: {medicine.duration}</Text>
-            ) : null}
-            {timing.length > 0 && (
-              <View style={sty.timingRow}>
-                {timing.map((t: string, ti: number) => (
-                  <View key={ti} style={sty.timePill}>
-                    <Text style={sty.timePillText}>{t}</Text>
-                  </View>
-                ))}
-              </View>
-            )}
-            {medicine.instructions ? (
-              <Text style={sty.medInstr}>{medicine.instructions}</Text>
-            ) : null}
-          </View>
-
-          {/* Actions */}
-          <View style={{ alignItems: 'flex-end', gap: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={[sty.confBadge, { backgroundColor: badgeBg }]}>
               <Text style={[sty.confText, { color: badgeFg }]}>
                 {confidence > 0 ? `${Math.round(confidence * 100)}%` : '?'}
               </Text>
             </View>
-            <TouchableOpacity onPress={() => onRemove(index)} style={sty.removeBtn} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
+            <TouchableOpacity onPress={() => onRemove(index)} style={sty.removeBtn} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }} accessibilityLabel="Remove medicine">
               <Ionicons name="trash-outline" size={16} color={COLORS.red500} />
             </TouchableOpacity>
           </View>
+        </View>
+
+        <View style={sty.fieldRow}>
+          <Field label="Name" value={medicine.name || ''} onChangeText={(v) => onChange(index, { name: v })} flex={2} />
+          <Field label="Dose (e.g. 500 mg)" value={medicine.dosage || ''} onChangeText={(v) => onChange(index, { dosage: v })} />
+        </View>
+        <View style={sty.fieldRow}>
+          <Field
+            label="Timing (e.g. 1-0-1)"
+            value={medicine.shorthand || ''}
+            onChangeText={(v) => {
+              const slots = slotsFromShorthand(v);
+              onChange(index, { shorthand: v, ...(slots.length ? { inferred_timing: slots } : {}) });
+            }}
+          />
+          <Field label="Duration" value={medicine.duration || ''} onChangeText={(v) => onChange(index, { duration: v })} />
+        </View>
+
+        <Text style={sty.fieldLabel}>Take it in the</Text>
+        <View style={sty.timingRow}>
+          {SLOTS.map((slot) => {
+            const on = timing.includes(slot);
+            return (
+              <TouchableOpacity
+                key={slot}
+                onPress={() => toggleSlot(slot)}
+                style={[sty.slotChip, on && sty.slotChipOn]}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: on }}
+              >
+                <Text style={[sty.slotChipText, on && sty.slotChipTextOn]}>{SLOT_LABEL[slot]}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        <View style={{ marginTop: 10 }}>
+          <Field label="Instructions" value={medicine.instructions || ''} onChangeText={(v) => onChange(index, { instructions: v })} />
         </View>
 
         {/* Low confidence warning */}
@@ -163,12 +223,13 @@ export default function OCRReviewScreen() {
 
   const {
     imageUris, status, error: storeError,
-    overallConfidence, medicines,
-    deleteMedicine, clearJob,
+    overallConfidence, medicines, imageIds,
+    deleteMedicine, updateMedicine, clearJob,
   } = useOCRStore();
 
   const [showOriginal, setShowOriginal] = useState(false);
   const [isSaving,     setIsSaving]     = useState(false);
+  const [confirmed,    setConfirmed]    = useState(false);
 
   // ─── Cancel & discard ───────────────────────────────────────────────────
   function handleCancel() {
@@ -200,51 +261,55 @@ export default function OCRReviewScreen() {
 
   // ─── Save to backend ────────────────────────────────────────────────────
   async function handleSave() {
-    if (medicines.length === 0) {
-      Alert.alert('No Medicines', 'There are no medicines to save. Please scan again.');
+    const checked = medicines.filter((m) => (m.name || '').trim());
+    if (checked.length === 0) {
+      Alert.alert('No Medicines', 'Add at least one medicine with a name, or scan again.');
+      return;
+    }
+    const noTime = checked.find((m) => !(m.inferred_timing || []).length);
+    if (noTime) {
+      Alert.alert('When to take it?', `Choose morning, afternoon or night for ${noTime.name}.`);
+      return;
+    }
+    if (!confirmed) {
+      Alert.alert('Please confirm', 'Tick the box to confirm you checked the medicines against your prescription.');
       return;
     }
 
     setIsSaving(true);
     try {
-      console.log('[OCRReview] Saving', medicines.length, 'medicines...');
-      console.log('[OCRReview] SAVE RESULT: prescriptions already persisted server-side via /scan pipeline');
+      // The patient has corrected and confirmed the list: this is what gets saved
+      await apiPost('/user-prescriptions', {
+        medicines: checked.map((m) => ({
+          name: m.name.trim(),
+          dosage: m.dosage || '',
+          timing: m.shorthand,
+          shorthand: m.shorthand,
+          duration: m.duration,
+          instructions: m.instructions,
+          morning: (m.inferred_timing || []).includes('morning'),
+          afternoon: (m.inferred_timing || []).includes('afternoon'),
+          night: (m.inferred_timing || []).includes('night'),
+        })),
+        image_ids: imageIds,
+        verified: true,
+      });
 
-      // Send the approved medicines to the backend
-      await apiPost('/user-prescriptions', { medicines });
-
-      console.log('[OCRReview] Medicines saved successfully — navigating to Pillbox');
-
-      // Show success toast
       toast?.showToast(
-        `${medicines.length} medicine${medicines.length > 1 ? 's' : ''} saved to your Pillbox! 💊`,
+        `${checked.length} medicine${checked.length > 1 ? 's' : ''} saved to your Pillbox! 💊`,
         'success'
       );
 
-      // Clear scan state and navigate
       clearJob();
       navigation.navigate('PatientTabs', { screen: 'Pillbox' });
 
     } catch (err: any) {
       const msg = normalizeError(err);
       console.error('[OCRReview] Save error:', msg);
-
-      Alert.alert(
-        'Connection Error',
-        `Could not verify your session: ${msg}`,
-        [
-          { text: 'Retry', onPress: handleSave },
-          { text: 'Go Anyway', onPress: () => {
-              // Even if the connectivity check fails, the backend already saved the scan.
-              // Allow navigation so user isn't stuck.
-              toast?.showToast(`Medicines saved. Tap Pillbox to view them.`, 'info');
-              clearJob();
-              navigation.navigate('PatientTabs', { screen: 'Pillbox' });
-            }
-          },
-          { text: 'Cancel', style: 'cancel' },
-        ]
-      );
+      Alert.alert('Could not save', msg, [
+        { text: 'Retry', onPress: handleSave },
+        { text: 'Cancel', style: 'cancel' },
+      ]);
     } finally {
       setIsSaving(false);
     }
@@ -328,7 +393,11 @@ export default function OCRReviewScreen() {
       {/* ── Original image view ───────────────────────────────────────────── */}
       {showOriginal ? (
         <View style={{ flex: 1, backgroundColor: bg('#000') }}>
-          {imageUris[0] ? (
+          {imageIds.length > 0 ? (
+            <ScrollView contentContainerStyle={{ padding: 12, gap: 12 }}>
+              {imageIds.map((id) => <ScanImage key={id} id={id} style={{ height: 460 }} />)}
+            </ScrollView>
+          ) : imageUris[0] ? (
             <Image source={{ uri: imageUris[0] }} style={{ flex: 1 }} resizeMode="contain" />
           ) : (
             <View style={sty.centeredScreen}>
@@ -375,7 +444,7 @@ export default function OCRReviewScreen() {
 
             {/* Medicine count heading */}
             <Text style={sty.sectionHeading}>
-              Extracted Medicines ({medicines.length})
+              Check each medicine ({medicines.length})
             </Text>
 
             {/* Empty state */}
@@ -403,8 +472,25 @@ export default function OCRReviewScreen() {
                   medicine={med}
                   index={i}
                   onRemove={confirmRemove}
+                  onChange={(idx, patch) => updateMedicine(idx, patch)}
                 />
               ))
+            )}
+
+            {/* The AI can be wrong: the patient confirms the list against the paper */}
+            {medicines.length > 0 && (
+              <TouchableOpacity
+                style={sty.confirmRow}
+                onPress={() => setConfirmed((v) => !v)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: confirmed }}
+                activeOpacity={0.8}
+              >
+                <Ionicons name={confirmed ? 'checkbox' : 'square-outline'} size={24} color={COLORS.brand600} />
+                <Text style={sty.confirmText}>
+                  I checked this against my prescription. The AI can make mistakes, so compare each name, dose and timing with the photo.
+                </Text>
+              </TouchableOpacity>
             )}
 
             {/* Data note */}
@@ -412,7 +498,7 @@ export default function OCRReviewScreen() {
               <View style={sty.dataNoteRow}>
                 <Ionicons name="shield-checkmark-outline" size={13} color={COLORS.slate400} />
                 <Text style={sty.dataNoteText}>
-                  Medicines are saved securely and encrypted. Only you and your doctor can see them.
+                  The photo is saved with your prescription. Only you, your caretaker and your doctors can see it.
                 </Text>
               </View>
             )}
@@ -429,9 +515,9 @@ export default function OCRReviewScreen() {
               </View>
 
               <TouchableOpacity
-                style={[sty.saveBtn, isSaving && { opacity: 0.7 }]}
+                style={[sty.saveBtn, (isSaving || !confirmed) && { opacity: 0.5 }]}
                 onPress={handleSave}
-                disabled={isSaving}
+                disabled={isSaving || !confirmed}
                 activeOpacity={0.88}
               >
                 {isSaving ? (
@@ -508,6 +594,17 @@ const sty = StyleSheet.create({
   removeBtn:      { width: 30, height: 30, borderRadius: 15, backgroundColor: COLORS.red50, alignItems: 'center', justifyContent: 'center' },
   warnRow:        { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, backgroundColor: COLORS.amber50, borderRadius: RADIUS.sm, padding: 8, borderWidth: 1, borderColor: bd('#FDE68A') },
   warnText:       { fontSize: FONTS.xs, color: COLORS.amber700, flex: 1, lineHeight: 17 },
+
+  // ── Editing
+  fieldRow:       { flexDirection: 'row', gap: 10, marginBottom: 10, flexWrap: 'wrap' },
+  fieldLabel:     { fontSize: 11, fontWeight: '700', color: COLORS.slate500, marginBottom: 4 },
+  fieldInput:     { borderWidth: 1, borderColor: COLORS.border, borderRadius: 10, paddingHorizontal: 10, paddingVertical: Platform.OS === 'ios' ? 10 : 6, fontSize: 14, color: COLORS.slate800, backgroundColor: bg('#F7F9FC') },
+  slotChip:       { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: COLORS.border, backgroundColor: bg('#fff') },
+  slotChipOn:     { backgroundColor: COLORS.brand600, borderColor: COLORS.brand600 },
+  slotChipText:   { fontSize: 12, fontWeight: '700', color: COLORS.slate600 },
+  slotChipTextOn: { color: fg('#fff') },
+  confirmRow:     { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 8, padding: 14, borderRadius: RADIUS.lg, backgroundColor: COLORS.brand50, borderWidth: 1, borderColor: COLORS.brand200 },
+  confirmText:    { flex: 1, fontSize: 13, lineHeight: 19, color: COLORS.slate700 },
 
   // ── Empty state
   emptyState:      { alignItems: 'center', gap: 10, backgroundColor: bg('#fff'), borderRadius: RADIUS.xl, padding: SPACING.xl, borderWidth: 1, borderColor: COLORS.border },

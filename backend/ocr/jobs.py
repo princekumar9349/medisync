@@ -12,12 +12,13 @@ class OCRStatus:
     COMPLETED = "COMPLETED"
     FAILED = "FAILED"
 
-def create_ocr_job(user_id: str, image_hash: str) -> str:
+def create_ocr_job(user_id: str, image_hash: str, image_ids: Optional[list] = None) -> str:
     """Creates a new OCR job in PENDING state."""
     col = database.get_ocr_jobs()
     job_id = col.insert_one({
         "user_id": user_id,
         "image_hash": image_hash,
+        "image_ids": image_ids or [],
         "status": OCRStatus.PENDING,
         "created_at": datetime.utcnow(),
         "error_msg": None
@@ -46,6 +47,7 @@ def get_job_status(job_id: str, user_id: str) -> Optional[Dict[str, Any]]:
         "job_id": str(job["_id"]),
         "status": job["status"],
         "created_at": job["created_at"],
+        "image_ids": job.get("image_ids", []),
     }
     if "error_msg" in job and job["error_msg"]:
         res["error"] = job["error_msg"]
